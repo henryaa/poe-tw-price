@@ -136,7 +136,9 @@ body[data-font=xlarge]{--size:18px}
 body:not([data-font=normal]) :is(label,small,span,p,.row,select,input,textarea,.link,.chip,button){font-size:var(--size)}
 body:not([data-font=normal]) .switch button{font-size:14px}
 body:not([data-font=normal]) .mod{grid-template-columns:minmax(0,1fr) 78px 78px}
-body.browser .desktopOnly{display:none!important}
+body.browser .desktopOnly,body:not(.browser) .manualLink{display:none!important}
+a.manualLink,.manualLink a{white-space:nowrap;color:var(--gold);text-decoration:underline;text-underline-offset:3px}
+#guide .manualLink{display:flex;flex-wrap:wrap;gap:4px 12px}
 .flex,.miniBtn,.statSummary,.resultBar,.resultFoot,.bookRow,#overlayBar,#progress{display:flex;align-items:center;gap:9px}
 .flex{flex-wrap:wrap}
 .miniBtn{font-size:14px;color:#cbdae7;gap:5px;white-space:nowrap}
