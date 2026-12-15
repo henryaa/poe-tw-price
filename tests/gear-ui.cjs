@@ -30,7 +30,7 @@ async function check(browser,width){
   const press=name=>target(name).click()
   const tab=name=>get('#utilityTabs button').filter({hasText:name}).click()
   const close=()=>get('#utility [data-close]').click()
-  const open=async name=>{await get('#toolbox').click();if(name)await tab(name)}
+  const open=async name=>{await get('#navToggle').click();await get('#toolbox').click();if(name)await tab(name)}
   const ready=()=>p.waitForFunction(()=>document.querySelector('#input')&&!document.querySelector('#input').disabled)
   const switchTo=async game=>{await get('#poe'+game).click();await ready()}
   const paste=text=>p.evaluate(s=>{
@@ -66,6 +66,7 @@ async function check(browser,width){
   const current=()=>get('#currentGear')
   await p.goto(base,{waitUntil:'networkidle',timeout:35000});await ready()
   assert.equal(await get('body').getAttribute('data-theme'),'gilded')
+  await get('#navToggle').click()
   await get('#dbLogin').click()
   assert.equal(await p.evaluate(()=>window.opened),'https://poe2db.tw/tw/account')
   await get('#gear[open] #roleCode').waitFor()

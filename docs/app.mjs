@@ -10,9 +10,36 @@ import {sellerControls,attachSellers} from './sellers.mjs'
 import {Journey} from './journey.mjs'
 import {bookButtons,fromShortcut,loadLibrary} from './library.mjs'
 import {Utilities} from './utilities.mjs'
-import {$,button,choices,error,go,native,record,repo,send,setText,showDialog,store,toast} from './ui.mjs'
+import {$,button,choices,error,go,native,node,record,repo,send,setText,showDialog,store,toast} from './ui.mjs'
 
 const prefs=preferences()
+// 自訂聯盟或通知出現時，用它們的實際高度保留底部查價按鈕。
+new ResizeObserver(([entry])=>{
+  entry.target.parentElement.style.setProperty('--extraTop',Math.ceil(entry.contentRect.height)+'px')
+}).observe($('topNotes'))
+const navButton=$('navToggle'),navPanel=$('morePanel')
+function setNav(open,restore=false){
+  navPanel.hidden=!open
+  navButton.setAttribute('aria-expanded',String(open))
+  if(restore)navButton.focus({preventScroll:true})
+}
+navButton.onclick=()=>setNav(navPanel.hidden)
+navButton.onkeydown=e=>{
+  if(e.key==='ArrowDown'){
+    e.preventDefault()
+    setNav(true)
+    navPanel.querySelector('button:enabled:not([hidden]),a:not([hidden])')?.focus()
+  }
+}
+// 動作開啟對話框時，關閉後應回到「更多」，而非已隱藏的選單項目。
+navPanel.addEventListener('click',e=>{
+  if(e.target.closest('button,a'))setNav(false,true)
+},true)
+function leaveNav(e){
+  if(!navPanel.hidden&&!navButton.parentElement.contains(e.target))setNav(false)
+}
+document.addEventListener('pointerdown',leaveNav)
+document.addEventListener('focusin',leaveNav)
 let game=store('game')==='1'?1:2,market,sheet,loading=0,currentText='',editing=false
 const pending={},live={},userLeagues={}
 const state=()=>({sheet,game,market,currentText,db:market?.db,league:league(),prefs})
@@ -32,10 +59,12 @@ function setLeagues(){
   const list=live[game]||leagues[game]
   const selected=userLeagues[game]||store('league'+game)||list[0]
   choices($('league'),[...list.map(s=>[s,s]),['*','自訂聯盟…']],list.includes(selected)?selected:'*')
+  $('league').title=$('league').selectedOptions[0]?.textContent||'台服聯盟'
   $('customLine').hidden=$('league').value!=='*'
   if(!$('customLine').hidden)$('custom').value=selected==='*'?'':selected
 }
 function render(keepAffixes=false){
+  setNav(false)
   $('editor').hidden=!!sheet&&!editing
   $('item').hidden=!sheet
   const head=document.querySelector('.entry>.heading')
@@ -53,15 +82,17 @@ function render(keepAffixes=false){
       sheet.bulk?'大宗掛單顯示買入一件所需的支付通貨。':sheet.simple&&!sheet.unique?'目前依物品全名查詢，可自選詞綴或貼上完整文字。':''
   }
   const books=sheet&&bookButtons(sheet)
-  $('itemBooks').replaceChildren(...(books?[books]:[]))
+  $('itemBooks').replaceChildren(...(books?[node('small','目前物品 · '+(sheet.base||sheet.name)),books]:[]))
   utility.atlas.review()
   const activeGear=gear.item
   gear.hint(activeGear)
   $('follow').hidden=!sheet||!!sheet.bulk
   panel.mount(sheet,game,activeGear?.grades,market?.db.trade,keepAffixes)
+  if(!keepAffixes)document.querySelector('.entryFields').scrollTop=0
   results.idle()
 }
 function parse(text,commit=true,opts={}){
+  if(commit&&text!==currentText)$('filterFold').open=false
   currentText=text
   if($('input').value!==text)$('input').value=text
   sheet=null;editing=!commit
@@ -165,10 +196,12 @@ async function onDesktop(msg){
   if(msg.type==='toast'){toast(msg.text);return}
   if(msg.type==='hotkeys'){if(msg.warning)record('熱鍵已占用');setText($('hotWarning'),msg.warning);return}
   if(msg.type==='overlay'){
+    setNav(false)
     document.body.classList.toggle('overlay',msg.open)
     $('overlayBar').hidden=!msg.open
-    $('pin').textContent=msg.locked?'解除鎖定':'鎖定'
-    $('overlayLabel').textContent='星衡 · '+(msg.locked?'已鎖定':'快速查價')
+    $('pin').querySelector('span').textContent=msg.locked?'解除鎖定':'鎖定'
+    $('pin').setAttribute('aria-pressed',String(!!msg.locked))
+    $('pin').title=msg.locked?'解除鎖定':'鎖定浮窗'
     if(!msg.open){
       cancelLocation()
       utility.reference.hide()
@@ -233,6 +266,7 @@ document.addEventListener('paste',e=>{
 })
 document.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]')||e.isComposing||e.keyCode===229)return
+  if(e.key==='Escape'&&!navPanel.hidden){e.preventDefault();setNav(false,true);return}
   if(e.key==='Escape'&&utility.reference.hide()){e.preventDefault();return}
   if(e.key==='Escape'&&native)send({action:'minimize'})
   if(e.key==='Enter'&&(e.ctrlKey||(e.target===$('input')&&!e.shiftKey))){
@@ -242,6 +276,7 @@ document.addEventListener('keydown',e=>{
 for(const b of document.querySelectorAll('.examples button'))b.onclick=()=>parse(examples[b.textContent](game))
 for(const num of [1,2])$('poe'+num).onclick=()=>{if(game!==num||!market){eventSerial++;switchGame(num)}}
 $('league').onchange=()=>{
+  $('league').title=$('league').selectedOptions[0]?.textContent||'台服聯盟'
   const custom=$('league').value==='*'
   $('customLine').hidden=!custom
   if(custom){$('custom').value='';$('custom').focus()}

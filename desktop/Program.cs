@@ -14,7 +14,7 @@ using Microsoft.Web.WebView2.WinForms;
 using Map = System.Collections.Generic.Dictionary<string, object>;
 
 [assembly: AssemblyTitle("星衡 · 流亡黯道台服查價器")]
-[assembly: AssemblyVersion("1.4.0.0")]
+[assembly: AssemblyVersion("1.4.1.0")]
 [assembly: AssemblyProduct("XingHeng")]
 [assembly: AssemblyCompany("henryaa")]
 
@@ -53,7 +53,7 @@ namespace XingHeng {
         // 隔離驗收時不用全域熱鍵、系統匣或其他應用程式的視窗。
         internal PanelWindow(string profilePath,bool isolated){
             profile=profilePath;this.isolated=isolated;
-            Text="星衡　·　綴星　｜　流亡黯道台服查價器";
+            Text="星衡　·　疏影　｜　流亡黯道台服查價器";
             Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
             BackColor=Color.FromArgb(16,15,13);
             StartPosition=FormStartPosition.CenterScreen;
@@ -180,7 +180,7 @@ namespace XingHeng {
         async Task CheckVersion(){
             using(var http=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false})){
                 http.Timeout=TimeSpan.FromSeconds(12);http.MaxResponseContentBufferSize=500000;
-                http.DefaultRequestHeaders.UserAgent.ParseAdd("XingHeng/1.4.0");
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("XingHeng/1.4.1");
                 var raw=await http.GetStringAsync("https://api.github.com/repos/henryaa/poe-tw-price/releases/latest");
                 var data=(Map)json.DeserializeObject(raw);
                 string tag=(string)data["tag_name"];

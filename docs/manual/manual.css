@@ -1,4 +1,4 @@
-/* 星衡 · 綴星 */
+/* 星衡 · 疏影 */
 :root{--ink:#292621;--dim:#635e55;--brown:#82502b;--teal:#14594f;--paper:#fcfaf4;--line:#d8cdb8;--gold:#e7c585;--ui:"Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;--serif:"Noto Serif TC","Songti TC","PMingLiU","Microsoft JhengHei",serif}
 *{box-sizing:border-box}
 html{scroll-padding-top:8px;background:#1b1916;font-family:var(--ui);color:var(--ink);font-size:17px;line-height:1.84;overflow-wrap:anywhere}

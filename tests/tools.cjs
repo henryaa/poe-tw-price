@@ -30,7 +30,7 @@ async function check(browser,width){
   const press=name=>target(name).click()
   const tab=name=>get('#utilityTabs button').filter({hasText:name}).click()
   const close=()=>get('#utility [data-close]').click()
-  const open=async name=>{await get('#toolbox').click();if(name)await tab(name)}
+  const open=async name=>{await get('#navToggle').click();await get('#toolbox').click();if(name)await tab(name)}
   const ready=()=>p.waitForFunction(()=>document.querySelector('#input')&&!document.querySelector('#input').disabled)
   const switchTo=async game=>{await get('#poe'+game).click();await ready()}
   const paste=text=>p.evaluate(s=>{
@@ -47,6 +47,7 @@ async function check(browser,width){
   await p.goto(base,{waitUntil:'networkidle',timeout:35000})
   await ready()
   await paste(boot)
+  await get('#filterFold > summary').click()
   await get('#scope').selectOption('exact')
   await get('#tolerance').selectOption('25')
   assert.equal(await get('#scope').inputValue(),'exact')

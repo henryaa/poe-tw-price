@@ -13,23 +13,16 @@ a:hover,.link:hover{color:var(--gold)}
 svg{width:18px;height:18px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:middle}
 header{background:#0b1420cc;border-bottom:1px solid var(--border)}
 .bar,.wrap{width:min(100% - 56px,1100px);margin:auto}
-.bar,.context,.heading,footer,.itembar,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.bar{min-height:86px}
+.bar,.heading,footer,.itembar,.row{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .brand,.tools,.switch,h2,.actions,.examples,.primary,.secondary,a,.tabs,.metrics{display:flex;align-items:center;gap:10px}
 .brand strong{font:700 27px/1.2 "PMingLiU","Songti TC",serif;letter-spacing:4px;color:#ffe0a9}
 .brand span{font-size:12px;color:#b0bfcd;border-left:1px solid #48505b;padding-left:14px;line-height:1.45;letter-spacing:2px}
-.tools{gap:12px}
 .switch{padding:4px;gap:3px;background:#080f19;border:1px solid var(--border);border-radius:9px}
 .switch button{font-weight:600;font-size:14px;color:var(--muted);padding:6px 15px;border-radius:5px;white-space:nowrap}
 .switch button[aria-pressed=true]{color:#f8dcac;background:#352e25;box-shadow:inset 0 0 0 1px #745c3d}
-#help{font-size:16px;font-weight:bold;border:1px solid #4b6072;border-radius:50%;width:26px;height:26px}
 select,input,textarea{min-width:0;background:#0b1521;border:1px solid #324354;border-radius:7px;padding:9px 11px;width:100%}
 select,input{height:42px;font-size:14px}
-#league{width:228px}
-#customLine{padding-bottom:18px}
-.context{font-size:13px;color:var(--muted);margin:22px 0 16px;flex-wrap:wrap}
-.context b{color:#536375;padding:0 5px}
-i{display:inline-block;width:7px;height:7px;background:var(--jade);border-radius:50%;vertical-align:2px;box-shadow:0 0 9px #7cdeca55;margin-right:9px}
+#customLine{padding-bottom:10px}
 #download{color:var(--gold);gap:6px}
 kbd{font-family:inherit;color:#d1ddea;font-size:12px;border:1px solid #334456;padding:1px 5px;background:#142131;border-radius:4px}
 main{display:grid;grid-template-columns:minmax(0, .92fr) minmax(0, 1.08fr);gap:20px;align-items:stretch}
@@ -94,10 +87,9 @@ label select,label input{display:block;color:var(--paper);margin-top:6px}
 .note{font-size:13px;color:var(--muted);padding-top:12px}
 @media(min-width:811px){
  .entry{position:relative}
- #mods:not(:empty){max-height:clamp(126px,calc(100vh - 586px),360px);overflow:auto;padding-right:4px}
+ #mods:not(:empty){padding-right:2px}
  .result{align-self:start;position:sticky;top:12px;min-height:min(495px,calc(100vh - 160px))}
  .result:has(.empty){align-self:stretch}
- .list{max-height:clamp(158px,calc(100vh - 435px),350px)}
 }
 *{scrollbar-width:thin;scrollbar-color:#435769 #101a27}
 .total{color:var(--jade);font-size:14px;margin-bottom:8px}
@@ -110,13 +102,11 @@ dialog li{margin:10px 0}
 dialog ol{padding-left:22px}
 dialog p{color:var(--muted)}
 @media(max-width:950px),(max-height:720px){
- .bar,.wrap{width:calc(100% - 34px)}.bar{min-height:68px}.context{margin:14px 0}.card{padding:18px}main{gap:14px;grid-template-columns:1fr 1fr}
- .tools{gap:10px}textarea{height:110px}.line{margin-top:16px;padding-top:16px}.actions{margin-top:18px}.primary,.secondary{padding:11px}.metrics>div{padding:10px}
+ .bar,.wrap{width:calc(100% - 34px)}.card{padding:18px}main{gap:14px;grid-template-columns:1fr 1fr}
+ textarea{height:110px}.line{margin-top:16px;padding-top:16px}.actions{margin-top:18px}.primary,.secondary{padding:11px}.metrics>div{padding:10px}
 }
 @media(max-width:810px){
- .bar,.wrap{width:calc(100% - 28px)}.bar{display:block;position:relative;padding:13px 0 14px}.brand{margin-bottom:14px}.brand img{width:38px;height:38px}.brand strong{font-size:24px}
- #help{position:absolute;top:20px;right:0}.tools{gap:8px}#league{flex:1;width:0;padding:8px;font-size:13px}.switch button{padding:6px 10px;font-size:13px}
- .context{font-size:12px;gap:8px}.context b,.context #mode{display:none}#download{font-size:12px}
+ .bar,.wrap{width:calc(100% - 28px)}
  main{display:flex;flex-direction:column;gap:14px}.card{padding:18px 16px}textarea{height:120px;padding:12px;font-size:15px}.examples{gap:6px}.examples button{padding:4px 9px}
  .empty{padding-bottom:7px}.empty img{width:208px}.empty strong{font-size:17px}.empty p{font-size:13px}.pair{gap:10px}
  .heading{margin-bottom:14px}h2{font-size:16px}footer{align-items:start}.mod{grid-template-columns:minmax(0,1fr) 58px 58px}
@@ -164,21 +154,18 @@ a.manualLink,.manualLink a{white-space:nowrap;color:var(--gold);text-decoration:
 .bookRow span small{display:block;color:var(--jade)}
 .overlay #updateBanner{display:none}
 #progress{justify-content:space-between;color:var(--gold);font-size:13px;margin:10px 0}
-#overlayBar{background:var(--bar);justify-content:space-between;border-bottom:1px solid var(--border);padding:6px 15px;color:var(--gold);font-size:13px}
-.overlay .bar{min-height:62px}
-.overlay .brand img{width:35px}
-.overlay .context,.overlay footer{display:none}
-.overlay main{margin:10px 0}
+.overlay footer{display:none}
+
 .overlay .card{padding:15px}
 .overlay #customLine{padding:6px 0}
 .overlay .actions{padding:6px 0 0}
 .overlay #hint{display:none}
-#choice:not(:empty){margin-top:13px}
+#choice:not(:empty){margin:10px 0}
 #choice select,#filtersLine select{padding-left:8px;padding-right:2px;font-size:13px}
 #choice>label:only-child{grid-column:1/-1}
 #filtersLine:not(.two){grid-template-columns:1.13fr 1fr .94fr;gap:8px}
 summary{cursor:pointer}
-#advanced{margin-top:13px}
+#advanced{margin-top:9px}
 #advanced summary,.unknown{font-size:13px;color:var(--muted)}
 #advanced[open] summary{color:var(--gold)}
 #advanced summary:hover{color:var(--paper)}
@@ -211,7 +198,7 @@ button.row:hover{background:#243747;color:var(--gold)}
 .list.grid.bulk{grid-template-columns:repeat(auto-fill,minmax(min(100%,202px),1fr))}
 .row b .unit{color:inherit;font-size:inherit;white-space:nowrap}
 #item:not([hidden]){margin-top:0}
-#editor:not([hidden])~#item:not([hidden]){margin-top:12px}
+#editor:not([hidden])+.entryFields #item:not([hidden]){margin-top:12px}
 .grid .row{border:1px solid var(--border);border-radius:8px;display:grid;grid-template-columns:auto 1fr;gap:4px;padding:9px}
 .grid .row>span:last-child{grid-column:1/-1}
 .note.compact{padding-top:4px;font-size:12px}
@@ -247,28 +234,20 @@ dialog .primary,dialog .secondary{font-size:14px;padding:9px 13px;min-height:38p
 .choiceCard p{color:var(--paper)}
 @media(min-width:811px){
  .entry:has(#mods:not(:empty)) .actions{position:static;background:none;margin-top:12px}
- #mods:not(:empty){max-height:clamp(215px,calc(100vh - 592px),470px)}
  .card.result{min-height:min(495px,calc(100vh - 170px))}
  .result:has(.empty){align-self:start}
  #mods .statSummary{position:sticky;top:0;background:var(--bar);padding:6px 0;z-index:1}
- .overlay #mods:not(:empty){max-height:clamp(175px,calc(100vh - 508px),465px)}
 }
-@media(max-width:960px){.brand span{display:none}#league{width:194px}.tools{gap:10px}.bar .miniBtn{font-size:13px}}
 @media(max-width:810px){
- .brand span{display:block}.bar #toolbox{position:absolute;right:77px;top:22px}.bar #prefs{position:absolute;right:40px;top:22px}
- #league{width:0}.mod input[type=number]{font-size:14px}
- .overlay .bar{padding-top:9px}.overlay #overlayBar{padding:6px 10px}
- .overlay #overlayBar .chip{padding:3px 8px}
+ .mod input[type=number]{font-size:14px}
  #choice:not(:empty){gap:10px}#filtersLine:not(.two){grid-template-columns:1fr 1fr}
  #filtersLine:not(.two) label:last-child{grid-column:1/-1}
  .mod{grid-template-columns:minmax(0,1fr) 60px 60px}
  dialog{padding:17px}dialog .heading{top:-17px}
 }
-@media(max-width:390px){.brand span{display:none}#utilityTabs button{padding:4px 7px}.bookRow{font-size:13px}}
+@media(max-width:390px){#utilityTabs button{padding:4px 7px}.bookRow{font-size:13px}}
 #itemButtons{flex:none;gap:12px}
 @media(min-width:811px){
- .bar{min-height:70px}
- .context{margin:14px 0}
  .card{padding:18px 20px}
  .line{margin-top:14px;padding-top:12px;margin-bottom:12px}
  #choice:has(>label:nth-child(3)){grid-template-columns:1fr 1.15fr .8fr;gap:8px}
@@ -277,32 +256,21 @@ dialog .primary,dialog .secondary{font-size:14px;padding:9px 13px;min-height:38p
  .entry:has(#item:not([hidden])) .modSub select{height:24px}
  .modInfo{flex-direction:row;align-items:center;flex-wrap:wrap;gap:6px}
  .modSub{margin-left:0}
- #mods:not(:empty){max-height:clamp(184px,calc(100dvh - 560px),530px)}
- .entry:has(#editor[hidden]):has(#mods:not(:empty)):has(#advanced:not([open])){align-self:start;display:flex;flex-direction:column;max-height:calc(100dvh - 140px)}
- .entry:has(#editor[hidden])>*{flex-shrink:0}
- .entry:has(#editor[hidden]) #mods:not(:empty){flex:1 1 auto;min-height:150px;max-height:525px}
- .entry:has(#editor[hidden]):has(#mods:not(:empty)):has(#advanced:not([open])):has(#error:not([hidden])){max-height:none}
- .overlay .entry:has(#editor[hidden]):has(#mods:not(:empty)):has(#advanced:not([open])){max-height:calc(100dvh - 125px)}
- .overlay .bar{min-height:50px}
- .overlay #overlayBar{padding:4px 16px}
- .overlay #notice,.overlay #choice,.overlay #advanced{margin-top:8px}
- .overlay #notice:empty,.overlay #choice:empty{margin:0}
+ .overlay #notice,.overlay #advanced{margin-top:8px}
+ .overlay #notice:empty{margin:0}
  .overlay .line{margin:8px 0;padding-top:7px}
  .overlay .actions button{min-height:40px;padding:8px 16px}
  .overlay .card.result{min-height:min(460px,calc(100dvh - 140px))}
  .result .heading{padding-bottom:12px}
- .list{max-height:clamp(130px,calc(100dvh - 520px),350px)}
- .overlay .list{max-height:clamp(132px,calc(100dvh - 500px),335px)}
+ .list{max-height:clamp(135px,calc(100dvh - 437px),520px)}
+ .overlay .list{max-height:clamp(135px,calc(100dvh - 414px),475px)}
  .result .note{font-size:12px;padding-top:8px}
  #hint{margin-top:6px}
  .statGroup summary{padding:4px 0}
 }
 @media(min-width:811px) and (max-height:735px){
- .entry:has(#editor[hidden]) #mods:not(:empty){min-height:128px}
  .card{padding:12px 15px}
  .line{margin:8px 0;padding-top:8px}
- .bar{min-height:56px}
- .context{margin:8px 0}
  .overlay .mod{padding:4px 3px}
 }
 @media(max-width:810px){

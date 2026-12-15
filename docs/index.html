@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="gear.css">
 <link rel="stylesheet" href="travel.css">
+<link rel="stylesheet" href="layout.css">
 <script type="module" src="app.mjs"></script>
 </head>
 <body>
@@ -24,32 +25,49 @@
 <symbol id="bell" viewBox="0 0 24 24"><path d="M3 17h18l-2-3V9a7 7 0 0 0-14 0v5l-2 3Zm6 3a4 4 0 0 0 6 0M12 1v2"/></symbol>
 <symbol id="balance" viewBox="0 0 24 24"><path d="M12 3v17M5 7l7-2 7 2M8 21h8M2 14l3-7 3 7M16 14l3-7 3 7M2 14a3.5 3.5 0 0 0 6 0ZM16 14a3.5 3.5 0 0 0 6 0Z"/><circle cx="12" cy="5" r="1.5"/></symbol>
 <symbol id="stars" viewBox="0 0 24 24"><path d="m10 3 2 7 7 2-7 2-2 7-2-7-6-2 6-2Zm9 0v5m-2.5-2.5h5"/></symbol>
+<symbol id="dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.25"/><circle cx="12" cy="12" r="1.25"/><circle cx="19" cy="12" r="1.25"/></symbol>
+<symbol id="trailIcon" viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16M15 5v16"/></symbol>
+<symbol id="question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.4 2.7C12 12.4 12 13 12 14m0 2.6v.6"/></symbol>
+<symbol id="pinIcon" viewBox="0 0 24 24"><path d="m14 4 6 6M19 9l-5 5-.5 4-8-8 4-.5L15 5m-5.5 9.5L3 21"/></symbol>
+<symbol id="minIcon" viewBox="0 0 24 24"><path d="M4 17h16m-13-9 5 5 5-5"/></symbol>
 </defs></svg>
-<div id="overlayBar" hidden>
-  <span id="overlayLabel">星衡 · 快速查價</span>
-  <span class="flex"><button id="quickWatch" class="chip">追價</button><button id="pin" class="chip">鎖定</button><button class="chip" id="hide">收起　Esc</button></span>
-</div>
 <header><div class="bar">
-  <div class="brand"><img src="mark.svg" width="44" height="44" alt=""><strong>星衡</strong><span>流亡黯道<br>台服查價器</span></div>
+  <div class="brand" title="星衡 · 流亡黯道台服查價器"><img src="mark.svg" width="30" height="30" alt=""><strong>星衡</strong><span>台服</span></div>
   <div class="tools">
     <div class="switch" role="group" aria-label="遊戲版本"><button id="poe2" aria-pressed="true">PoE 2</button><button id="poe1" aria-pressed="false">PoE 1</button></div>
     <select id="league" aria-label="台服聯盟"></select>
-    <button id="compareGear" class="miniBtn" aria-label="換裝驗算" title="換裝驗算"><svg><use href="#balance"/></svg>換裝</button>
-    <button id="toolbox" class="miniBtn"><svg><use href="#stars"/></svg>工具</button>
-    <button id="prefs" class="miniBtn" title="設定" aria-label="設定"><svg><use href="#prefsIcon"/></svg></button>
-    <button class="link" id="help" aria-label="使用說明">?</button>
+  </div>
+  <div class="barActions">
+    <button id="compareGear" class="miniBtn" aria-label="換裝驗算" title="換裝驗算"><svg><use href="#balance"/></svg><span>換裝</span></button>
+    <button id="watchlist" class="miniBtn" title="裝備追價" aria-label="裝備追價"><svg><use href="#bell"/></svg><span>追價</span><small id="watchCount" aria-live="polite">0</small></button>
+    <div id="overlayBar" hidden>
+      <button id="pin" class="miniBtn" aria-label="鎖定浮窗" aria-pressed="false"><svg><use href="#pinIcon"/></svg><span>鎖定</span></button>
+      <button id="hide" class="miniBtn" title="收起浮窗（Esc）" aria-label="收起浮窗"><svg><use href="#minIcon"/></svg><span>收起</span></button>
+    </div>
+    <div class="moreWrap">
+      <button id="navToggle" class="miniBtn" aria-controls="morePanel" aria-expanded="false" aria-label="更多功能" title="更多功能"><svg><use href="#dots"/></svg><span>更多</span></button>
+      <nav id="morePanel" aria-label="更多功能" hidden>
+        <div class="navInfo"><span>星衡 · 台服</span><span id="mode">官方交易站搜尋</span></div>
+        <div class="navGrid">
+          <button id="toolbox" class="miniBtn"><svg><use href="#stars"/></svg>工具箱</button>
+          <button id="travel" class="miniBtn" title="二代章節助手、流派計畫與計時"><svg><use href="#trailIcon"/></svg>旅程</button>
+          <button id="prefs" class="miniBtn"><svg><use href="#prefsIcon"/></svg>設定</button>
+          <button id="dbLogin" class="miniBtn" title="登入台服並更新編年史角色"><svg><use href="#up"/></svg>編年史登入</button>
+          <button id="help" class="miniBtn"><svg><use href="#question"/></svg>使用說明</button>
+          <a id="download" href="https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-win-x64.zip" title="下載 Windows 免安裝版"><svg><use href="#downloadIcon"/></svg>下載桌面版</a>
+        </div>
+        <div id="itemBooks"></div>
+        <div id="keys" hidden></div>
+      </nav>
+    </div>
   </div>
 </div></header>
 <div class="wrap">
-<div class="context"><span><i></i>台灣伺服器 <b>／</b> <span id="mode">官方交易站搜尋</span></span>
-  <span class="quickLinks"><button id="travel" class="miniBtn" title="二代章節助手、流派計畫與計時"><svg><use href="#stars"/></svg>旅程</button><button id="dbLogin" class="miniBtn" title="登入台服並更新編年史角色"><svg><use href="#up"/></svg>編年史登入</button>
-  <button id="watchlist" class="miniBtn" title="裝備追價"><svg><use href="#bell"/></svg>追價<span id="watchCount">0</span></button></span>
-  <span id="keys" hidden>遊戲內 <kbd>Ctrl</kbd> + <kbd>D</kbd> 查價　<kbd>Esc</kbd> 收起</span>
-  <a id="download" href="https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-win-x64.zip"><svg><use href="#downloadIcon"/></svg>Windows 免安裝版</a>
-</div>
+<div id="topNotes">
 <div id="hotWarning" role="status" hidden></div>
 <div id="updateBanner" class="flex" hidden><span id="updateTag"></span><button class="chip" id="showRelease">查看新版</button><button class="link" id="skipRelease">略過此版</button></div>
 <div id="customLine" hidden><label>自訂台服聯盟 <input id="custom" maxlength="60" placeholder="輸入交易站顯示的完整名稱"></label></div>
+</div>
 <main>
 <section class="card entry">
   <div class="heading"><h2><svg><use href="#paste"/></svg>物品資料</h2><button class="link" id="clear">清除</button></div>
@@ -62,15 +80,17 @@
   <div id="error" role="alert" hidden></div>
   <div id="item" hidden>
     <div class="itembar"><div><span id="kind"></span><strong id="name"></strong><small id="base"></small></div><div id="itemButtons" class="flex"><button id="edit" class="link">編輯</button></div></div>
-    <div id="itemBooks"></div>
     <div id="notice"></div>
-    <div id="choice" class="pair"></div>
   </div>
   <div id="gearHint" hidden></div>
   <div id="mapNote" hidden></div>
   <div class="heading line"><h2><svg><use href="#sliders"/></svg>查價條件</h2><div class="flex"><button id="addAffix" class="chip" aria-haspopup="dialog" hidden>＋ 自選詞綴</button><button id="reset" class="link">重設</button></div></div>
-  <div id="filtersLine" class="pair two"><label>掛單狀態<select id="status"></select></label><label id="payLabel"><span>計價通貨</span><select id="currency"></select></label><label>上架時間<select id="listed"></select></label></div>
-  <details id="advanced" hidden><summary>等級、品質與其他條件</summary><div class="pair" id="extra"></div></details>
+  <details id="filterFold">
+    <summary><span id="filterValues"></span><span class="editFilters">調整</span><span class="foldFilters">收合</span></summary>
+    <div id="choice" class="pair"></div>
+    <div id="filtersLine" class="pair two"><label>掛單狀態<select id="status"></select></label><label id="payLabel"><span>計價通貨</span><select id="currency"></select></label><label>上架時間<select id="listed"></select></label></div>
+    <details id="advanced" hidden><summary>等級、品質與其他條件</summary><div class="pair" id="extra"></div></details>
+  </details>
   <div id="mods"></div>
   </div>
   <div class="actions">
@@ -158,7 +178,7 @@
   <div class="flex"><button class="chip" id="startSync">在瀏覽器調整 ↗</button><button class="link" id="stopSync" hidden>結束連線</button></div>
   <p id="syncState" role="status">目前未連線。</p>
 </div>
-<div class="prefGroup"><h3>星衡 v1.4.0 · 綴星</h3>
+<div class="prefGroup"><h3>星衡 v1.4.1 · 疏影</h3>
   <div class="flex"><button class="chip" id="updates">查看新版</button><button class="chip" id="report">回報問題</button><button class="chip" id="restore">還原預設設定</button></div>
   <p id="updateStatus" role="status"></p>
   <details id="logPanel"><summary>本次執行記錄</summary>
@@ -171,21 +191,21 @@
 <dialog id="utility"><div class="heading"><h2><svg><use href="#stars"/></svg>星衡工具</h2><button class="link" data-close>關閉</button></div>
 <div id="utilityTabs" class="tabs"></div><div id="utilityBody"></div></dialog>
 <dialog id="guide"><div class="heading"><h2>使用星衡</h2><button class="link" id="close">關閉</button></div>
-<p class="manualLink"><a href="./manual/" target="_blank" rel="noopener">開啟圖解使用手冊 ↗</a>　<a href="https://github.com/henryaa/poe-tw-price/releases/download/v1.4.0/XingHeng-Manual-v1.4.0.pdf">下載 PDF</a></p>
-<ol><li>先選擇遊戲與台服聯盟。新聯盟可自訂完整名稱。</li>
+<p class="manualLink"><a href="./manual/" target="_blank" rel="noopener">開啟圖解使用手冊 ↗</a>　<a href="https://github.com/henryaa/poe-tw-price/releases/download/v1.4.1/XingHeng-Manual-v1.4.1.pdf">下載 PDF</a></p>
+<ol><li>先選擇遊戲與台服聯盟。新聯盟可自訂完整名稱。右上「更多」（⋯）可開啟工具箱、設定與使用說明。</li>
 <li>在遊戲裡把游標移到物品上，按 Ctrl + C，再到這裡按 Ctrl + V。二代可用 Ctrl + Alt + C 複製進階詞綴。</li>
 <li>Windows 版預設按 Ctrl + D 快查，按住 Ctrl 或移入浮窗可繼續操作。Ctrl + Alt + D 鎖定面板，Esc 收起。也可以在設定中改用獨立視窗。</li>
-<li>稀有裝備先核對勾選的合計數值。可切換「同類」與「底材」、修改上下限，或展開原始詞綴指定破裂、褻瀆等機制。變更容差或比對方式會重新計算條件。</li>
+<li>在「查價條件」按「調整」可切換同類或底材，設定容差、通貨、上架時間與物等。收合後仍會套用，詞綴勾選和上下限可直接修改。</li>
 <li>在「查價條件」按「＋ 自選詞綴」，搜尋原裝沒有的詞綴，可一次選多條。例如選一般混沌抗性、合計空前綴，加入後下限分別填 20 和 1。留白只要求有這條詞綴。追價會沿用勾選條件，換物品或重設會清除自選項目。</li>
 <li>展開「詞綴階級」可看每條前後綴的 T 級。「推定」依本機資料估計，請核對遊戲進階說明。缺少資料時顯示「階級未知」。</li>
 <li>桌面版點擊掛單可看裝備。雙幣模式只篩選讀到的掛單，樣本有限。網頁版前往官方交易站查價，必要時需登入。</li>
 <li>Windows 版在掛單、換裝候選或追價清單按「定位購買」，會核對原掛單與價格，前往台服交易站。若同一賣家有多件符合，請核對原件的詞綴。購買由你在官網確認。</li>
-<li>二代按「旅程」選章節、勾選步驟和規劃寶石。分段計時由第一章開始，最後一段請手動完成。Windows 可在「連動設定」選擇 Client.txt，僅在本機比對區域與升級訊息。</li>
-<li>選取二代物品後按「編年史」或「Wiki」查看資料。Windows 的預設快捷鍵分別為 Ctrl + Alt + B 和 Ctrl + Alt + W。稀有裝備依底材查找，英文網站可能要求驗證。</li>
+<li>二代按「更多 → 旅程」選章節、勾選步驟和規劃寶石。分段計時由第一章開始，最後一段請手動完成。Windows 可在「連動設定」選擇 Client.txt，僅在本機比對區域與升級訊息。</li>
+<li>選取二代物品後在「更多」按「編年史」或「Wiki」查看資料。Windows 的預設快捷鍵分別為 Ctrl + Alt + B 和 Ctrl + Alt + W。稀有裝備依底材查找，英文網站可能要求驗證。</li>
 <li>按「換裝」貼上現裝與候選裝備，或從掛單明細比較。二代可在「靈鑑 · 角色紀錄」讀取裝備、技能與天賦。</li>
-<li>二代「編年史登入」會開啟外部網站。選「登入 台服 帳號」並匯入角色，完成後回到這裡重新讀取，或貼上新的 PoB 2 匯出碼。請核對來源時間。</li>
+<li>二代「更多 → 編年史登入」會開啟外部網站。選「登入 台服 帳號」並匯入角色，完成後回到這裡重新讀取，或貼上新的 PoB 2 匯出碼。請核對來源時間。</li>
 <li>按「＋ 追價」，指定通貨和預算，再到「追價」啟動官方即時搜尋。需要登入並保留官方頁面，數值紀錄以按下查價或啟動當時為準。</li>
-<li>工具列提供倉庫搜尋字串與書籤。桌面版可按 Shift + Space 開啟工具，按 Ctrl + Shift + R 在二代遊戲中做一次畫面辨識。</li>
+<li>「更多 → 工具箱」提供倉庫搜尋字串與書籤。桌面版可按 Shift + Space 開啟工具，按 Ctrl + Shift + R 在二代遊戲中做一次畫面辨識。</li>
 <li>以熱鍵辨識後，按「回遊戲顯示標記」可在原位置查看 12 秒的階級或整疊估價。請保留原畫面，標示「待核」時需回看遊戲原文。</li>
 <li>Windows 設定可調整查價間隔與本機瀏覽器連線。「二代掛單辨識」可標記自己的掛單，也能顯示賣家，關閉程式後需重新指定。</li>
 <li>建立書籤後，可選一個用來檢查地圖詞綴。到「速查圖」匯入自己的圖片，按「釘選」留在查價窗旁。</li></ol>

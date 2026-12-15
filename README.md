@@ -2,7 +2,7 @@
 
 [下載 Windows 安裝版](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-Setup-x64.exe)　·　[免安裝 ZIP](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-win-x64.zip)　·　[手機與電腦網頁版](https://henryaa.github.io/poe-tw-price/)　·　[發行紀錄與校驗檔](https://github.com/henryaa/poe-tw-price/releases/latest)
 
-**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[離線 PDF，15 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.4.0/XingHeng-Manual-v1.4.0.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
+**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[離線 PDF，15 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.4.1/XingHeng-Manual-v1.4.1.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
 
 第一次使用可從[第一件裝備查價](https://henryaa.github.io/poe-tw-price/manual/#price)開始。想買裝備時，依序看[詞綴 T 級](https://henryaa.github.io/poe-tw-price/manual/#tiers)、[定位購買](https://henryaa.github.io/poe-tw-price/manual/#buy)、[預算追價](https://henryaa.github.io/poe-tw-price/manual/#watch)和[換裝比較](https://henryaa.github.io/poe-tw-price/manual/#compare)。
 
@@ -10,12 +10,21 @@
 
 ![星衡桌面版 · 台服掛單比較](https://raw.githubusercontent.com/henryaa/poe-tw-price/main/preview/windows.png)
 
-上圖為 2026 年 12 月 15 日的掛單範例。價格隨時可能改變，請重新查詢。
+上圖為 2026 年 12 月 16 日的掛單範例。價格隨時可能改變，請重新查詢。
+
+## v1.4.1《疏影》查價介面
+
+頂端只留一排。切換遊戲、聯盟、換裝和追價都能直接操作。遊戲浮窗的鎖定與收起也在同一排。
+
+- **更多（⋯）** 可開啟工具箱、旅程、設定、編年史登入和說明。選取二代物品後，對應的百科連結也在這裡。按 Esc 或點選單外即可關閉。
+- **查價條件 → 調整** 可改同類或底材、容差、計價通貨及進階門檻。收合後仍會套用，摘要會顯示目前條件。勾選詞綴、填上下限和「＋ 自選詞綴」都能在主畫面操作。
+
+[手機查價畫面](https://raw.githubusercontent.com/henryaa/poe-tw-price/main/preview/compact-mobile.png)　·　[更多選單](https://raw.githubusercontent.com/henryaa/poe-tw-price/main/preview/compact-menu.png)
 
 ## 第一次使用
 
 1. Windows 10 或 11 x64 需有 .NET Framework 4.8 與 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。兩種下載檔都未簽章，建議先比對發行頁 `SHA256SUMS.txt`。
-2. 安裝版可選位置，會建立 `XingHeng\v1.4.0`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
+2. 安裝版可選位置，會建立 `XingHeng\v1.4.1`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
 3. 選好 PoE 1 或 PoE 2 及台服聯盟。桌面版會載入聯盟清單，失敗時使用內建清單。兩代分別保留聯盟偏好，網頁版可手動輸入新聯盟名稱。
 4. 將游標移到遊戲物品上按 **Ctrl + D**。若遊戲有不同執行權限或使用獨佔全螢幕，可改用視窗化，或在遊戲按 **Ctrl + C** 再回星衡按 **Ctrl + V**。二代建議用 **Ctrl + Alt + C** 複製進階說明。直接輸入繁中全名也能查價。
 
@@ -24,11 +33,11 @@
 | Ctrl + D | 開啟快速查價。按住 Ctrl 或移進浮窗即可繼續操作，放開並移出後收起。 |
 | Ctrl + Alt + D | 鎖定查價面板，方便調整條件。面板上也能切換鎖定。 |
 | Shift + Space | 開啟工具，查找倉庫搜尋字串、書籤等。 |
-| Ctrl + Shift + R | 二代單次畫面辨識。先在工具點「框選遊戲區域」，下次按鍵即可框選。 |
-| Esc | 關閉目前的對話框或收起面板。 |
+| Ctrl + Shift + R | 二代單次畫面辨識。先在「更多 → 工具箱 → 畫面辨識」點「框選遊戲區域」，下次按鍵即可框選。 |
+| Esc | 先關閉選單或對話框，再按一次可收起面板。 |
 | Ctrl + Enter | 在星衡送出查詢。 |
 
-熱鍵只在偵測到遊戲前景視窗時啟用，可從設定變更或停用。辨識遊戲版本時會參考視窗標題，無法判斷時沿用手選版本。也可以關閉自動切換、直接查價或懸浮模式，改用獨立視窗。
+熱鍵只在偵測到遊戲前景視窗時啟用，可從「更多 → 設定」變更或停用。辨識遊戲版本時會參考視窗標題，無法判斷時沿用手選版本。也可以關閉自動切換、直接查價或懸浮模式，改用獨立視窗。
 
 ## v1.4.0《綴星》自選詞綴
 
@@ -44,7 +53,7 @@
 
 ## v1.3.0《循光》二代旅程
 
-切到 **PoE 2**，按頂部的 **旅程**。手機和桌面都能手動選區、勾任務、編輯寶石計畫和計時。兩邊進度各自保存。遊戲熱鍵、記錄跟隨、遊戲內浮窗與本機設定同步由 Windows 版提供。
+切到 **PoE 2**，按 **更多 → 旅程**。手機和桌面都能手動選區、勾任務、編輯寶石計畫和計時。兩邊進度各自保存。遊戲熱鍵、記錄跟隨、遊戲內浮窗與本機設定同步由 Windows 版提供。
 
 ![二代旅程、任務和分段計時](https://raw.githubusercontent.com/henryaa/poe-tw-price/main/preview/travel.png)
 
@@ -68,12 +77,12 @@
 | Ctrl + Shift + H ／ N | 上一站或下一站，保留原有的勾選。 |
 | Ctrl + Shift + S ／ Y | 起跑或記錄分段，暫停或繼續。碼表與倒數在運行中按 S 這組鍵也可暫停。 |
 
-- 資料頁會優先對應傳奇名稱或稀有裝備的底材。能確定分類時有「詞綴庫」。若找不到可靠對應，請複製完整物品。部分 Wiki 頁面會要求瀏覽器驗證。編年史角色更新仍從「編年史登入」進入。
-- 「工具 → 畫面辨識」可選擇記住本次執行的框選範圍，尺寸改變會要求重選。另可啟用本次執行的符文整批查價，每次都由你按辨識熱鍵開始。每筆估價使用首批報價樣本，以中位單價乘數量。
+- 資料頁會優先對應傳奇名稱或稀有裝備的底材。能確定分類時有「詞綴庫」。若找不到可靠對應，請複製完整物品。部分 Wiki 頁面會要求瀏覽器驗證。編年史角色更新從「更多 → 編年史登入」進入。
+- 「更多 → 工具箱 → 畫面辨識」可選擇記住本次執行的框選範圍，尺寸改變會要求重選。另可啟用本次執行的符文整批查價，每次都由你按辨識熱鍵開始。每筆估價使用首批報價樣本，以中位單價乘數量。
 - 用遊戲熱鍵取得結果後，按「回遊戲顯示標記」可在原視窗顯示靈魂之井的 T 級或已查到的符文整疊估價。請保持選項不變。快照限本次辨識後 90 秒內使用一次，顯示 12 秒，離開或移動遊戲視窗便收起。空間不足會略過個別標記，「待核」請回看原文。貼字或讀圖片不會在遊戲顯示。
-- 設定的「二代掛單辨識」可只填完整交易帳號來標示自己的掛單，也可選擇顯示其他賣家的公開帳號。預設隱藏，套用後從下一次新查價或更新追價生效。僅限本次執行，不寫入追價紀錄或瀏覽器同步。需要時可按「清除並隱藏」。
+- 「更多 → 設定 → 二代掛單辨識」可只填完整交易帳號來標示自己的掛單，也可選擇顯示其他賣家的公開帳號。預設隱藏，套用後從下一次新查價或更新追價生效。僅限本次執行，不寫入追價紀錄或瀏覽器同步。需要時可按「清除並隱藏」。
 - 遇到查詢頻率限制，在「台服查價間隔」增加 1 至 3 秒。短暫限流時，符文整批查價會針對當前品項倒數後重試一次，可隨時取消。
-- 「設定 → 在瀏覽器調整」只會在本機 `127.0.0.1` 開啟臨時設定頁，調整配色、字級、查價選項與熱鍵。請勿分享連結。可按「結束連線」，也可關閉分頁，閒置約 90 秒即斷線，最長兩小時。公開版網頁無法讀取這些設定。
+- 「更多 → 設定 → 在瀏覽器調整」只會在本機 `127.0.0.1` 開啟臨時設定頁，調整配色、字級、查價選項與熱鍵。請勿分享連結。可按「結束連線」，也可關閉分頁，閒置約 90 秒即斷線，最長兩小時。公開版網頁無法讀取這些設定。
 
 ## v1.2.0《觀瀾》定位購買與詞綴階級
 
@@ -101,7 +110,7 @@
 ### 匯入二代角色
 
 - **使用靈鑑 1.0**。在 Windows 開啟靈鑑，進入星衡的「換裝 → 靈鑑 · 角色紀錄 → 讀取靈鑑」，核對後按「儲存並套用」。可到「歷史」讀取同一角色的既有快照，挑選舊裝備和現裝比較。只讀來源，未在靈鑑執行時也能選取「最新角色資料.json」。
-- **編年史登入更新**。按星衡上方「編年史登入」，前往[角色匯入頁](https://poe2db.tw/tw/account)。選「登入 台服 帳號」，在官網完成授權，確認角色與公開範圍後在編年史匯入。回到 Windows 版，輸入公開角色名或配裝連結，再按「匯入後重新讀取」。請核對來源時間。登入、授權或再次查詢都不保證資料已同步。
+- **編年史登入更新**。按「更多 → 編年史登入」，前往[角色匯入頁](https://poe2db.tw/tw/account)。選「登入 台服 帳號」，在官網完成授權，確認角色與公開範圍後在編年史匯入。回到 Windows 版，輸入公開角色名或配裝連結，再按「匯入後重新讀取」。請核對來源時間。登入、授權或再次查詢都不保證資料已同步。
 - **本機匯入**。網頁與桌面都可貼上 PoB 2 匯出碼、選取 XML 或靈鑑 JSON。網頁版從編年史更新後請匯入新的匯出碼。使用不同本機名稱可分開管理多個 PoB 2 角色。只接受帶裝備、技能、天賦配置的角色資料。
 - **紀錄**。保存最近 40 份有變動的快照，顯示裝備、技能、天賦編號及可取得的面板。來源、檢查及讀取時間分開顯示。過期資料不會覆蓋新現裝。Windows 可選每 15 分鐘檢查當前來源，本次執行有效。定時檢查不會代替你在編年史重新匯入。
 
@@ -134,7 +143,7 @@
 ## 遊戲工具
 
 - **地圖檢查**可選擇一個書籤，在貼上地圖、換界石等物品時標記符合、缺少與排除的條件。支援書籤資料夾、搜尋、編輯和星衡分享碼。只檢查已複製的文字，無法讀到隱藏詞綴。
-- **速查圖**可從工具選單載入本機 PNG、JPEG、WebP，支援縮放與釘選。每個遊戲可分開保存一張，按「儲存在本機」後才跨次保留。
+- **速查圖**可從「更多 → 工具箱」載入本機 PNG、JPEG、WebP，支援縮放與釘選。每個遊戲可分開保存一張，按「儲存在本機」後才跨次保留。
 
 - **倉庫搜尋**支援任一條件、全部符合、排除及物等下限。可以引用目前物品的底材與詞綴、手動編輯正則式，或儲存分開的一代和二代書籤。常用聊天指令只複製，不自動輸入或送出。
 - **一代拆粉**可依物等、品質查傳奇粉塵量排行。排行不計勢力和汙染加成，單件以可解析的實際物品為準。沒有台服價格資料時不引用國際服估價。
@@ -158,7 +167,7 @@
 
 - 以 64 位元 Windows PowerShell 或 PowerShell 7 執行 `./build.ps1`。腳本取得並核對固定的 WebView2 SDK，使用 .NET Framework 編譯器與 Windows 系統 WinMD 建立 ZIP、安裝版。建置不會執行安裝。
 - 網頁使用 `docs/` 的靜態檔，執行 `python -m http.server 8080 --directory docs` 即可在本機開啟。
-- Node.js 22 以上可執行 `node --test tests/core.test.mjs tests/market.test.mjs tests/affixes.test.mjs tests/assist.test.mjs tests/atlas.test.mjs tests/gear.test.mjs tests/watch.test.mjs tests/tiers.test.mjs tests/trail.test.mjs`。安裝 Playwright 並備妥 Edge 後可執行 `node tests/interface.cjs`、`node tests/affix-ui.cjs`、`node tests/tools.cjs`、`node tests/gear-ui.cjs`、`node tests/travel-ui.cjs`，預設只使用本機資源與測試資料。建置後執行 `./tests/windows.ps1` 會在 `build/` 的獨立目錄驗證安裝內容與捷徑。
+- Node.js 22 以上可執行 `node --test tests/core.test.mjs tests/market.test.mjs tests/affixes.test.mjs tests/assist.test.mjs tests/atlas.test.mjs tests/gear.test.mjs tests/watch.test.mjs tests/tiers.test.mjs tests/trail.test.mjs`。安裝 Playwright 並備妥 Edge 後可執行 `node tests/layout-ui.cjs`、`node tests/interface.cjs`、`node tests/affix-ui.cjs`、`node tests/tools.cjs`、`node tests/gear-ui.cjs`、`node tests/travel-ui.cjs`，預設只使用本機資源與測試資料。建置後執行 `./tests/windows.ps1` 會在 `build/` 的獨立目錄驗證安裝內容與捷徑。
 - 已包含建置好的解析核心。若要重建，使用 Python 3.12 以上執行 `python tools/engine.py` 及 `python tools/catalog.py`，來源固定在 ExileAppraiser v0.6.9。`python tools/equipment.py` 可由固定版本的兩份公開封存檔重建二代底材與詞綴對照，會另行取得 PoB 2 的大型 ZIP。二代旅程和百科對照資料可用 `python tools/trail.py --app <固定版本的封存檔路徑>` 重建。相關來源、修改及授權見 [NOTICE.md](NOTICE.md)。
 - 測試包含 29 件繁中台服查詢快照。查詢一致不表示所有物品或未來改版都有相同結果。Windows 實際遊戲熱鍵與實體手機操作仍待玩家驗證。
 

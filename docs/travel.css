@@ -83,7 +83,6 @@ body[data-theme=gilded] .routeCard{background:radial-gradient(ellipse at 83% 0%,
 #routeMiniOpen span{font-size:13px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
 #routeMiniOpen small{font-size:12px;color:var(--jade)}
 #routeMiniHide{font-size:20px}
-@media(max-width:1050px){.context #keys{display:none}}
 @media(max-width:710px){
  #journey{padding:13px 14px 18px}
  #journey .heading{top:-13px}
@@ -110,9 +109,6 @@ body[data-theme=gilded] .routeCard{background:radial-gradient(ellipse at 83% 0%,
  .trailTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
  .trailTabs button{font-size:13px;padding:4px 5px}
  .routeTimer #routeTime{font-size:20px}
- .context:has(#travel:not([hidden]))>span:first-child{display:none}
- .context .quickLinks{margin-right:auto}
- .context .quickLinks .miniBtn{padding:3px}
  .bookButtons{justify-content:flex-start}
  .travelTable>div>span:not(:first-child){font-size:11px}
  #routeMini{right:2%;bottom:6px}

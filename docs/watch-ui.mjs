@@ -38,7 +38,7 @@ export class WatchPanel{
     this.pages=new Map();this.notices=new Map()
     this.opened=new Set()
     this.offers=new Map();this.expanded=new Set()
-    $('watchlist').onclick=$('quickWatch').onclick=()=>this.show()
+    $('watchlist').onclick=()=>this.show()
     $('follow').onclick=()=>this.start()
     $('watches').addEventListener('close',()=>{
       if($('toast').closest('#watches'))document.body.append($('toast'))
@@ -50,7 +50,9 @@ export class WatchPanel{
     const alerts=[...this.notices.values()].filter(x=>x.unread).length
     $('watchCount').textContent=alerts?String(n)+' · '+alerts+' 新':String(n)
     $('watchlist').classList.toggle('hasAlert',!!alerts)
-    $('quickWatch').textContent=alerts?'追價 '+alerts+' 新':'追價'
+    $('watchCount').hidden=!n
+    $('watchlist').setAttribute('aria-label','裝備追價，'+n+' 項'+(alerts?'，'+alerts+' 項新通知':''))
+    $('watchlist').title=$('watchlist').getAttribute('aria-label')
   }
   write(rows){
     const encoded=JSON.stringify(rows)

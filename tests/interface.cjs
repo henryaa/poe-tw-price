@@ -68,6 +68,7 @@ async function exercise(browser){
     assert.ok(await p.locator('#price').evaluate(el=>el.getBoundingClientRect().bottom<=innerHeight),'展開階級也能查價')
   }
   await p.locator('#gearHint .gearGrades summary').click()
+  await p.locator('#filterFold > summary').click()
   await p.selectOption('#scope','exact')
   await p.selectOption('#listed','1day')
   await p.selectOption('#currency','divine_exalted')
@@ -218,6 +219,7 @@ async function exercise(browser){
   await send({type:'ocr',game:2,lines:ocr['well-of-souls-helmet-05']})
   assert.equal(await p.locator('.choiceCard').count(),3)
   await p.locator('#utility [data-close]').click()
+  await p.locator('#navToggle').click()
   await p.locator('#prefs').click()
   await p.selectOption('#optQuick','Ctrl+E')
   assert.equal((await last('configure')).options.quick,'Ctrl+E')

@@ -145,12 +145,20 @@ export class GearPanel{
   }
   hint(item=this.item){
     const line=$('gearHint')
-    line.hidden=true;line.replaceChildren()
+    line.hidden=true;line.replaceChildren();line.classList.remove('inlineGrades')
     if(!this.db)return
     if(!item||!Object.keys(item.stats).length)return
     const slot=chooseSlot(item,this.profile,this.lastGame===this.state().game?this.slot:null)
     const now=this.current(slot)
     const compare=button(now?'換裝驗算':'比較／存現裝',()=>this.open(item),'chip')
+    const grades=gradeDetails(item)
+    if(!now&&grades){
+      compare.title=slotLabel(slot)+' · 比較傷害與防禦，或存為現裝'
+      line.classList.add('inlineGrades')
+      line.append(grades,compare)
+      line.hidden=false
+      return
+    }
     const row=node('div','','gearActions')
     row.append(node('span',now?'比較 '+slotLabel(slot)+' · '+now.name:slotLabel(slot)+'　可驗算傷害與防禦'),compare)
     line.append(row)
@@ -158,7 +166,6 @@ export class GearPanel{
       const chips=glance(now,item)
       if(chips)line.append(chips)
     }
-    const grades=gradeDetails(item)
     if(grades)line.append(grades)
     line.hidden=false
   }

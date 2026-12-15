@@ -16,14 +16,14 @@ const pickKey=(kind,game,bulk)=>'filter.'+game+'.'+(bulk?'bulk':'trade')+'.'+kin
 
 export class FilterPanel {
   constructor({changed,reparse}){
-    this.changed=changed
+    this.changed=()=>{this.describe();changed()}
     this.reparse=reparse
     this.custom=[]
     this.picker=new AffixPicker(entries=>this.addEntries(entries))
     $('addAffix').onclick=()=>this.picker.open(this.trade,this.game,this.rowMap.keys())
     for(const k of keys)$(k).onchange=()=>{
       store(pickKey(k,this.game,this.sheet?.bulk),$(k).value)
-      changed()
+      this.changed()
     }
     $('reset').onclick=()=>{
       for(const k of keys)store(pickKey(k,this.game,this.sheet?.bulk),null)
@@ -59,7 +59,7 @@ export class FilterPanel {
     $('payLabel').firstElementChild.textContent=bulk?'支付通貨':'計價通貨'
     for(const k of ['choice','extra','mods'])$(k).replaceChildren()
     $('advanced').hidden=true
-    if(!sheet||bulk)return
+    if(!sheet||bulk){this.describe();return}
     const f=sheet.preset?.filters
     const box=$('choice')
     if(sheet.variants?.length){
@@ -83,6 +83,30 @@ export class FilterPanel {
     }
     this.extras()
     this.rows()
+    this.describe()
+  }
+
+  describe(){
+    const text=id=>$(id)?.selectedOptions[0]?.textContent.replace(/^預設 · /,'')
+    const parts=[]
+    if($('candidate'))parts.push(text('candidate'))
+    if($('preset')&&$('preset').value!=='filters.preset_pseudo')parts.push(text('preset'))
+    if($('scope'))parts.push(text('scope'))
+    if($('tolerance'))parts.push('容差 '+text('tolerance'))
+    parts.push(text('status'))
+    if($('currency').value||!$('scope'))parts.push(text('currency'))
+    if(!this.sheet?.bulk&&$('listed').value)parts.push(text('listed'))
+    if($('corrupted')?.value)parts.push(text('corrupted'))
+    for(const el of $('extra').querySelectorAll('input')){
+      if(el.value==='')continue
+      const label=el.closest('label').firstChild.textContent.replace(/^最低/,'').replace('物品等級','物等')
+      parts.push(label+' ≥ '+el.value)
+    }
+    const summary=$('filterValues'),values=parts.filter(Boolean)
+    const label=values.join(' ／ ')
+    if(summary.title===label)return
+    summary.title=label
+    summary.replaceChildren(...values.map(value=>node('span',value)))
   }
 
   // 同一物品、同一條件組調整容差時，只重算詞綴上下限。
@@ -92,7 +116,7 @@ export class FilterPanel {
     const advanced=$('advanced').open
     const extra=Array.from(document.querySelectorAll('#extra input,#extra select'),el=>[el.id,el.value])
     const rows=[...this.rowMap.entries()].filter(([stat])=>!stat.custom)
-    const scroll=$('mods').scrollTop
+    const fields=document.querySelector('.entryFields'),scroll=fields.scrollTop
     const expanded=Array.from(document.querySelectorAll('#mods details[data-group][open]'),el=>el.dataset.group)
     this.reparse({tolerance,presetId:before.preset.id,candidate:before.candidate})
     if(!this.sheet||this.sheet.preset?.id!==before.preset.id)return
@@ -122,7 +146,7 @@ export class FilterPanel {
     }
     $('advanced').open=advanced
     for(const el of document.querySelectorAll('#mods details[data-group]'))el.open=expanded.includes(el.dataset.group)
-    $('mods').scrollTop=scroll
+    fields.scrollTop=scroll
     this.changed()
   }
 
@@ -163,7 +187,6 @@ export class FilterPanel {
   rows(){
     const s=this.sheet,box=$('mods')
     const opened=[...box.querySelectorAll('details[open]')].map(el=>el.dataset.group)
-    const scroll=box.scrollTop
     box.replaceChildren();this.rowMap.clear()
     const stats=s.simple?[]:allRows(s)
     const rendered=[]
@@ -199,7 +222,6 @@ export class FilterPanel {
       box.append(more)
     }
     this.sync()
-    box.scrollTop=scroll
   }
   addSummary(){
     if(this.count)return
@@ -341,7 +363,10 @@ export class FilterPanel {
   query(league){
     if(!this.sheet)throw Error('請先貼上物品。')
     for(const el of document.querySelectorAll('#mods input:enabled,#extra input:enabled')){
-      if(!el.checkValidity()){el.reportValidity();throw Error('請檢查篩選數值。')}
+      if(!el.checkValidity()){
+        for(let d=el.closest('details');d;d=d.parentElement.closest('details'))d.open=true
+        el.reportValidity();throw Error('請檢查篩選數值。')
+      }
     }
     const mods=this.added.filter(m=>!m.disabled).map(m=>({id:m.tradeId[0],min:m.roll?.min,max:m.roll?.max}))
     const o={...this.edits,mods,custom:this.custom,status:$('status').value,currency:$('currency').value,listed:this.sheet.bulk?'':$('listed').value}
