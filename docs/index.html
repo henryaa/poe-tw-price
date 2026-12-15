@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>星衡 · 流亡黯道台服查價器</title>
+<link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
+<script type="module" src="app.mjs"></script>
+</head>
+<body>
+<svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="paste" viewBox="0 0 24 24"><path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM9 12h6m-6 4h4"/></symbol>
+<symbol id="lens" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
+<symbol id="up" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6L9 15m0-10H4v15h15v-5"/></symbol>
+<symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></symbol>
+<symbol id="chart" viewBox="0 0 24 24"><path d="M4 4v16h16M9 15v-3m5 3V5m5 10V9"/></symbol>
+<symbol id="downloadIcon" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+</defs></svg>
+<header><div class="bar">
+  <div class="brand"><img src="mark.svg" width="44" height="44" alt=""><strong>星衡</strong><span>流亡黯道<br>台服查價器</span></div>
+  <div class="tools">
+    <div class="switch" role="group" aria-label="遊戲版本"><button id="poe2" aria-pressed="true">PoE 2</button><button id="poe1" aria-pressed="false">PoE 1</button></div>
+    <select id="league" aria-label="台服聯盟"></select>
+    <button class="link" id="help" aria-label="使用說明">?</button>
+  </div>
+</div></header>
+<div class="wrap">
+<div class="context"><span><i></i>台灣伺服器 <b>／</b> <span id="mode">官方交易站搜尋</span></span>
+  <span id="keys" hidden>遊戲內 <kbd>Ctrl</kbd> + <kbd>D</kbd> 查價　<kbd>Esc</kbd> 收起</span>
+  <a id="download" href="https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-win-x64.zip"><svg><use href="#downloadIcon"/></svg>Windows 免安裝版</a>
+</div>
+<div id="customLine" hidden><label>自訂台服聯盟 <input id="custom" maxlength="60" placeholder="輸入交易站顯示的完整名稱"></label></div>
+<main>
+<section class="card entry">
+  <div class="heading"><h2><svg><use href="#paste"/></svg>物品資料</h2><button class="link" id="clear">清除</button></div>
+  <div id="editor">
+    <textarea id="input" maxlength="16000" spellcheck="false" aria-label="物品文字或名稱" placeholder="貼上遊戲內複製的物品，或輸入名稱&#10;例如「獵首」或「神聖石」"></textarea>
+    <div id="suggest"></div>
+    <div class="examples"><span>試用範例</span><button>傳奇</button><button>稀有</button><button>通貨</button></div>
+  </div>
+  <div id="error" role="alert" hidden></div>
+  <div id="item" hidden>
+    <div class="itembar"><div><span id="kind"></span><strong id="name"></strong><small id="base"></small></div><button id="edit" class="link">編輯</button></div>
+    <div id="notice"></div>
+  </div>
+  <div class="heading line"><h2><svg><use href="#sliders"/></svg>查價條件</h2><button id="reset" class="link">重設</button></div>
+  <div class="pair"><label>掛單狀態<select id="status"></select></label><label id="payLabel"><span>計價通貨</span><select id="currency"></select></label></div>
+  <div class="pair" id="extra"></div>
+  <div id="mods"></div>
+  <div class="actions">
+    <button id="price" class="primary" disabled><svg><use href="#lens"/></svg><span>查詢台服價格</span></button>
+    <button id="trade" class="secondary" hidden><svg><use href="#up"/></svg>交易站</button>
+  </div>
+  <div id="hint"></div>
+</section>
+<section class="card result">
+  <div class="heading"><h2><svg><use href="#chart"/></svg><span id="resultTitle">掛單行情</span></h2><small id="stamp"></small></div>
+  <div id="output" aria-live="polite"></div>
+</section>
+</main>
+<footer><span>非官方工具，與 Grinding Gear Games 無關，亦未獲其背書。</span><a id="repo" href="https://github.com/henryaa/poe-tw-price">GitHub <svg><use href="#up"/></svg></a></footer>
+</div>
+<dialog id="guide"><div class="heading"><h2>使用星衡</h2><button class="link" id="close">關閉</button></div>
+<ol><li>先選擇遊戲和台服聯盟。若新聯盟尚未列出，可自訂完整名稱。</li><li>在遊戲中將游標移到物品上，按 Ctrl + C，回到這裡按 Ctrl + V。也可以直接輸入繁中名稱。</li><li>Windows 版在遊戲前景時可按 Ctrl + D。星衡會送出一次複製，讀取這次的物品文字。傳奇和通貨會直接查價，稀有裝備可先勾選詞綴。按 Esc 收起視窗。</li><li>網頁版會在新分頁開啟台服交易站。若網站要求登入，請在官方頁面操作。免安裝版可以直接查看匿名掛單。</li><li>掛單是賣方開價。以同一通貨比較，別把少數低價當成成交價。</li></ol>
+<p>只保留版本與聯盟偏好。物品在本機解析，只把查詢條件送往 pathofexile.tw。</p></dialog>
+</body></html>

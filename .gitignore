@@ -1,0 +1,10 @@
+build/
+*.zip
+*.exe
+*.dll
+*.pdb
+.vs/
+node_modules/
+__pycache__/
+*.user
+.DS_Store

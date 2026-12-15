@@ -1,0 +1,38 @@
+param([string]$Package)
+$ErrorActionPreference = 'Stop'
+$version = '1.0.4402.50'
+$sha = 'CE932A5FC2E49A050839434EEC3D31F8FF0B7CB8E2FFCC79CB541B256F4B1F2B'
+$dir = Join-Path $PSScriptRoot 'build'
+$out = Join-Path $dir 'XingHeng'
+$sdk = Join-Path $dir "webview-$version"
+New-Item -ItemType Directory -Force -Path $out | Out-Null
+if (!$Package) {
+    $Package = Join-Path $dir 'sdk.zip'
+    if (!(Test-Path -LiteralPath $Package)) {
+        Invoke-WebRequest -UseBasicParsing -Uri "https://api.nuget.org/v3-flatcontainer/microsoft.web.webview2/$version/microsoft.web.webview2.$version.nupkg" -OutFile $Package
+    }
+}
+if ((Get-FileHash -Algorithm SHA256 -LiteralPath $Package).Hash -ne $sha) { throw 'WebView2 package checksum mismatch' }
+Expand-Archive -LiteralPath $Package -DestinationPath $sdk -Force
+foreach ($dll in 'Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll') {
+    Copy-Item -LiteralPath (Join-Path $sdk "lib/net462/$dll") -Destination $out -Force
+}
+Copy-Item -LiteralPath (Join-Path $sdk 'build/native/x64/WebView2Loader.dll') -Destination $out -Force
+$compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+$flags = @('/nologo','/target:winexe','/platform:x64','/optimize+','/codepage:65001',
+    "/win32manifest:$PSScriptRoot\desktop\app.manifest","/out:$out\XingHeng.exe",
+    '/r:System.Net.Http.dll','/r:System.Web.Extensions.dll','/r:System.Windows.Forms.dll','/r:System.Drawing.dll',
+    "/r:$out\Microsoft.Web.WebView2.Core.dll","/r:$out\Microsoft.Web.WebView2.WinForms.dll")
+foreach ($asset in 'index.html','style.css','app.mjs','core.mjs','mark.svg','compass.svg','data/poe1.json','data/poe2.json') {
+    $flags += "/resource:$PSScriptRoot\docs\$($asset.Replace('/','\')),app.$($asset.Replace('/','.'))"
+}
+& $compiler @flags "$PSScriptRoot\desktop\Program.cs" "$PSScriptRoot\desktop\Trade.cs"
+if ($LASTEXITCODE -ne 0) { throw 'Compilation failed' }
+Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'licenses') -Destination $out -Recurse -Force
+foreach ($file in 'README.md','NOTICE.md','LICENSE') {
+    Copy-Item -LiteralPath (Join-Path $PSScriptRoot $file) -Destination $out -Force
+}
+$include = @('XingHeng.exe','Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll','WebView2Loader.dll','README.md','NOTICE.md','LICENSE','licenses') | ForEach-Object { Join-Path $out $_ }
+$zip = Join-Path $dir 'XingHeng-win-x64.zip'
+Compress-Archive -LiteralPath $include -DestinationPath $zip -Force
+Get-FileHash -LiteralPath $zip -Algorithm SHA256
