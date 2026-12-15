@@ -9,6 +9,7 @@
 <link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="gear.css">
+<link rel="stylesheet" href="travel.css">
 <script type="module" src="app.mjs"></script>
 </head>
 <body>
@@ -41,7 +42,7 @@
 </div></header>
 <div class="wrap">
 <div class="context"><span><i></i>台灣伺服器 <b>／</b> <span id="mode">官方交易站搜尋</span></span>
-  <span class="quickLinks"><button id="dbLogin" class="miniBtn" title="登入台服並更新編年史角色"><svg><use href="#up"/></svg>編年史登入</button>
+  <span class="quickLinks"><button id="travel" class="miniBtn" title="二代章節助手、流派計畫與計時"><svg><use href="#stars"/></svg>旅程</button><button id="dbLogin" class="miniBtn" title="登入台服並更新編年史角色"><svg><use href="#up"/></svg>編年史登入</button>
   <button id="watchlist" class="miniBtn" title="裝備追價"><svg><use href="#bell"/></svg>追價<span id="watchCount">0</span></button></span>
   <span id="keys" hidden>遊戲內 <kbd>Ctrl</kbd> + <kbd>D</kbd> 查價　<kbd>Esc</kbd> 收起</span>
   <a id="download" href="https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-win-x64.zip"><svg><use href="#downloadIcon"/></svg>Windows 免安裝版</a>
@@ -61,6 +62,7 @@
   <div id="error" role="alert" hidden></div>
   <div id="item" hidden>
     <div class="itembar"><div><span id="kind"></span><strong id="name"></strong><small id="base"></small></div><div id="itemButtons" class="flex"><button id="edit" class="link">編輯</button></div></div>
+    <div id="itemBooks"></div>
     <div id="notice"></div>
     <div id="choice" class="pair"></div>
   </div>
@@ -87,6 +89,8 @@
 </div>
 <div id="toast" role="status" hidden></div>
 <aside id="peek" hidden></aside>
+<aside id="routeMini" aria-label="二代旅程速覽" hidden><button id="routeMiniOpen"></button><span id="routeMiniTime"></span><button id="routeMiniHide" class="link" aria-label="取消釘選">×</button></aside>
+<dialog id="journey" aria-labelledby="journeyTitle"><div class="heading"><h2 id="journeyTitle"><svg><use href="#stars"/></svg>二代旅程</h2><div class="flex"><button class="chip" id="pinRoute">釘選旅程</button><button class="link" data-close>關閉</button></div></div><div id="journeyBody"></div></dialog>
 <aside id="pinnedGuide" aria-label="釘選的速查圖" hidden></aside>
 <dialog id="watches"><div class="heading"><h2><svg><use href="#bell"/></svg>裝備追價</h2><button class="link" data-close>關閉</button></div><div id="watchHost"></div></dialog>
 <dialog id="gear"><div class="heading"><h2><svg><use href="#balance"/></svg>換裝驗算</h2><button class="link" data-close>關閉</button></div><div id="gearBody"></div></dialog>
@@ -110,10 +114,37 @@
     <label>打開工具<select id="optMenu"></select></label>
     <label>單次畫面辨識<select id="optScan"></select></label>
   </div>
+  <details id="extraKeys"><summary>二代百科與旅程快捷鍵</summary>
+  <div class="pair">
+    <label>物品編年史<select id="optDbKey"></select></label>
+    <label>物品 Wiki<select id="optWikiKey"></select></label>
+    <label>開啟章節助手<select id="optJourney"></select></label>
+    <label>釘選或收起旅程卡<select id="optPinRoute"></select></label>
+    <label>起跑或分段<select id="optSplit"></select></label>
+    <label>暫停或繼續<select id="optPause"></select></label>
+    <label>旅程上一站<select id="optPrev"></select></label>
+    <label>旅程下一站<select id="optNext"></select></label>
+  </div></details>
+  <label>台服查價間隔<select id="optBuffer"></select></label>
+  <small>經常遇到交易站限流時，可加長兩次同類查詢的間隔。官方要求的等待時間仍會保留。</small>
   <div id="switches"></div>
-  <p>只在遊戲位於前景時註冊。手動按查價鍵會取代剪貼簿，二代採進階複製。畫面辨識只擷取這一次的遊戲視窗，絕不把截圖送到網路。</p>
+  <p>只在遊戲位於前景時註冊。手動按查價或物品百科鍵會取代剪貼簿，二代採進階複製。畫面辨識只擷取這一次的遊戲視窗，絕不把截圖送到網路。</p>
 </div>
-<div class="prefGroup"><h3>星衡 v1.2.0 · 觀瀾</h3>
+<div class="prefGroup desktopOnly" id="sellerControls">
+  <h3>二代掛單辨識</h3>
+  <label class="check"><input id="showSeller" type="checkbox" autocomplete="off"><span>顯示賣家的公開交易帳號</span></label>
+  <label>標記我的掛單<input id="selfSeller" type="text" maxlength="80" spellcheck="false" autocomplete="off" placeholder="選填，完整交易帳號和編號"></label>
+  <p>只填交易站顯示的帳號，請勿填密碼。可以只標記自己的掛單。僅本次執行有效，從下一次新查價或更新追價開始顯示。</p>
+  <div class="flex"><button class="chip" id="applySeller">套用掛單顯示</button><button class="link" id="clearSeller">清除並隱藏</button></div>
+  <p role="status" id="sellerStatus">目前隱藏賣家帳號。</p>
+</div>
+<div class="prefGroup desktopOnly">
+  <h3>本機瀏覽器設定</h3>
+  <p>只限這台電腦，同步外觀、查價偏好和熱鍵。請勿分享網址，不含角色及追價資料。</p>
+  <div class="flex"><button class="chip" id="startSync">在瀏覽器調整 ↗</button><button class="link" id="stopSync" hidden>結束連線</button></div>
+  <p id="syncState" role="status">目前未連線。</p>
+</div>
+<div class="prefGroup"><h3>星衡 v1.3.0 · 循光</h3>
   <div class="flex"><button class="chip" id="updates">查看新版</button><button class="chip" id="report">回報問題</button><button class="chip" id="restore">還原預設設定</button></div>
   <p id="updateStatus" role="status"></p>
   <details id="logPanel"><summary>本次執行記錄</summary>
@@ -133,10 +164,14 @@
 <li>展開「詞綴階級」可看每條前後綴的 T 級。「推定」依本機資料估計，請核對遊戲進階說明。缺少資料時顯示「階級未知」。</li>
 <li>桌面版點擊掛單可看裝備。雙幣模式只篩選讀到的掛單，樣本有限。網頁版前往官方交易站查價，必要時需登入。</li>
 <li>Windows 版在掛單、換裝候選或追價清單按「定位購買」，會核對原掛單與價格，前往台服交易站。若同一賣家有多件符合，請核對原件的詞綴。購買由你在官網確認。</li>
+<li>二代按「旅程」選章節、勾選步驟和規劃寶石。分段計時由第一章開始，最後一段請手動完成。Windows 可在「連動設定」選擇 Client.txt，僅在本機比對區域與升級訊息。</li>
+<li>選取二代物品後按「編年史」或「Wiki」查看資料。Windows 的預設快捷鍵分別為 Ctrl + Alt + B 和 Ctrl + Alt + W。稀有裝備依底材查找，英文網站可能要求驗證。</li>
 <li>按「換裝」貼上現裝與候選裝備，或從掛單明細比較。二代可在「靈鑑 · 角色紀錄」讀取裝備、技能與天賦。</li>
 <li>二代「編年史登入」會開啟外部網站。選「登入 台服 帳號」並匯入角色，完成後回到這裡重新讀取，或貼上新的 PoB 2 匯出碼。請核對來源時間。</li>
 <li>按「＋ 追價」，指定通貨和預算，再到「追價」啟動官方即時搜尋。需要登入並保留官方頁面，數值紀錄以按下查價或啟動當時為準。</li>
 <li>工具列提供倉庫搜尋字串與書籤。桌面版可按 Shift + Space 開啟工具，按 Ctrl + Shift + R 在二代遊戲中做一次畫面辨識。</li>
+<li>以熱鍵辨識後，按「回遊戲顯示標記」可在原位置查看 12 秒的階級或整疊估價。請保留原畫面，標示「待核」時需回看遊戲原文。</li>
+<li>Windows 設定可調整查價間隔與本機瀏覽器連線。「二代掛單辨識」可標記自己的掛單，也能顯示賣家，關閉程式後需重新指定。</li>
 <li>建立書籤後，可選一個用來檢查地圖詞綴。到「速查圖」匯入自己的圖片，按「釘選」留在查價窗旁。</li></ol>
-<p>裝備、角色、追價、速查圖、設定與書籤由你選擇儲存在本機。物品在本機解析，查價只送出條件，價格為賣家開價。</p></dialog>
+<p>旅程和計時會在本機保存。裝備、角色、追價、速查圖、設定與書籤由你選擇儲存在本機。物品在本機解析，查價只送出條件，價格為賣家開價。</p></dialog>
 </body></html>

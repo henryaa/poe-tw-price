@@ -1,3 +1,4 @@
+import {sellerBadge} from './sellers.mjs'
 import {$,amount,button,drop,go,labeled,native,node,readSetting,send,showDialog,store,toast} from './ui.mjs'
 import {locator} from './locator.mjs'
 import {makeWatch,matchingOffers,pushSample,restoreWatch,snapshot,watchCoins,watchJob,watchUnit} from './watch.mjs'
@@ -275,6 +276,8 @@ export class WatchPanel{
         const show=button('',()=>this.results.showItem(row,w),'watchItem')
         const title=[row.item.name||row.item.baseType,+row.item.ilvl?'物等 '+row.item.ilvl:''].filter(Boolean)
         show.append(node('span',title.join(' · ')),node('b',price(row.price,w.coin),row.price<=w.limit?'good':''))
+        const seller=sellerBadge(row)
+        if(seller)show.firstChild.append(seller)
         line.append(show)
         const buy=locator(row.locate,true)
         if(buy)line.append(buy)

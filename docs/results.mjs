@@ -1,3 +1,5 @@
+import {sellerBadge} from './sellers.mjs'
+import {listingBooks} from './library.mjs'
 import {listingGrade,rankNumbers} from './tiers.mjs'
 import {locator} from './locator.mjs'
 import {summarize,money} from './core.mjs'
@@ -201,7 +203,7 @@ export class Results {
       this.pending={id:this.sequence,action:'more',ticket:msg.ticket,active:true}
       $('price').disabled=true
       if(this.moreButton)this.moreButton.disabled=true
-      this.waitFor(2,true)
+      this.waitFor(2+this.getState().prefs.buffer,true)
     }
   }
   showItem(row,watch=null){
@@ -211,7 +213,8 @@ export class Results {
     const action=this.gear?.listing(row.item,$('detailPrice').textContent,row.locate,watch)
     const follow=watch?null:this.watch?.fromRow(row)
     const where=watch?node('small','PoE '+watch.game+' · '+watch.league+' · '+watch.title,'watchedScope'):null
-    $('detailBody').replaceChildren(...[where,itemDetails(row.item),locate,action,follow].filter(Boolean))
+    const books=listingBooks(row.item,watch?.game||this.query?.game)
+    $('detailBody').replaceChildren(...[where,sellerBadge(row),itemDetails(row.item),books,locate,action,follow].filter(Boolean))
     showDialog('detail');$('detail').scrollTop=0
   }
   render(res,cached=false){
@@ -275,7 +278,9 @@ export class Results {
         value.append(node('span',unit,'unit'))
         row.append(node('span',String(i+1).padStart(2,'0')),value)
         const info=sheet.bulk?r.amount+' 換 '+r.units+' · 庫存 '+r.stock:[r.state,relativeTime(r.indexed,res.time)].filter(Boolean).join(' · ')
-        row.append(node('span',info,'offerState'))
+        const status=node('span',info,'offerState'),seller=sellerBadge(r)
+        if(seller&&!r.item)status.append(seller)
+        row.append(status)
         if(r.item){
           row.classList.add('withItem')
           const identity=node('span','','offerIdentity')
@@ -286,6 +291,7 @@ export class Results {
           const ranks=rankNumbers((r.item.mods||[]).map(m=>listingGrade(m,r.item.rarity)))
           for(const n of ranks)meta.append(gradeTag(n))
           if(meta.childElementCount)identity.append(meta)
+          if(seller){seller.id='offerSeller'+i;identity.append(seller);row.setAttribute('aria-describedby',seller.id)}
           row.append(identity)
           row.setAttribute('aria-label','查看 '+(r.item.name||r.item.baseType)+'，'+amount(r.price)+' '+unit)
           row.onmouseenter=()=>preview(r.item,row)

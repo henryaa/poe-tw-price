@@ -14,7 +14,7 @@ using Microsoft.Web.WebView2.WinForms;
 using Map = System.Collections.Generic.Dictionary<string, object>;
 
 [assembly: AssemblyTitle("星衡 · 流亡黯道台服查價器")]
-[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyVersion("1.3.0.0")]
 [assembly: AssemblyProduct("XingHeng")]
 [assembly: AssemblyCompany("henryaa")]
 
@@ -32,7 +32,7 @@ namespace XingHeng {
         }
     }
 
-    sealed class PanelWindow:Form {
+    sealed partial class PanelWindow:Form {
         const string Home="https://xingheng.local/index.html";
         const string Project="https://github.com/henryaa/poe-tw-price";
         readonly Trade trade=new Trade();
@@ -53,7 +53,7 @@ namespace XingHeng {
         // 隔離驗收時不用全域熱鍵、系統匣或其他應用程式的視窗。
         internal PanelWindow(string profilePath,bool isolated){
             profile=profilePath;this.isolated=isolated;
-            Text="星衡　·　觀瀾　｜　流亡黯道台服查價器";
+            Text="星衡　·　循光　｜　流亡黯道台服查價器";
             Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
             BackColor=Color.FromArgb(16,15,13);
             StartPosition=FormStartPosition.CenterScreen;
@@ -65,7 +65,9 @@ namespace XingHeng {
             Controls.Add(web);
             floating=new Overlay(HidePanel);
             if(!isolated){
-                hotkeys=new GameKeys(Triggered,s=>Reply(new {type="hotkeys",warning=s}));
+                hotkeys=new GameKeys(Triggered,s=>Reply(new {type="hotkeys",warning=s}),n=>{
+                    if(n!=selectedGame)Reply(new {type="frontGame",game=n});
+                });
                 tray.Text="星衡 · 台服查價器";
                 tray.Icon=Icon;
                 tray.ContextMenuStrip=new ContextMenuStrip();
@@ -78,6 +80,8 @@ namespace XingHeng {
             Shown+=Init;
             FormClosing+=delegate{
                 closed=true;
+                if(bridge!=null)bridge.Dispose();
+                StopJourney();
                 foreach(var page in new System.Collections.Generic.List<LiveMarket>(markets.Values))page.Close();
             };
             FormClosed+=delegate{
@@ -127,7 +131,12 @@ namespace XingHeng {
             if(!closed&&!IsDisposed&&web.CoreWebView2!=null)web.CoreWebView2.PostWebMessageAsJson(json.Serialize(data));
         }
         void Configure(Map settings){
+            currentOptions=settings;
+            if(bridge!=null)bridge.Update(settings);
             options=Options.Read(settings);
+            object gap;
+            trade.ExtraWait=settings!=null&&settings.TryGetValue("buffer",out gap)&&gap is int?(int)gap:0;
+            if(!options.ReuseRegion)previousRegion=Rectangle.Empty;
             if(hotkeys!=null)hotkeys.Apply(options);
             tray.Visible=!isolated&&options.Tray;
             if(!isolated&&floating.Visible)floating.Opacity=options.Opacity/100d;
@@ -161,6 +170,7 @@ namespace XingHeng {
             }else ShowMain();
         }
         internal static bool CanOpen(string url){
+            if(CanReadBook(url))return true;
             if(LiveMarket.Allowed(url)||url==PoB.Release||url=="https://poe2db.tw/tw/account"||url==Project||url==Project+"/issues/new"||url==Project+"/releases/latest")return true;
             Uri uri;
             return url!=null&&url.Length<=19000&&Uri.TryCreate(url,UriKind.Absolute,out uri)
@@ -170,7 +180,7 @@ namespace XingHeng {
         async Task CheckVersion(){
             using(var http=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false})){
                 http.Timeout=TimeSpan.FromSeconds(12);http.MaxResponseContentBufferSize=500000;
-                http.DefaultRequestHeaders.UserAgent.ParseAdd("XingHeng/1.2.0");
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("XingHeng/1.3.0");
                 var raw=await http.GetStringAsync("https://api.github.com/repos/henryaa/poe-tw-price/releases/latest");
                 var data=(Map)json.DeserializeObject(raw);
                 string tag=(string)data["tag_name"];
@@ -191,8 +201,29 @@ namespace XingHeng {
                 switch(action){
                     case "ready":case "configure":Configure(m["options"] as Map);break;
                     case "setGame":
-                        int selected=Convert.ToInt32(m["game"]);if(selected==1||selected==2)selectedGame=selected;
+                        int selected=Convert.ToInt32(m["game"]);
+                        if(selected==1||selected==2)selectedGame=selected;
+                        if(selectedGame!=2){StopJourney();regionNext=false;}
                         break;
+                    case "bookFailed":
+                        if(!isolated){ShowMain();Reply(new{type="toast",text="無法確認物品百科頁，請在遊戲上重新複製完整的二代物品。"});}
+                        break;
+                    case "sellerOptions":
+                        trade.SellerOptions(m["show"] is bool&&(bool)m["show"],m["mine"] as string,Convert.ToInt32(m["revision"]));
+                        break;
+                    case "bridgeOpen":PreviewSettings();break;
+                    case "bridgeStop":if(bridge!=null)bridge.Dispose();break;
+                    case "logStart":
+                        if(selectedGame==2&&!dialog&&!isolated)ChooseTrail(Convert.ToInt32(m["ticket"]));
+                        else Reply(new {type="locationLog",ticket=Convert.ToInt32(m["ticket"]),stopped=true});
+                        break;
+                    case "logStop":StopLog();break;
+                    case "travelCard":
+                        if(selectedGame==2)SetCard(m);
+                        break;
+                    case "showMarks":await ShowMarks(m);break;
+                    case "clearRegion":
+                        previousRegion=Rectangle.Empty;regionNext=false;Reply(new{type="regionState",saved=false});break;
                     case "minimize":HidePanel();break;
                     case "pin":
                         if(floating.Visible){floating.Reset(!floating.Locked);OverlayStatus();}
@@ -334,26 +365,51 @@ namespace XingHeng {
         async void Triggered(int kind,GameTarget target){
             if(capturing||closed||dialog||isolated||!target.Active())return;
             capturing=true;
+            var needClear=(marks!=null&&marks.Visible)||(card!=null&&card.Visible);
+            ClearMarks();
             int game=options.Auto&&target.Game!=0?target.Game:selectedGame;
             try{
+                if(kind>=4&&game!=2)return;
                 if(floating.Visible)HideFloating(false);
+                if(kind>=6){
+                    if(kind==6)ShowPanel(target,true);
+                    Reply(new{type="travelKey",game=2,key=Options.Fields[kind]});return;
+                }
+                if(kind==4||kind==5){
+                    var copied=await target.CopyOnce(2);
+                    if(closed||!target.Active())return;
+                    if(copied.Length==0)ShowPanel(target,true);
+                    Reply(new{type="itemBook",game=2,text=copied,site=kind==4?"db":"wiki"});return;
+                }
                 if(kind==3){
                     if(game!=2)throw new InvalidOperationException("請切換到 PoE 2 再使用辨識。");
                     Rectangle area;
+                    if(card!=null)card.Suspended=true;
+                    if(needClear)await Task.Delay(52);
+                    if(closed||!target.Active())return;
                     using(var image=target.Grab(out area)){
                         Rectangle region=new Rectangle(Point.Empty,image.Size);
+                        if(options.ReuseRegion&&!previousRegion.IsEmpty){
+                            if(Reusable(image.Size,previousSize,previousRegion))region=previousRegion;
+                            else{previousRegion=Rectangle.Empty;regionNext=true;Reply(new{type="regionState",saved=false});}
+                        }
                         if(regionNext){
                             regionNext=false;
                             using(var picker=new RegionPicker(image,area)){
                                 if(picker.ShowDialog()!=DialogResult.OK)return;
                                 region=picker.Selected;
+                                if(options.ReuseRegion&&Reusable(image.Size,image.Size,region)){
+                                    previousRegion=region;previousSize=image.Size;
+                                    Reply(new{type="regionState",saved=true});
+                                }
                             }
                         }
                         using(var chosen=image.Clone(region,System.Drawing.Imaging.PixelFormat.Format32bppArgb)){
                             var lines=await Recognition.Read(chosen);
                             if(closed||!target.Active())return;
                             ShowPanel(target,true);
-                            Reply(new {type="ocr",game,lines});
+                            if(target.Game==2&&target.Area()==area)lastFrame=new ScanFrame(target,area,region);
+                            Reply(new {type="ocr",game,lines,manualCapture=true,frame=lastFrame==null?null:lastFrame.Id});
                         }
                     }
                 }else if(kind==2){
@@ -371,7 +427,7 @@ namespace XingHeng {
                     if(kind==3)Reply(new {type="ocrError",error=ImageError(ex),game});
                     else Reply(new {type="toast",text="遊戲熱鍵暫時無法使用，請手動貼上物品。"});
                 }
-            }finally{capturing=false;}
+            }finally{if(kind==3&&card!=null)card.Suspended=false;capturing=false;}
         }
     }
 }

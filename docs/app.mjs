@@ -3,9 +3,12 @@ import {analyze,openMarket} from './analysis.mjs'
 import {FilterPanel} from './filters.mjs'
 import {acceptLocation,cancelLocation} from './locator.mjs'
 import {Results,blank} from './results.mjs'
-import {preferences,showVersion,checkForNews} from './settings.mjs'
+import {preferences,localPreference,showVersion,checkForNews} from './settings.mjs'
 import {WatchPanel} from './watch-ui.mjs'
 import {GearPanel} from './gear-ui.mjs'
+import {sellerControls,attachSellers} from './sellers.mjs'
+import {Journey} from './journey.mjs'
+import {bookButtons,fromShortcut,loadLibrary} from './library.mjs'
 import {Utilities} from './utilities.mjs'
 import {$,button,choices,error,go,native,record,repo,send,setText,showDialog,store,toast} from './ui.mjs'
 
@@ -15,12 +18,16 @@ const pending={},live={},userLeagues={}
 const state=()=>({sheet,game,market,currentText,db:market?.db,league:league(),prefs})
 const league=()=>$('league').value==='*'?$('custom').value.trim():$('league').value
 const gear=new GearPanel(state)
+const journey=new Journey(state,gear)
 const results=new Results(state)
 results.gear=gear
+sellerControls(results)
 const panel=new FilterPanel({changed:()=>results.idle(),reparse:opts=>parse(currentText,true,opts)})
 const watch=new WatchPanel(state,()=>panel.query(league()),results)
 results.watch=watch
 const utility=new Utilities(state,(text,query=false,hit)=>{parse(text,true,{hit});if(query&&sheet)search()})
+utility.journey=journey
+utility.watch=watch
 function setLeagues(){
   const list=live[game]||leagues[game]
   const selected=userLeagues[game]||store('league'+game)||list[0]
@@ -45,6 +52,8 @@ function render(){
       sheet.unid?(sheet.variants?.length?'這是未鑑定物品，可指定可能的傳奇或只比對底材。':'未鑑定物品依底材與鑑定狀態比對。'):
       sheet.bulk?'大宗掛單顯示買入一件所需的支付通貨。':sheet.simple&&!sheet.unique?'目前依物品全名查詢，貼上完整文字可比對詞綴。':''
   }
+  const books=sheet&&bookButtons(sheet)
+  $('itemBooks').replaceChildren(...(books?[books]:[]))
   utility.atlas.review()
   const activeGear=gear.item
   gear.hint(activeGear)
@@ -75,6 +84,7 @@ async function switchGame(num){
   const token=++loading
   utility.reference.hide()
   if(num!==game)gear.roles.resetWatch()
+  journey.changeGame(num)
   game=num;$('dbLogin').hidden=game!==2;store('game',num);market=null;sheet=null;currentText=''
   if(native)send({action:'setGame',game:num})
   $('input').value=''
@@ -86,7 +96,7 @@ async function switchGame(num){
   try{
     pending[num]??=openMarket(num)
     const loaded=await pending[num]
-    if(num===2)await gear.ready
+    if(num===2)await Promise.all([gear.ready,loadLibrary()])
     if(token!==loading)return false
     market=loaded
     record('PoE '+game+' · 繁中資料已載入')
@@ -119,9 +129,30 @@ function search(external=false){
 }
 let eventSerial=0
 async function onDesktop(msg){
+  if(msg.type==='preferenceChange'||msg.type==='bridgeState'){localPreference(msg);return}
+  if(msg.type==='marksAccepted'){$('utility').close();return}
+  if(msg.type==='regionState'){utility.region(!!msg.saved);return}
+  if(msg.type==='locationLog'){journey.accept(msg);return}
+  if(msg.type==='frontGame'){
+    if(prefs.autoGame&&[1,2].includes(msg.game)&&msg.game!==game&&!currentText.trim()&&!document.querySelector('dialog[open]')&&!results.pending){
+      eventSerial++;await switchGame(msg.game)
+    }
+    return
+  }
+  if(msg.type==='travelKey'){
+    if(game!==2&&(!prefs.autoGame||!await switchGame(2)))return
+    if(msg.key==='journey')for(const d of document.querySelectorAll('dialog[open]'))if(d.id!=='journey')d.close()
+    journey.accept(msg);return
+  }
+  if(msg.type==='itemBook'){
+    const [engine]=await Promise.all([pending[2]??=openMarket(2),loadLibrary()])
+    if(!fromShortcut(msg.text,engine,msg.site))send({action:'bookFailed'})
+    return
+  }
   if(msg.type==='located'||msg.type==='locationDone'){acceptLocation(msg);return}
   if(msg.type==='showWatches'){watch.show();return}
   if(msg.type==='watchPage'){watch.page(msg);return}
+  if(msg.type==='result')attachSellers(msg)
   if(msg.type==='result'&&msg.id<=-1000000){watch.accept(msg);return}
   if(msg.type==='roleSource'){await gear.roles.accept(msg);return}
   if(msg.type==='pobResult'){gear.accept(msg);return}
@@ -165,7 +196,7 @@ async function onDesktop(msg){
     if(dialog.id==='utility'&&['ocr','ocrError','menu'].includes(msg.type))continue
     dialog.close()
   }
-  if(msg.type==='menu'){utility.open();return}
+  if(msg.type==='menu'){utility.open(game===2?'quick':'search');return}
   if(msg.type==='ocr'||msg.type==='ocrError'){record(msg.type==='ocr'?'已取得本機辨識結果':'本機辨識失敗');utility.scan(msg);return}
   parse(msg.text||'')
   if(!msg.text)error('未複製到物品。請確認游標位置及遊戲權限，或手動貼上。')

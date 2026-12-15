@@ -1,0 +1,140 @@
+/* 循光 */
+#travel{color:var(--gold)}
+.bookButtons{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:6px 16px;margin:6px 0 0}
+.bookButtons .link{font-size:12px;color:var(--gold)}
+#detailBody .bookButtons{justify-content:center}
+#extraKeys{margin:12px 0}
+#extraKeys summary,.routeRecord summary{cursor:pointer;color:var(--gold);font-size:13px}
+#extraKeys .pair{margin-top:10px}
+#utility:has(#quickFind){width:min(680px,96vw)}
+#utility:has(#quickFind) #utilityBody{display:grid;gap:8px}
+#quickFind+small{color:var(--muted);font-size:12px}
+.quickItems{display:grid;align-items:stretch;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-height:53dvh;overflow:auto;padding-right:3px}
+.quickOption{position:relative;display:flex;align-items:flex-start;flex-direction:column;gap:4px;border:1px solid var(--border);background:var(--field);text-align:left;padding:11px 12px;overflow-wrap:anywhere}
+.quickOption small{color:var(--muted);font-size:12px;text-align:left}
+.quickOption kbd{font:11px Consolas,monospace;color:var(--gold);border:0;position:absolute;top:13px;right:8px}
+.quickOption:has(kbd) strong{padding-right:93px}
+.quickOption[aria-current=true],.quickOption:hover,.watchCard.fromQuick{border-color:var(--gold);background:var(--accent)}
+.quickOption[aria-current=true] strong{color:var(--gold)}
+#journey{width:min(96vw,932px);max-height:94dvh;padding:18px 23px 22px}
+#journey .heading{top:-18px;padding-bottom:9px}
+#journey h2{white-space:nowrap}
+#journey .travelActions{gap:8px 12px;align-items:center;flex-wrap:wrap}
+#journey .chip,#journey .link{font-size:13px;white-space:normal}
+#journey .primary{min-height:35px;font-size:14px;padding:7px 15px;white-space:normal}
+#journey :is(.good,.dueGem label){color:#8cdbab}
+#journey .bad{color:#f09888}
+#journey :is(input:not([type=checkbox]),select){height:37px;min-width:0;padding:6px 9px;font-size:14px}
+#journey .check{display:flex;align-items:baseline;line-height:1.65;font-size:14px;overflow-wrap:anywhere}
+#journey .check input{flex:none;align-self:flex-start;margin-top:4px}
+#journey small{color:var(--muted);font-size:12px;line-height:1.6}
+#journey label{min-width:0}
+#journey h3{margin:0;font-size:17px;letter-spacing:.04em;color:var(--gold)}
+#journeyBody,.routeCard,.routeRail{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;overflow-wrap:anywhere}
+#journey .trailTabs{margin:0}
+.trailTabs button{flex:1;min-height:34px;padding:5px 8px;font-size:14px}
+.routeTimer,.travelChapters button,.routeCard,.station,.routeRecord{
+  border:1px solid var(--border);background:var(--field);border-radius:4px
+}
+.routeTimer{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 17px;border-left:3px solid var(--gold)}
+.routeTimer>div:first-child{display:flex;gap:6px 18px;align-items:center;flex-wrap:wrap}
+.routeTimer #routeTime{font:600 25px/1.16 Consolas,monospace;letter-spacing:.04em;font-variant-numeric:tabular-nums;color:var(--gold)}
+.routeTimer.finished{border-color:var(--jade);box-shadow:inset 0 0 24px #47968620}
+.routeTimer.finished #routeTime{color:var(--jade)}
+.travelChapters{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px}
+.travelChapters button{display:flex;align-items:center;flex-direction:column;gap:2px;padding:7px 3px;color:var(--muted)}
+.travelChapters button strong{font-size:14px;font-weight:600}
+.travelChapters button[aria-pressed=true],.travelChapters button:hover,.station[aria-current=true],.station:hover,#journey .chip[aria-pressed=true],#pinRoute[aria-pressed=true]{
+  border-color:var(--gold);color:var(--gold);background:var(--accent)
+}
+.travelColumns{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(234px,1fr);gap:16px;align-items:start}
+.routeCard{padding:18px;gap:10px}
+body[data-theme=gilded] .routeCard{background:radial-gradient(ellipse at 83% 0%,#34281788,transparent 58%),linear-gradient(150deg,#191714,#11100d 80%);border-color:#756044}
+.routeKicker,.routeNext,.routeGem{color:var(--gold);font-size:13px;line-height:1.6}
+#journey #currentArea{font:700 26px/1.3 PMingLiU,"Songti TC",serif;letter-spacing:.05em;color:var(--paper)}
+.routeBoss,.routeCard p{font-size:14px;line-height:1.7;color:var(--muted);margin:0}
+.routeTags{margin:0}
+.routeTags span{font-size:12px}
+.trailTasks{display:grid;gap:8px;padding:12px 0;border-block:1px solid var(--border)}
+.trailTasks .check:has(input:checked) span{color:var(--muted);text-decoration:line-through}
+#journey .trailTasks .check{font-size:15px;margin:2px 0}
+.routeRail{gap:8px}
+.routeRail .travelActions{justify-content:space-between}
+.routeList{display:grid;gap:6px;max-height:clamp(200px,38dvh,405px);overflow:auto;padding-right:4px;position:relative}
+.station{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:8px;align-items:center;font-size:14px;text-align:left;padding:7px 10px;font-variant-numeric:tabular-nums}
+.station[aria-current=true]{box-shadow:inset 3px 0 var(--gold)}
+.travelSignal,.travelSignal:not(:empty){color:var(--jade);font-size:13px;padding:0}
+.travelSignal:empty{display:none}
+.planSelect{display:flex;flex-wrap:wrap;align-items:end;gap:10px 16px}
+.planSelect label{flex:1 1 150px}
+.planFields{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 120px;gap:12px}
+.planGems .travelActions{justify-content:space-between}
+.travelTable{border:1px solid var(--border);font-variant-numeric:tabular-nums}
+.travelTable>div{display:grid;grid-template-columns:.8fr 1fr 1fr 1fr;gap:7px;padding:8px 12px;align-items:center;background:var(--field);text-align:right;font-size:14px}
+.travelTable>div+div{border-top:1px solid var(--border)}
+.travelTable>div:first-child{background:var(--bar);color:var(--gold)}
+.travelTable>div>span:first-child{text-align:left}
+.routeRecord{padding:9px 12px}
+.routeRecord small{display:block;margin:9px 0}
+.routeRecord .link{margin-right:12px}
+#routeMini{position:fixed;right:12px;bottom:12px;z-index:28;background:var(--bar);border:1px solid var(--gold);box-shadow:0 10px 40px #0009;padding:10px 12px;width:min(375px,96vw);display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:8px}
+#routeMiniOpen{padding:0;text-align:left;display:grid;gap:4px}
+#routeMiniOpen strong,#routeMiniTime{color:var(--gold);font-variant-numeric:tabular-nums}
+#routeMiniOpen span{font-size:13px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+#routeMiniOpen small{font-size:12px;color:var(--jade)}
+#routeMiniHide{font-size:20px}
+@media(max-width:1050px){.context #keys{display:none}}
+@media(max-width:710px){
+ #journey{padding:13px 14px 18px}
+ #journey .heading{top:-13px}
+ .travelColumns{grid-template-columns:minmax(0,1fr)}
+ .travelChapters{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .travelChapters button{flex-direction:row;justify-content:center;gap:5px;flex-wrap:wrap}
+ .routeTimer{padding:9px 11px}
+ .routeTimer>div:first-child{width:100%;justify-content:space-between}
+ #journey .routeTimer .travelActions{gap:7px}
+ .routeCard{padding:13px}
+ .planFields{grid-template-columns:minmax(0,1fr) 98px}
+ .planFields label:first-child{grid-column:1/-1}
+ .travelTable>div{padding:7px 5px;gap:4px;font-size:12px;grid-template-columns:.73fr 1fr 1fr 1fr}
+ .quickItems{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:520px){
+ #journey h2{font-size:17px;gap:5px}
+ #journey .chip,#journey .link,#journey .primary,#journey .check,.station{font-size:13px}
+ #journey .heading .flex{gap:8px}
+ .travelChapters button strong{font-size:13px}
+ .travelChapters button small{font-size:11px}
+ .travelChapters button{gap:3px;padding:4px 0}
+ #journeyBody{gap:9px}
+ .trailTabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+ .trailTabs button{font-size:13px;padding:4px 5px}
+ .routeTimer #routeTime{font-size:20px}
+ .context:has(#travel:not([hidden]))>span:first-child{display:none}
+ .context .quickLinks{margin-right:auto}
+ .context .quickLinks .miniBtn{padding:3px}
+ .bookButtons{justify-content:flex-start}
+ .travelTable>div>span:not(:first-child){font-size:11px}
+ #routeMini{right:2%;bottom:6px}
+}
+.markActions{display:flex;gap:10px;align-items:center;margin:12px 0;flex-wrap:wrap}
+.markActions small{flex:1 1 200px}
+@media(max-width:600px){
+ #utilityTabs:has(button:nth-child(6)){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ #utilityTabs:has(button:nth-child(6)) button{padding:4px}
+}
+@media(max-width:370px){
+ #journey{padding:10px}
+ #journey .heading{top:-10px}
+ #journey .heading h2 svg{display:none}
+ #journey .travelActions{gap:5px}
+ #journey .travelChapters button{flex-direction:column;gap:1px}
+ .routeTimer>div:first-child{gap:4px}
+ .travelTable>div{font-size:11px;grid-template-columns:.65fr 1fr 1fr .92fr}
+}
+
+.localSeller{display:block;max-width:100%;font-size:12px;letter-spacing:.02em;color:var(--muted);white-space:normal;overflow-wrap:anywhere;line-height:1.6;unicode-bidi:isolate}
+.offerIdentity .localSeller{grid-column:1/-1}
+.myOffer{color:var(--gold);font-weight:650}
+#output .row:has(.myOffer){box-shadow:inset 2px 0 var(--gold);background:color-mix(in srgb,var(--gold) 7%,transparent)}
+#sellerControls input[type=text]{width:100%;margin-top:6px}

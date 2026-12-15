@@ -11,7 +11,7 @@
 ## 第一次使用
 
 1. Windows 10 或 11 x64 需有 .NET Framework 4.8 與 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。兩種下載檔都未簽章，建議先比對發行頁 `SHA256SUMS.txt`。
-2. 安裝版可選位置，會建立 `XingHeng\v1.2.0`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
+2. 安裝版可選位置，會建立 `XingHeng\v1.3.0`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
 3. 選好 PoE 1 或 PoE 2 及台服聯盟。桌面版會載入聯盟清單，失敗時使用內建清單。兩代分別保留聯盟偏好，網頁版可手動輸入新聯盟名稱。
 4. 將游標移到遊戲物品上按 **Ctrl + D**。若遊戲有不同執行權限或使用獨佔全螢幕，可改用視窗化，或在遊戲按 **Ctrl + C** 再回星衡按 **Ctrl + V**。二代建議用 **Ctrl + Alt + C** 複製進階說明。直接輸入繁中全名也能查價。
 
@@ -25,6 +25,39 @@
 | Ctrl + Enter | 在星衡送出查詢。 |
 
 熱鍵只在偵測到遊戲前景視窗時啟用，可從設定變更或停用。辨識遊戲版本時會參考視窗標題，無法判斷時沿用手選版本。也可以關閉自動切換、直接查價或懸浮模式，改用獨立視窗。
+
+## v1.3.0《循光》二代旅程
+
+切到 **PoE 2**，按頂部的 **旅程**。手機和桌面都能手動選區、勾任務、編輯寶石計畫和計時。兩邊進度各自保存。遊戲熱鍵、記錄跟隨、遊戲內浮窗與本機設定同步由 Windows 版提供。
+
+![二代旅程、任務和分段計時](https://raw.githubusercontent.com/henryaa/poe-tw-price/main/preview/travel.png)
+
+[手機版畫面](https://raw.githubusercontent.com/henryaa/poe-tw-price/main/preview/travel-mobile.png)　·　[遊戲內旅程卡](https://raw.githubusercontent.com/henryaa/poe-tw-price/main/preview/hud.png)　·　[搜尋捷徑](https://raw.githubusercontent.com/henryaa/poe-tw-price/main/preview/quick.png)　·　[本機瀏覽器設定](https://raw.githubusercontent.com/henryaa/poe-tw-price/main/preview/browser.png)
+
+### 跑劇情
+
+1. 「章節路線」有六章、93 站、116 個勾選項目。輸入區名、頭目、任務或備忘來找路。折返同一區會分開記錄。第六章回到中樞時，會參考已勾選的夢境救援進度。各站依資料顯示傳送點、頭目與等級，實際任務和獎勵請以當季台服為準。
+2. 「流派計畫」可保留 8 份進度，各自保存等級、職業、勾選與筆記。每份能安排 40 筆寶石更換提醒。可以手填等級，或帶入目前套用的角色快照。切換計畫前先完成或重設計時。
+3. 想在遊戲裡看下一站，按「釘選旅程」。Windows 版在二代位於前景時顯示不攔截滑鼠的小卡，位置與大小在「連動設定」調整。網頁版釘選在頁面內。
+4. 要跟隨換區，從「旅程 → 連動設定」手動選取二代遊戲目錄內的 `logs\Client.txt`。只在本次連結期間讀取本機記錄，開頭只提示上次位置。新的區域才會切換路線，完成任務仍需自己勾選。升級跟隨另行勾選，同一台電腦換角色時請先中斷。程式不回傳原始記錄、聊天或角色名，不儲存檔案路徑。
+5. 「計時紀錄」可切換章節分段、碼表或倒數。分段從第一章開始，記錄各章與累計、撤銷上一段、對照個人最佳或指定紀錄。各計畫共用最近 40 筆完成紀錄。連結記錄後可另選自動分段，只接受新記錄中連續跨至下一章起始區的事件。讀入舊記錄、輪替、切選單或跳章不會自動分段。最後一段請在通關時手動完成。計時含離開視窗的時間，休息時請先暫停。
+
+### 遊戲中常用的操作
+
+| 預設按鍵 | 用途 |
+|---|---|
+| Shift + Space | 開啟「捷徑」，輸入功能、書籤或追價名稱，上下鍵選擇，Enter 開啟。 |
+| Ctrl + Alt + B ／ W | 將游標移到物品上，分別開啟繁中編年史或英文 Wiki。 |
+| Ctrl + Shift + J ／ K | 開啟二代旅程，或釘選與收起旅程卡。 |
+| Ctrl + Shift + H ／ N | 上一站或下一站，保留原有的勾選。 |
+| Ctrl + Shift + S ／ Y | 起跑或記錄分段，暫停或繼續。碼表與倒數在運行中按 S 這組鍵也可暫停。 |
+
+- 資料頁會優先對應傳奇名稱或稀有裝備的底材。能確定分類時有「詞綴庫」。若找不到可靠對應，請複製完整物品。部分 Wiki 頁面會要求瀏覽器驗證。編年史角色更新仍從「編年史登入」進入。
+- 「工具 → 畫面辨識」可選擇記住本次執行的框選範圍，尺寸改變會要求重選。另可啟用本次執行的符文整批查價，每次都由你按辨識熱鍵開始。每筆估價使用首批報價樣本，以中位單價乘數量。
+- 用遊戲熱鍵取得結果後，按「回遊戲顯示標記」可在原視窗顯示靈魂之井的 T 級或已查到的符文整疊估價。請保持選項不變。快照限本次辨識後 90 秒內使用一次，顯示 12 秒，離開或移動遊戲視窗便收起。空間不足會略過個別標記，「待核」請回看原文。貼字或讀圖片不會在遊戲顯示。
+- 設定的「二代掛單辨識」可只填完整交易帳號來標示自己的掛單，也可選擇顯示其他賣家的公開帳號。預設隱藏，套用後從下一次新查價或更新追價生效。僅限本次執行，不寫入追價紀錄或瀏覽器同步。需要時可按「清除並隱藏」。
+- 遇到查詢頻率限制，在「台服查價間隔」增加 1 至 3 秒。短暫限流時，符文整批查價會針對當前品項倒數後重試一次，可隨時取消。
+- 「設定 → 在瀏覽器調整」只會在本機 `127.0.0.1` 開啟臨時設定頁，調整配色、字級、查價選項與熱鍵。請勿分享連結。可按「結束連線」，也可關閉分頁，閒置約 90 秒即斷線，最長兩小時。公開版網頁無法讀取這些設定。
 
 ## v1.2.0《觀瀾》定位購買與詞綴階級
 
@@ -99,7 +132,7 @@
 
 一般交易查詢和聯盟清單使用 `pathofexile.tw`。定位時會以公開掛單的賣家帳號篩選同站結果，賣家與掛單識別碼只暫存在記憶體，不寫入追價、角色或操作紀錄。瀏覽器可能保留包含搜尋條件的網址。桌面查價不需要登入、密碼或 POESESSID。台服交易網站的查詢介面可能變動，也可能要求驗證。可直接在官方網站操作。請勿把登入憑證交給第三方程式。
 
-手動保存的裝備、角色快照、追價條件、價格樣本、速查圖、書籤和設定留在該裝置。桌面版和網頁版分開保存。請勿在共用裝置留下私人角色檔。編年史登入走外部瀏覽器，查詢公開角色才會把角色名傳給 `poe2db.tw`。監看窗使用獨立的 WebView2 瀏覽器設定檔 `%LOCALAPPDATA%\XingHeng\MarketProfile`，官方網站可能保留登入狀態。星衡不讀取登入 Cookie，也不會注入網頁操作。請在官方頁面登出。
+旅程進度、計時，以及手動保存的裝備、角色快照、追價條件、價格樣本、速查圖、書籤和設定留在該裝置。桌面版和網頁版分開保存。請勿在共用裝置留下私人角色檔。編年史登入走外部瀏覽器，查詢公開角色才會把角色名傳給 `poe2db.tw`。監看窗使用獨立的 WebView2 瀏覽器設定檔 `%LOCALAPPDATA%\XingHeng\MarketProfile`，官方網站可能保留登入狀態。星衡不讀取登入 Cookie，也不會注入網頁操作。請在官方頁面登出。
 
 桌面設定目錄為 `%LOCALAPPDATA%\XingHeng\WebView2`。掛單快取和最近 20 筆操作狀態只存於本次執行記憶體。「回報問題」只開啟 GitHub，不會送出資料。手動查看新版或開啟可選通知時才向 GitHub 讀取公開發行資訊。通知預設關閉，更新須自行下載並確認。
 
@@ -109,8 +142,8 @@
 
 - 以 64 位元 Windows PowerShell 或 PowerShell 7 執行 `./build.ps1`。腳本取得並核對固定的 WebView2 SDK，使用 .NET Framework 編譯器與 Windows 系統 WinMD 建立 ZIP、安裝版。建置不會執行安裝。
 - 網頁使用 `docs/` 的靜態檔，執行 `python -m http.server 8080 --directory docs` 即可在本機開啟。
-- Node.js 22 以上可執行 `node --test tests/core.test.mjs tests/market.test.mjs tests/assist.test.mjs tests/atlas.test.mjs tests/gear.test.mjs tests/watch.test.mjs tests/tiers.test.mjs`。安裝 Playwright 並備妥 Edge 後可執行 `node tests/interface.cjs`、`node tests/tools.cjs`、`node tests/gear-ui.cjs`，預設只使用本機資源與測試資料。建置後執行 `./tests/windows.ps1` 會在 `build/` 的獨立目錄驗證安裝內容與捷徑。
-- 已包含建置好的解析核心。若要重建，使用 Python 3.12 以上執行 `python tools/engine.py` 及 `python tools/catalog.py`，來源固定在 ExileAppraiser v0.6.9。`python tools/equipment.py` 可由固定版本的兩份公開封存檔重建二代底材與詞綴對照，會另行取得 PoB 2 的大型 ZIP。相關來源、修改及授權見 [NOTICE.md](NOTICE.md)。
+- Node.js 22 以上可執行 `node --test tests/core.test.mjs tests/market.test.mjs tests/assist.test.mjs tests/atlas.test.mjs tests/gear.test.mjs tests/watch.test.mjs tests/tiers.test.mjs tests/trail.test.mjs`。安裝 Playwright 並備妥 Edge 後可執行 `node tests/interface.cjs`、`node tests/tools.cjs`、`node tests/gear-ui.cjs`、`node tests/travel-ui.cjs`，預設只使用本機資源與測試資料。建置後執行 `./tests/windows.ps1` 會在 `build/` 的獨立目錄驗證安裝內容與捷徑。
+- 已包含建置好的解析核心。若要重建，使用 Python 3.12 以上執行 `python tools/engine.py` 及 `python tools/catalog.py`，來源固定在 ExileAppraiser v0.6.9。`python tools/equipment.py` 可由固定版本的兩份公開封存檔重建二代底材與詞綴對照，會另行取得 PoB 2 的大型 ZIP。二代旅程和百科對照資料可用 `python tools/trail.py --app <固定版本的封存檔路徑>` 重建。相關來源、修改及授權見 [NOTICE.md](NOTICE.md)。
 - 測試包含 29 件繁中台服查詢快照。查詢一致不表示所有物品或未來改版都有相同結果。Windows 實際遊戲熱鍵與實體手機操作仍待玩家驗證。
 
 星衡是非官方玩家工具，與 Grinding Gear Games 無關，亦未獲其背書。

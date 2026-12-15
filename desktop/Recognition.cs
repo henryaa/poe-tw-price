@@ -64,11 +64,10 @@ namespace XingHeng {
             // 缺數字的行只用同一張圖片原尺寸交叉核對。兩邊文字與位置皆須相符。
             if(lines.Any(l=>Regex.IsMatch(l.text,@"[+＋]\s*[^\d\s]"))){
                 var other=await Pass(image,1);
-                double scale=Math.Min(1.9,3800d/Math.Max(image.Width,image.Height));
                 foreach(var line in lines){
                     if(!Regex.IsMatch(line.text,@"[+＋]\s*[^\d\s]"))continue;
-                    var recovered=other.FirstOrDefault(o=>Math.Abs(line.y/scale-o.y)<Math.Max(o.h,12)&&
-                        Math.Abs((line.x+line.w/2)/scale-(o.x+o.w/2))<o.h*2&&
+                    var recovered=other.FirstOrDefault(o=>Math.Abs(line.y-o.y)<Math.Max(o.h,12)&&
+                        Math.Abs((line.x+line.w/2)-(o.x+o.w/2))<o.h*2&&
                         Regex.IsMatch(o.text,@"[+＋]\s*\d")&&Core(line.text)==Core(o.text));
                     if(recovered!=null)line.text=recovered.text;
                 }
@@ -78,7 +77,10 @@ namespace XingHeng {
                 int left=image.Width*45/100;
                 using(var right=image.Clone(new Rectangle(left,0,image.Width-left,image.Height),PixelFormat.Format32bppArgb)){
                     var alternatives=await Pass(right,1.9);
-                    if(RuneScore(alternatives)>RuneScore(lines)&&RuneScore(alternatives)>=2)return alternatives;
+                    if(RuneScore(alternatives)>RuneScore(lines)&&RuneScore(alternatives)>=2){
+                        foreach(var row in alternatives)row.x+=left;
+                        return alternatives;
+                    }
                 }
             }
             return lines;
@@ -114,7 +116,10 @@ namespace XingHeng {
                             if(line.Words.Count==0||line.Text.Length>500)continue;
                             var rects=line.Words.Select(word=>word.BoundingRect).ToArray();
                             double x=rects.Min(r=>r.X),y=rects.Min(r=>r.Y);
-                            hits.Add(new Line{text=line.Text,x=x,y=y,w=rects.Max(r=>r.X+r.Width)-x,h=rects.Max(r=>r.Y+r.Height)-y});
+                            // Remap to the input image, accounting for independent width/height rounding.
+                            hits.Add(new Line{text=line.Text,x=x*image.Width/w,y=y*image.Height/h,
+                                w=(rects.Max(r=>r.X+r.Width)-x)*image.Width/w,
+                                h=(rects.Max(r=>r.Y+r.Height)-y)*image.Height/h});
                         }
                         return hits;
                     }

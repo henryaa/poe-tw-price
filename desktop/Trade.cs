@@ -20,13 +20,18 @@ namespace XingHeng {
         readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 8000000 };
         readonly Dictionary<string, DateTime> until = new Dictionary<string, DateTime>();
         bool busy;
+        int extra;
+        internal int ExtraWait{
+            get{return extra;}
+            set{extra=Math.Min(3,Math.Max(0,value));}
+        }
         public Trade() {
             ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
             http = new HttpClient(new HttpClientHandler {
                 AllowAutoRedirect = false, UseCookies = false,
                 AutomaticDecompression = DecompressionMethods.Deflate | DecompressionMethods.GZip
             }) { Timeout = TimeSpan.FromSeconds(18), MaxResponseContentBufferSize = 8000000 };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("PoETWPrice/1.2.0 (contact: https://github.com/henryaa/poe-tw-price)");
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("PoETWPrice/1.3.0 (contact: https://github.com/henryaa/poe-tw-price)");
             http.DefaultRequestHeaders.Accept.ParseAdd("application/json");
         }
 
@@ -35,7 +40,7 @@ namespace XingHeng {
             return response.Headers.TryGetValues(name, out values) ? string.Join(",", values) : "";
         }
         void Cooldown(string key, int seconds) {
-            DateTime time=DateTime.UtcNow.AddSeconds(seconds), old;
+            DateTime time=DateTime.UtcNow.AddSeconds((double)seconds+extra), old;
             if (!until.TryGetValue(key,out old) || time>old) until[key]=time;
         }
         void Limits(string key, HttpResponseMessage res) {
@@ -119,16 +124,36 @@ namespace XingHeng {
             public List<string> Ids=new List<string>();
             public Dictionary<string,int> Sellers=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
             public List<object> Rows=new List<object>();
+            int unknown;
             public int Seller(Map listing) {
                 string account=Text(listing.ContainsKey("account")?listing["account"] as Map:null,"name");
-                if(account.Length==0)return -(Rows.Count+1);
+                if(string.IsNullOrWhiteSpace(account))return --unknown;
                 if(!Sellers.ContainsKey(account))Sellers[account]=Sellers.Count;
                 return Sellers[account];
             }
-            public object Response(int id) {
-                return new {type="result",id,total=Total,rows=Rows,sample=Offset,live=Live,
-                    ticket=Offset<Ids.Count?Key:"",remaining=Ids.Count-Offset};
-            }
+        }
+        // This switch lives only in the process. No settings, anonymous requests or browser
+        // sessions include the optional self-comparison account.
+        string self="";
+        bool displaySellers;
+        int sellerRevision;
+        internal void SellerOptions(bool show,string account,int revision){
+            displaySellers=show;self=ValidAccount(account)?account.Trim():"";sellerRevision=revision;
+        }
+        static bool ValidAccount(string account){
+            return !string.IsNullOrWhiteSpace(account)&&account.Length<=80&&!Regex.IsMatch(account,@"[\p{C}<>]");
+        }
+        internal static object SellerLabel(string account,bool display,string mine){
+            if(!ValidAccount(account))return null;
+            bool own=string.Equals(account.Trim(),mine,StringComparison.OrdinalIgnoreCase);
+            if(!display&&!own)return null;
+            return new {name=display?account.Trim():"",own};
+        }
+        object Response(Query q,int id) {
+            var badges=q.Game==2&&(displaySellers||self!="")&&(id>0||id<=-1000000)
+                ?q.Sellers.OrderBy(pair=>pair.Value).Select(pair=>SellerLabel(pair.Key,displaySellers,self)).ToArray():null;
+            return new {type="result",id,total=q.Total,rows=q.Rows,sample=q.Offset,live=q.Live,badges,sellerRevision,
+                ticket=q.Offset<q.Ids.Count?q.Key:"",remaining=q.Ids.Count-q.Offset};
         }
         readonly Dictionary<string,Query> sessions=new Dictionary<string,Query>();
         public void Dispose(){http.Dispose();sessions.Clear();targets.Clear();verified=null;}
@@ -225,7 +250,7 @@ namespace XingHeng {
             try{
                 await LoadPage(q);
                 if(q.Offset>=q.Ids.Count)sessions.Remove(key);
-                return q.Response(id);
+                return Response(q,id);
             }finally{busy=false;}
         }
         public async Task<object> Price(int id,int game,string league,string op,string body) {
@@ -268,7 +293,7 @@ namespace XingHeng {
                         if(q.Offset<q.Ids.Count){Prune();sessions.Add(q.Key,q);}
                     }
                 }
-                return q.Response(id);
+                return Response(q,id);
             }finally{busy=false;}
         }
     }

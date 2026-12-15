@@ -1,24 +1,25 @@
 import {$,choices,check,clearLog,copyText,go,native,readSetting,record,repo,send,showDialog,store,toast,version} from './ui.mjs'
-export const defaults={quick:'Ctrl+D',locked:'Ctrl+Alt+D',menu:'Shift+Space',scan:'Ctrl+Shift+R',
-  autoGame:true,overlay:true,tray:true,instant:true,releaseNotice:false,tolerance:10,theme:'gilded',font:'normal',opacity:100}
-const letters=['D','E','F','G','H','J','K','M','P','Q','R','T','U','Y']
-const keysets={
-  quick:letters.map(l=>'Ctrl+'+l),
-  locked:letters.map(l=>'Ctrl+Alt+'+l),
-  menu:['Shift+Space','Ctrl+Space','Ctrl+Shift+M','Ctrl+Shift+F'],
-  scan:['Ctrl+Shift+R','Ctrl+Shift+D','Ctrl+Shift+T','Ctrl+Shift+P']
-}
-const booleans={autoGame:'查價時依遊戲視窗自動切換一代與二代',overlay:'使用遊戲內懸浮面板',instant:'已鑑定傳奇、寶石、通貨直接查價',tray:'在系統匣顯示星衡圖示',releaseNotice:'啟動時向 GitHub 檢查新版（每天至多一次，不會自動安裝）'}
+import {defaults,booleans,keysets,keyLabels,tolerances,buffers,sanitizeOptions,conflict} from './prefs-base.mjs'
+export {defaults}
 const control=key=>$('opt'+key[0].toUpperCase()+key.slice(1))
+let receivePreference
+export function localPreference(msg){
+  if(msg.type==='bridgeState'){
+    $('stopSync').hidden=!msg.active
+    $('startSync').textContent=msg.active?'重新開啟設定頁 ↗':'在瀏覽器調整 ↗'
+    $('syncState').textContent=msg.error||(msg.active?'連線中。關閉瀏覽器頁面約 90 秒後斷線。':'目前未連線。')
+  }else receivePreference?.(msg)
+}
 export function preferences(){
-  const values={...defaults,...readSetting('settings',{})}
+  const values=sanitizeOptions(readSetting('settings',{}))
   document.body.classList.toggle('browser',!native)
   for(const [key,opts] of Object.entries(keysets))choices(control(key),[...opts.map(v=>[v,v]),['','停用']],values[key])
-  choices($('optTolerance'),[0,5,10,15,20,25,30,40,50].map(n=>[String(n),n+'%']),String(values.tolerance))
+  choices($('optTolerance'),tolerances.map(n=>[String(n),n+'%']),String(values.tolerance))
+  choices($('optBuffer'),buffers.map(n=>[String(n),n?'額外 '+n+' 秒':'依預設間隔']),String(values.buffer))
   const flags={}
   for(const [key,title] of Object.entries(booleans)){
     const el=check(title,values[key],v=>{values[key]=v;apply()})
-    $('switches').append(el);flags[key]=el.querySelector('input')
+    $('switches').append(el);flags[key]=el.querySelector('input');flags[key].id='flag-'+key
   }
   const apply=(save=true)=>{
     for(const key of Object.keys(defaults)){
@@ -26,7 +27,12 @@ export function preferences(){
       const el=control(key)
       if(!Array.from(el.options).some(o=>o.value===String(values[key])))values[key]=defaults[key]
       el.value=String(values[key])
-      el.onchange=()=>{values[key]=typeof defaults[key]==='number'?Number(el.value):el.value;apply()}
+      el.onchange=()=>{
+        const other=keysets[key]&&conflict(values,key,el.value)
+        if(other){el.value=values[key];toast('這組按鍵已用於「'+keyLabels[other]+'」。請先停用或改用別組。');return}
+        values[key]=typeof defaults[key]==='number'?Number(el.value):el.value
+        apply()
+      }
     }
     $('keys').textContent='快查 '+(values.quick||'停用')+'　鎖定 '+(values.locked||'停用')+'　Esc 收起'
     document.body.dataset.theme=values.theme
@@ -37,6 +43,16 @@ export function preferences(){
       send({action:'configure',options:values})
     }
   }
+  receivePreference=({field,choice})=>{
+    if(typeof choice!=='string'||!Object.hasOwn(defaults,field)||['reuseRegion','releaseNotice'].includes(field))return
+    const value=typeof defaults[field]==='number'?Number(choice):typeof defaults[field]==='boolean'?
+      (choice==='true'?true:choice==='false'?false:null):choice==='off'?'':choice
+    if(keysets[field]&&conflict(values,field,value))return
+    if(sanitizeOptions({...values,[field]:value})[field]!==value)return
+    values[field]=value;apply()
+  }
+  $('startSync').onclick=()=>send({action:'bridgeOpen'})
+  $('stopSync').onclick=()=>send({action:'bridgeStop'})
   $('prefs').onclick=()=>showDialog('preferences')
   $('restore').onclick=()=>{Object.assign(values,defaults);apply();toast('外觀與熱鍵已還原。')}
   $('report').onclick=()=>go(repo+'/issues/new')

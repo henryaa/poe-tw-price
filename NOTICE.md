@@ -15,6 +15,12 @@
 - 解析核心包含 @sindresorhus/fnv1a、dot-prop、fflate、luxon、neverthrow、object-hash 等 MIT 套件。版本及全文見 [套件授權](licenses/parser-dependencies.txt)，建置時以原版套件鎖定檔的 SHA-512 驗證依賴。esbuild 僅在重建解析核心時使用。
 - 台服資料來自[一代交易站](https://pathofexile.tw/trade)及[二代交易站](https://pathofexile.tw/trade2)，網站功能與資料可能變動。玩家可參閱 [Grinding Gear Games 開發者指南](https://www.pathofexile.com/developer/docs)。
 
+## 《循光》的二代旅程和物品資料
+
+- `tools/trail.py` 核對前述 v0.6.9 封存檔後，取用 [二代章節資料](https://github.com/Hsiung-Shao/exile-appraiser/blob/v0.6.9/data/poe2/campaign/guide.json) 的區域順序、別名、等級、頭目、傳送點、職業及寶石資料，以及 [繁中物品資料](https://github.com/Hsiung-Shao/exile-appraiser/blob/v0.6.9/data/poe2/cmn-Hant/items.ndjson) 的中英文名稱，輸出 `docs/data/trail.json` 和 `docs/data/lexicon.json`。上游資料整理由 ExileAppraiser 提供，見 [MIT 授權](licenses/ExileAppraiser.MIT) 和上述 Path of Building 授權。
+- `tools/trail.txt` 按站重新整理勾選提示，並參考編年史的[第五章](https://poe2db.tw/tw/Act_5)與[第六章](https://poe2db.tw/tw/Act_6)公開區域資訊。英文 Wiki 與編年史透過連結開啟，沒有將網站頁面或遊戲截圖收進發行包。
+- 遊戲記錄中的區域和升級訊息格式參照上游 [Client.txt 解析程式](https://github.com/Hsiung-Shao/exile-appraiser/blob/v0.6.9/core/src/speedrun/client-log.ts)。星衡以 C# 在本機讀取使用者選取的記錄檔，只轉交區域代碼、時間和等級。旅程卡、手動辨識後的暫時標記、分段計時及本機設定頁由星衡實作。
+
 ## 桌面執行元件
 
 兩種 Windows 發行包均包含 Microsoft.Web.WebView2 1.0.4402.50 中的 Core、WinForms 與 x64 Loader。見 [授權](licenses/WebView2.txt) 與 [第三方聲明](licenses/WebView2-NOTICE.txt)。WebView2 Runtime 與 [Windows OCR](https://learn.microsoft.com/en-us/uwp/api/windows.media.ocr.ocrengine) 由使用者的 Windows 環境提供。

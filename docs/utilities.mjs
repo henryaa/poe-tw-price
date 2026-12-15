@@ -3,7 +3,7 @@ import {allRows,analyze,describeStat,formatQueryBody,plan} from './analysis.mjs'
 import {Atlas} from './atlas-ui.mjs'
 import {Reference} from './reference.mjs'
 import {summarize,money} from './core.mjs'
-import {stashExpression,dustRanking,recognizeLines} from './assist.mjs'
+import {stashExpression,dustRanking,recognizeLines,scanLabels} from './assist.mjs'
 
 const poolNames={normal:'一般',amanamu:'阿姆那姆',ulaman:'烏拉曼',kurgal:'柯戈',abyss:'深淵珠寶',abyss_jewel:'深淵珠寶'}
 const field=(id,type='text',placeholder='')=>{const el=node('input');el.id=id;el.type=type;el.placeholder=placeholder;return el}
@@ -25,6 +25,7 @@ export class Utilities{
   open(page='search'){
     const {game}=this.state()
     const tabs=[['search','倉庫搜尋'],['bookmarks','書籤'],[game===1?'dust':'ocr',game===1?'拆粉排行':'畫面辨識'],['referenceTab','速查圖'],['commands','常用指令']]
+    if(game===2)tabs.unshift(['quick','捷徑'])
     $('utilityTabs').replaceChildren()
     for(const [key,title] of tabs){
       const tab=button(title,()=>this.open(key))
@@ -36,6 +37,69 @@ export class Utilities{
     this[page]()
     showDialog('utility')
     $('utility').scrollTop=0
+  }
+  quick(){
+    const find=field('quickFind','search','搜尋功能、書籤或追價名稱')
+    find.setAttribute('aria-label','搜尋功能、書籤或追價名稱');find.maxLength=100
+    find.autocomplete='off'
+    const list=node('div','','quickItems')
+    const {prefs}=this.state()
+    const leave=run=>()=>{$('utility').close();run()}
+    const options=[
+      ['章節助手','路線 · 頭目 · 傳送點',leave(()=>this.journey.open()),prefs.journey],
+      ['計時器','分段 · 碼表 · 倒數',leave(()=>this.journey.open('time')),prefs.split],
+      ['流派計畫','選擇寶石與角色等級',leave(()=>this.journey.open('plan'))],
+      ['換裝驗算','現裝 · 靈鑑 · PoB 2',leave(()=>$('compareGear').click())],
+      ['裝備追價','查目前行情與定位購買',leave(()=>this.watch.show())],
+      ['畫面辨識','靈魂之井 · 符文塑形',()=>this.open('ocr'),prefs.scan],
+      ['倉庫搜尋','產生正則與儲存關鍵字',()=>this.open('search')],
+      ['管理書籤','地圖詞綴檢查',()=>this.open('bookmarks')],
+      ['速查圖','匯入及釘選圖片',()=>this.open('referenceTab')],
+      ['常用指令','複製聊天指令',()=>this.open('commands')],
+      ['編年史登入','更新公開角色',leave(()=>$('dbLogin').click())],
+      ['設定','快捷鍵 · 外觀 · 更新',leave(()=>$('prefs').click())],
+      ...this.atlas.books.map(b=>[b.title,'複製書籤　'+(b.folder||'未分類'),()=>copyText(b.text)]),
+      ...this.watch.rows.filter(w=>w.game===2).map(w=>[w.title,'追價　'+w.league,leave(()=>{
+        this.watch.show()
+        const card=Array.from(document.querySelectorAll('.watchCard')).find(c=>c.dataset.key===w.key)
+        if(card){card.scrollIntoView({block:'center'});card.classList.add('fromQuick')}
+      })])
+    ]
+    let selected=0
+    const highlight=at=>{
+      const buttons=[...list.querySelectorAll('button')]
+      if(!buttons.length)return
+      selected=(at+buttons.length)%buttons.length
+      for(const [i,b] of buttons.entries())b.setAttribute('aria-current',String(i===selected))
+      buttons[selected].scrollIntoView({block:'nearest'})
+    }
+    const draw=()=>{
+      const q=find.value.toLowerCase().trim()
+      list.replaceChildren()
+      for(const [title,hint,run,shortcut] of options){
+        if(q&&!(title+' '+hint+' '+(shortcut||'')).toLowerCase().includes(q))continue
+        const b=button('',run,'quickOption')
+        b.append(node('strong',title),node('small',hint))
+        if(shortcut&&native)b.append(node('kbd',shortcut))
+        list.append(b)
+      }
+      if(!list.childElementCount)list.append(node('small','找不到符合的功能。'))
+      highlight(0)
+    }
+    find.oninput=draw
+    find.onkeydown=e=>{
+      if(e.isComposing)return
+      if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();highlight(selected+(e.key==='ArrowDown'?1:-1))}
+      if(e.key==='Enter'){e.preventDefault();list.querySelector('[aria-current=true]')?.click()}
+    }
+    this.body.append(find,node('small','↑ ↓ 選擇　·　Enter 開啟　·　Esc 關閉'),list)
+    draw()
+    requestAnimationFrame(()=>{if(find.isConnected&&$('utility').open)find.focus({preventScroll:true})})
+  }
+  region(saved){
+    this.savedRegion=saved
+    const label=$('clearArea')
+    if(label)label.hidden=!saved
   }
   choose(text,query=false,hit){
     $('utility').close()
@@ -127,7 +191,16 @@ export class Utilities{
       const tools=node('div','','flex')
       tools.append(button('選擇截圖',()=>send({action:'readImage'}),'chip'),
         button('框選遊戲區域',()=>send({action:'selectRegion'}),'chip'))
-      this.body.append(tools)
+      const clear=button('清除已記住的區域',()=>send({action:'clearRegion'}),'chip')
+      clear.id='clearArea';clear.hidden=!this.savedRegion
+      tools.append(clear)
+      this.body.append(tools,
+        check('本次執行記住框選範圍',prefs.reuseRegion,v=>{
+          const cb=$('flag-reuseRegion')
+          if(cb.checked!==v)cb.click()
+          if(!v)this.region(false)
+        }),
+        check('按辨識熱鍵後查整批明確的符文報價，僅本次執行',this.scanBatch===true,v=>{this.scanBatch=v}))
     }
     const lines=node('textarea')
     lines.placeholder='貼上三組選項，每組中間空一行。符文塑形請用「1x 遠古控制符文」格式。'
@@ -151,6 +224,7 @@ export class Utilities{
     if(msg.error){output.append(node('div',msg.error,'warning'));return}
     const {market,sheet}=this.state()
     const result=recognizeLines(msg.lines||[],market,sheet?.item)
+    let updateMarks=()=>{}
     if(result.type==='none'){output.append(node('div',result.message,'warning'));return}
     if(result.type==='well'){
       output.append(node('h3','靈魂之井 · '+(result.exact?'依目前底材推定':'依辨識文字推定')))
@@ -162,14 +236,17 @@ export class Utilities{
       }
     }else{
       output.append(node('h3','符文塑形 · '+result.hits.length+' 個可查項目'))
-      output.append(node('p','只列能對應物品的項目。查整批時略過模糊辨識，逐件使用台服前一批報價。'))
+      output.append(node('p','查整批時略過模糊辨識，逐件以台服首批掛單中位數估算整疊總價。'))
       const work=[]
       const run=button('查整批',()=>{
         if(this.queue){this.cancel();return}
         const {league}=this.state()
-        this.queue={work:work.slice(),league,run,count:0}
+        for(const item of work){item.hit.quote='';item.label.textContent=''}
+        updateMarks()
+        this.queue={work:work.slice(),league,run,count:0,updateMarks}
         this.next()
       },'chip')
+      run.id='batchRun'
       if(native)output.append(run)
       for(const hit of result.hits){
         const el=node('div','','bookRow')
@@ -178,11 +255,31 @@ export class Utilities{
         if(s.gem&&s.level)text.append(node('small','　等級 '+s.level))
         const label=node('small','')
         text.append(label)
-        if(!hit.fuzzy)work.push({s,label})
+        if(!hit.fuzzy)work.push({s,label,hit})
         el.append(text,node('small','× '+hit.quantity),button('查價',()=>this.choose(hit.name,true,hit),'chip'))
         output.append(el)
       }
       run.disabled=!work.length
+    }
+    if(native&&msg.manualCapture&&msg.frame){
+      const actions=node('div','','markActions')
+      const show=button('回遊戲顯示標記',()=>{
+        const rows=scanLabels(result)
+        if(!rows.length)return
+        this.cancel()
+        send({action:'showMarks',frame:msg.frame,rows})
+      },'secondary')
+      show.id='markLabels'
+      const note=node('small')
+      updateMarks=()=>{
+        const count=scanLabels(result).length
+        show.disabled=!count
+        note.textContent=count?'本次快照共 '+count+' 處。只在原遊戲視窗顯示 12 秒，空間不足時略過重疊標記。':
+          result.type==='runes'?'查整批取得報價後，可將整疊估價標回本次畫面。':'缺少可判斷的階級或位置，請重新框選。'
+      }
+      updateMarks()
+      actions.append(show,note)
+      output.querySelector('h3').after(actions)
     }
   }
   cancel(){
@@ -193,15 +290,15 @@ export class Utilities{
     }
     this.queue=null
   }
-  next(){
+  next(retry=false){
     const q=this.queue
     if(!q||!$('utility').open)return
-    if(!q.work.length){
+    if(!retry&&!q.work.length){
       q.run.textContent='完成 '+q.count+' 筆 · 再查一次'
       this.queue=null
       return
     }
-    q.current=q.work.shift()
+    if(!retry){q.current=q.work.shift();q.retried=false}
     q.run.textContent='取消 · 尚餘 '+(q.work.length+1)+' 件'
     const {s,label}=q.current
     label.textContent='　查詢中…'
@@ -216,6 +313,18 @@ export class Utilities{
     if(!q||msg.id!==q.id||!q.current||!$('utility').open)return
     const {s,label}=q.current
     if(msg.error){
+      if(!q.retried&&Number.isInteger(msg.retry)&&msg.retry>0&&msg.retry<=30){
+        q.retried=true;q.id=null
+        const end=Date.now()+msg.retry*1000
+        const wait=()=>{
+          if(this.queue!==q)return
+          const left=Math.ceil((end-Date.now())/1000)
+          if(left<=0){this.next(true);return}
+          label.textContent='　等 '+left+' 秒後重試一次'
+          this.timer=setTimeout(wait,250)
+        }
+        wait();return
+      }
       this.cancel()
       label.textContent='　'+(msg.retry?'請等 '+msg.retry+' 秒後再試。':msg.error)
       return
@@ -223,15 +332,21 @@ export class Utilities{
     const groups=summarize(msg.rows)
     const g=groups[0]
     const coin=g&&(money[g.currency]||this.state().db.currencies.get(g.currency)||g.currency)
-    label.textContent=g?'　約 '+Number((s.stack*g.median).toPrecision(5))+' '+coin+'（'+g.listings.length+' 位）':'　查無報價'
+    q.current.hit.quote=g?'約 '+Number((s.stack*g.median).toPrecision(5))+' '+coin:''
+    label.textContent=g?'　'+q.current.hit.quote+'（'+g.listings.length+' 位）':'　查無報價'
+    q.updateMarks()
     q.current=null
     q.count++
-    if(q.work.length)this.timer=setTimeout(()=>this.next(),s.bulk?4500:3100)
+    if(q.work.length)this.timer=setTimeout(()=>this.next(),(s.bulk?4500:3100)+this.state().prefs.buffer*1000)
     else this.next()
   }
   scan(msg){
     if(this.state().game!==2){toast('畫面辨識適用於二代，請先切換到 PoE 2。');return}
     this.lastScan=msg
     this.open('ocr')
+    if(msg.manualCapture&&this.scanBatch&&native){
+      const run=this.body.querySelector('#batchRun')
+      if(run&&!run.disabled)run.click()
+    }
   }
 }

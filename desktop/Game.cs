@@ -11,9 +11,10 @@ using Map=System.Collections.Generic.Dictionary<string,object>;
 
 namespace XingHeng {
     sealed class Options {
-        public bool Auto=true,Overlay=true,Tray=true;
+        public bool Auto=true,Overlay=true,Tray=true,ReuseRegion=false;
         public int Opacity=100;
-        public string[] Keys={"Ctrl+D","Ctrl+Alt+D","Shift+Space","Ctrl+Shift+R"};
+        public string[] Keys={"Ctrl+D","Ctrl+Alt+D","Shift+Space","Ctrl+Shift+R","Ctrl+Alt+B","Ctrl+Alt+W","Ctrl+Shift+J","Ctrl+Shift+K","Ctrl+Shift+S","Ctrl+Shift+Y","Ctrl+Shift+H","Ctrl+Shift+N"};
+        internal static readonly string[] Fields={"quick","locked","menu","scan","dbKey","wikiKey","journey","pinRoute","split","pause","prev","next"};
         public static Options Read(Map m){
             var o=new Options();
             if(m==null)return o;
@@ -22,11 +23,12 @@ namespace XingHeng {
             if(m.TryGetValue("overlay",out x)&&x is bool)o.Overlay=(bool)x;
             if(m.TryGetValue("tray",out x)&&x is bool)o.Tray=(bool)x;
             if(m.TryGetValue("opacity",out x)&&x is int)o.Opacity=Math.Max(80,Math.Min(100,(int)x));
-            var fields=new[]{"quick","locked","menu","scan"};
+            if(m.TryGetValue("reuseRegion",out x)&&x is bool)o.ReuseRegion=(bool)x;
+            var fields=Fields;
             var patterns=new[]{@"^Ctrl\+[DEFGHJKMPQRTUY]$",@"^Ctrl\+Alt\+[DEFGHJKMPQRTUY]$",
                 @"^(?:Shift\+Space|Ctrl\+Space|Ctrl\+Shift\+[MF])$",@"^Ctrl\+Shift\+[RDTP]$"};
             for(int i=0;i<fields.Length;i++)
-                if(m.TryGetValue(fields[i],out x)&&x is string&&((string)x==""||Regex.IsMatch((string)x,patterns[i])))
+                if(m.TryGetValue(fields[i],out x)&&x is string&&((string)x==""||Regex.IsMatch((string)x,i<4?patterns[i]:i<6?@"\ACtrl\+Alt\+[BILNOWXZ]\z":@"\ACtrl\+Shift\+[ABEFGHIJKLNOQSUWXYZ]\z")))
                     o.Keys[i]=(string)x;
             return o;
         }
@@ -77,11 +79,12 @@ namespace XingHeng {
                 }
             }catch{return null;}
         }
-        public bool Active(){
+        public bool Available(){
             uint now;
             GetWindowThreadProcessId(Handle,out now);
-            return pid==now&&Handle==GetForegroundWindow()&&!IsIconic(Handle);
+            return pid==now&&IsWindowVisible(Handle)&&!IsIconic(Handle);
         }
+        public bool Active(){return Handle==GetForegroundWindow()&&Available();}
         public Rectangle Area(){
             Rect r;Point p=new Point();
             if(!GetClientRect(Handle,out r)||!ClientToScreen(Handle,ref p))return Rectangle.Empty;
@@ -142,12 +145,13 @@ namespace XingHeng {
         readonly List<int> installed=new List<int>();
         readonly Action<int,GameTarget> trigger;
         readonly Action<string> warning;
+        readonly Action<int> switched;
         IntPtr previous;
         Options settings;
         DateTime examined;
         const int First=0x4290;
-        public GameKeys(Action<int,GameTarget> trigger,Action<string> warning){
-            this.trigger=trigger;this.warning=warning;
+        public GameKeys(Action<int,GameTarget> trigger,Action<string> warning,Action<int> switched){
+            this.trigger=trigger;this.warning=warning;this.switched=switched;
             CreateHandle(new CreateParams{Caption="XingHeng.Keys",Parent=new IntPtr(-3)});
             timer.Tick+=delegate{Check(false);};
         }
@@ -163,8 +167,10 @@ namespace XingHeng {
             if(!different&&!force&&target==null&&installed.Count==0)return;
             Release();
             if(target==null)return;
+            if(settings.Auto&&target.Game!=0&&different)switched(target.Game);
             var errors=new List<string>();
             for(int i=0;i<settings.Keys.Length;i++){
+                if(i>=3&&target.Game==1)continue;
                 string chord=settings.Keys[i];if(string.IsNullOrEmpty(chord))continue;
                 uint mods=0x4000;
                 if(chord.Contains("Ctrl+"))mods|=2;
