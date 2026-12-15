@@ -368,3 +368,59 @@ dialog .primary,dialog .secondary{font-size:14px;padding:9px 13px;min-height:38p
  .mapBar,.mapBar select,.mapBar .link{gap:6px;font-size:12px}
  #mapNote{padding:10px}
 }
+
+/* 自選詞綴沿用查價面板與各外觀的色彩。只讓結果區捲動，保留關鍵字和加入按鈕。 */
+#addAffix{font-weight:600;color:var(--gold);padding:3px 10px}
+#affixPicker{width:min(600px,95vw);max-width:95vw;max-height:92dvh;padding:20px 22px}
+#affixPicker[open]{display:flex;flex-direction:column;gap:11px}
+#affixPicker .heading{position:static;margin:0;background:none;padding:0}
+#affixGame,#affixStatus,.affixConfirm small{color:var(--muted);font-size:13px;letter-spacing:0;font-weight:400}
+.affixTools{display:grid;grid-template-columns:minmax(0,1fr) minmax(112px,26%);gap:8px}
+#affixQuick,#affixPicks{gap:6px}
+#affixQuick .chip{padding:3px 10px}
+#affixQuick .chip[aria-pressed=true]{color:var(--gold);background:var(--accent);border-color:var(--gold)}
+#affixList{overflow:auto;overscroll-behavior:contain;min-height:82px;height:min(43dvh,355px);border-block:1px solid var(--border);scroll-padding:4px}
+.affixChoice{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:11px;align-items:center;min-height:45px;padding:7px 10px;width:100%;text-align:left;overflow-wrap:anywhere}
+.affixChoice+.affixChoice{border-top:1px solid color-mix(in srgb,var(--border) 45%,transparent)}
+.affixChoice small{color:var(--muted);border:1px solid var(--border);background:var(--field);border-radius:3px;padding:1px 6px;font-size:12px}
+.affixChoice strong{color:var(--gold);font-size:14px;font-weight:500}
+.affixChoice:focus-visible{outline-offset:-3px}
+.affixChoice:hover:enabled,.affixChoice[aria-pressed=true]:enabled{background:var(--accent);color:var(--gold)}
+.affixChoice[aria-pressed=true]:enabled{box-shadow:inset 3px 0 var(--gold)}
+#affixMore{width:100%;padding:10px;color:var(--gold)}
+#affixPicks:not(:empty){margin-bottom:10px;max-height:13dvh;overflow:auto}
+#affixPicks .chip{max-width:100%;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;padding:3px 8px;color:var(--gold)}
+.affixConfirm{display:flex;align-items:center;justify-content:space-between;gap:12px}
+#affixApply{flex:none;min-width:112px}
+#mods .customGroup summary small{padding-right:36px}
+#mods .customMod{grid-template-columns:minmax(0,1fr) 68px 68px 27px;scroll-margin-top:45px}
+#mods .customMod.noRoll{display:grid;grid-template-columns:minmax(0,1fr) 27px}
+.customMod .affixOption{grid-column:2/4;font-size:13px;padding:4px 6px}
+.customMod .affixRemove{font-size:20px;line-height:32px;width:100%}
+.customMod .affixRemove:hover{color:#ff9383}
+.customMod .affixType{font-size:12px;color:var(--gold)}
+@media(max-width:520px){
+ #affixPicker{padding:16px;max-height:94dvh}
+ #affixPicker[open]{gap:9px}
+ #affixSearch{font-size:16px;padding-inline:8px}
+ #affixKind{padding-inline:6px;font-size:13px}
+ #affixQuick .chip{font-size:13px;padding:5px 6px}
+ #affixQuick{gap:5px}
+ .affixChoice{padding-inline:5px;gap:7px}
+ #mods .customMod:not(.noRoll){grid-template-columns:minmax(0,1fr) 57px 57px 26px;gap:4px}
+ .entry .line,.entry .line .flex{gap:6px}
+ #addAffix{font-size:13px;padding-inline:7px}
+}
+@media(max-width:370px){
+ .affixTools{grid-template-columns:minmax(0,1fr) 90px;gap:6px}
+ #affixSearch{font-size:14px}
+ #mods .customMod:not(.noRoll){grid-template-columns:minmax(0,1fr) minmax(0,1fr) 28px}
+ .customMod:not(.noRoll) .modInfo,.customMod .affixOption{grid-column:1/3}
+ .customMod .modInfo{flex-direction:row;align-items:center;gap:5px}
+ .customMod .modSub{margin:0}
+ .customMod .affixRemove{grid-column:-2;grid-row:1}
+}
+@media(max-height:530px){
+ #affixPicker[open]{gap:7px;padding-block:12px}
+ #affixQuick{display:none}
+}

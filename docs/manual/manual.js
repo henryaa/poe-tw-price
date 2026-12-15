@@ -41,7 +41,7 @@ for(const button of document.querySelectorAll('.zoom')){
   button.addEventListener('click',()=>{
     const original=button.querySelector('img')
     img.src=original.src;img.alt=original.alt
-    document.getElementById('imageDesc').textContent=button.nextElementSibling.textContent
+    document.getElementById('imageDesc').textContent=button.nextElementSibling?.textContent||original.alt
     dlg.showModal();setScale(false)
   })
 }

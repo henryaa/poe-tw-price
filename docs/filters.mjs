@@ -1,4 +1,6 @@
 import {ages,allRows,describeStat,markStat,mechanismNames,plan,presetLabels} from './analysis.mjs'
+import {affixKinds,extraRow,sameTradeIds} from './affixes.mjs'
+import {AffixPicker} from './affix-ui.mjs'
 import {filterGrade} from './tiers.mjs'
 import {gradeTag} from './ui.mjs'
 import {money} from './core.mjs'
@@ -16,6 +18,9 @@ export class FilterPanel {
   constructor({changed,reparse}){
     this.changed=changed
     this.reparse=reparse
+    this.custom=[]
+    this.picker=new AffixPicker(entries=>this.addEntries(entries))
+    $('addAffix').onclick=()=>this.picker.open(this.trade,this.game,this.rowMap.keys())
     for(const k of keys)$(k).onchange=()=>{
       store(pickKey(k,this.game,this.sheet?.bulk),$(k).value)
       changed()
@@ -26,7 +31,11 @@ export class FilterPanel {
     }
   }
 
-  mount(sheet,game,grades){
+  mount(sheet,game,grades,trade,keepAffixes){
+    if($('affixPicker').open)$('affixPicker').close()
+    if(!keepAffixes||this.game!==game||!sheet||sheet.bulk)this.custom=[]
+    this.trade=trade
+    $('addAffix').hidden=!sheet||!!sheet.bulk||!trade
     this.grades=grades
     this.sheet=sheet
     this.game=game
@@ -82,7 +91,7 @@ export class FilterPanel {
     const scope=$('scope')?.value
     const advanced=$('advanced').open
     const extra=Array.from(document.querySelectorAll('#extra input,#extra select'),el=>[el.id,el.value])
-    const rows=[...this.rowMap.entries()]
+    const rows=[...this.rowMap.entries()].filter(([stat])=>!stat.custom)
     const scroll=$('mods').scrollTop
     const expanded=Array.from(document.querySelectorAll('#mods details[data-group][open]'),el=>el.dataset.group)
     this.reparse({tolerance,presetId:before.preset.id,candidate:before.candidate})
@@ -93,6 +102,7 @@ export class FilterPanel {
     }
     let i=0
     for(const [stat,controls] of this.rowMap){
+      if(stat.custom)continue
       const pair=rows[i++]
       if(!pair||pair[0].statRef!==stat.statRef||pair[0].text!==stat.text)continue
       const mode=pair[1].mech?.value
@@ -101,6 +111,7 @@ export class FilterPanel {
       }
       stat.disabled=pair[0].disabled
     }
+    for(const stat of this.custom)this.enforceUnique(stat)
     this.sync()
     for(const [id,value] of extra){
       const el=$(id)
@@ -176,15 +187,11 @@ export class FilterPanel {
       rendered.push(node('h3','手動比對詞綴　／　下限與上限'))
       for(const st of this.added)rendered.push(this.makeRow(st,true))
     }
-    if(rendered.length){
-      const bar=node('div','','statSummary')
-      this.count=node('span')
-      bar.append(this.count,button('取消全選',()=>{
-        for(const stat of this.rowMap.keys())stat.disabled=true
-        this.sync();this.changed()
-      },'link'))
-      box.append(bar,...rendered)
-    }else this.count=null
+    this.count=null
+    this.customBox=null
+    if(rendered.length)this.addSummary()
+    box.append(...rendered)
+    for(const stat of this.custom)this.appendCustom(stat)
     if(s.unmatched?.length){
       const more=node('details','','unknown')
       more.append(node('summary','未辨識的詞綴 · '+s.unmatched.length))
@@ -194,13 +201,85 @@ export class FilterPanel {
     this.sync()
     box.scrollTop=scroll
   }
+  addSummary(){
+    if(this.count)return
+    const bar=node('div','','statSummary')
+    this.count=node('span')
+    bar.append(this.count,button('取消全選',()=>{
+      for(const stat of this.rowMap.keys())stat.disabled=true
+      this.sync();this.changed()
+    },'link'))
+    $('mods').prepend(bar)
+  }
+  appendCustom(stat){
+    if(!this.customBox){
+      this.addSummary()
+      this.customBox=node('details','','statGroup customGroup')
+      this.customBox.dataset.group='custom'
+      const head=node('summary')
+      head.append(node('span','自選詞綴'),node('small','下限　／　上限'))
+      this.customBox.append(head)
+      this.count.parentElement.after(this.customBox)
+    }
+    this.customBox.open=true
+    this.customBox.append(this.makeRow(stat,true))
+    this.enforceUnique(stat)
+  }
+  removeCustom(stat){
+    const {row}=this.rowMap.get(stat)
+    this.custom=this.custom.filter(s=>s!==stat)
+    this.rowMap.delete(stat)
+    row.remove()
+    if(!this.custom.length){
+      this.customBox.remove()
+      this.customBox=null
+      if(!this.rowMap.size){
+        this.count.parentElement.remove()
+        this.count=null
+      }
+    }
+    this.sync();this.changed()
+  }
+  // 切換預設或詞綴機制後，原始詞綴可能與手選條件使用同一個交易 ID。
+  enforceUnique(active){
+    if(active.disabled)return
+    for(const other of this.rowMap.keys()){
+      if(active!==other&&(active.custom||other.custom)&&sameTradeIds(other.tradeId,active.tradeId))other.disabled=true
+    }
+  }
+  addEntries(entries){
+    let first
+    for(const entry of entries){
+      const match=s=>sameTradeIds(s.tradeId,entry.ids)
+      const existing=this.custom.find(match)||[...this.rowMap.keys()].find(match)
+      const stat=existing||extraRow(entry)
+      if(!existing){
+        this.custom.push(stat)
+        this.appendCustom(stat)
+      }else{
+        stat.disabled=false
+        this.enforceUnique(stat)
+      }
+      const controls=this.rowMap.get(stat)
+      const group=controls.row.closest('details')
+      if(group)group.open=true
+      first??=controls
+    }
+    this.sync();this.changed()
+    if(first){
+      const narrow=matchMedia('(max-width:810px)').matches
+      first.row.scrollIntoView({block:narrow?'center':'nearest'})
+      const focus=narrow?first.ck:first.fields[0]||first.ck
+      focus.focus({preventScroll:true})
+    }
+  }
   makeRow(stat,simple=false){
     const sheet=this.sheet
     const row=node('div','','mod')
     const box=node('div','','modInfo')
     const label=node('label'),ck=node('input'),title=simple?stat.text:describeStat(stat)
     ck.type='checkbox';ck.value=stat.tradeId?.[0]||''
-    ck.onchange=()=>{stat.disabled=!ck.checked;this.sync();this.changed()}
+    ck.onchange=()=>{stat.disabled=!ck.checked;this.enforceUnique(stat);this.sync();this.changed()}
     label.append(ck,node('span',title));box.append(label)
     const sub=node('div','','modSub'),tier=simple?'':filterGrade(stat,sheet,this.grades)
     if(tier)sub.append(gradeTag(tier))
@@ -208,10 +287,14 @@ export class FilterPanel {
     let mech
     if(options.length>1){
       mech=drop('',options.map(k=>[k,mechanismNames[k]]),sheet.mod.mechanismMode(stat),value=>{
-        try{markStat(sheet,stat,value);this.sync();this.changed()}catch(e){error(e.message)}
+        try{markStat(sheet,stat,value);this.enforceUnique(stat);this.sync();this.changed()}catch(e){error(e.message)}
       })
       mech.setAttribute('aria-label',title+'的詞綴機制')
       sub.append(mech)
+    }else if(stat.custom){
+      row.classList.add('customMod')
+      row.dataset.stat=stat.tradeId[0]
+      sub.append(node('small',affixKinds[stat.tag],'affixType'))
     }else if(tags[stat.tag])sub.append(node('small',tags[stat.tag]))
     if(sub.childElementCount)box.append(sub)
     row.append(box)
@@ -226,7 +309,20 @@ export class FilterPanel {
       }
       fields.push(num);row.append(num)
     }
-    if(!stat.roll)row.classList.add('noRoll')
+    if(stat.options){
+      const field=drop('',stat.options.map(([v,name])=>[String(v),name]),String(stat.option),v=>{
+        stat.option=Number(v);this.changed()
+      })
+      field.setAttribute('aria-label',title+'的選項')
+      field.className='affixOption'
+      row.append(field);fields.push(field)
+    }else if(!stat.roll)row.classList.add('noRoll')
+    if(stat.custom){
+      const remove=button('×',()=>this.removeCustom(stat),'link affixRemove')
+      remove.setAttribute('aria-label','移除'+affixKinds[stat.tag]+title)
+      remove.title='移除這條自選詞綴'
+      row.append(remove)
+    }
     this.rowMap.set(stat,{ck,mech,row,fields})
     return row
   }
@@ -240,6 +336,7 @@ export class FilterPanel {
       for(const field of fields)field.disabled=stat.disabled
     }
     if(this.count)this.count.textContent='已選 '+n+' 條條件'
+    if(this.customBox)this.customBox.querySelector('summary span').textContent='自選詞綴 · '+this.custom.length
   }
   query(league){
     if(!this.sheet)throw Error('請先貼上物品。')
@@ -247,7 +344,7 @@ export class FilterPanel {
       if(!el.checkValidity()){el.reportValidity();throw Error('請檢查篩選數值。')}
     }
     const mods=this.added.filter(m=>!m.disabled).map(m=>({id:m.tradeId[0],min:m.roll?.min,max:m.roll?.max}))
-    const o={...this.edits,mods,status:$('status').value,currency:$('currency').value,listed:this.sheet.bulk?'':$('listed').value}
+    const o={...this.edits,mods,custom:this.custom,status:$('status').value,currency:$('currency').value,listed:this.sheet.bulk?'':$('listed').value}
     if(this.sheet.simple)for(const id of ['ilvl','quality','level','corrupted'])if($(id))o[id]=$(id).value
     return plan(this.sheet,league,o)
   }

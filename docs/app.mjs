@@ -35,7 +35,7 @@ function setLeagues(){
   $('customLine').hidden=$('league').value!=='*'
   if(!$('customLine').hidden)$('custom').value=selected==='*'?'':selected
 }
-function render(){
+function render(keepAffixes=false){
   $('editor').hidden=!!sheet&&!editing
   $('item').hidden=!sheet
   const head=document.querySelector('.entry>.heading')
@@ -50,7 +50,7 @@ function render(){
       sheet.isDouble?'雙重汙染':sheet.corrupted?'已汙染':'',sheet.item?.dustEquivalent?'拆粉約 '+sheet.item.dustEquivalent.toLocaleString():''].filter(Boolean).join(' · ')
     $('notice').textContent=sheet.limited?'部分資料無法解析，請手動確認以下比對條件。':
       sheet.unid?(sheet.variants?.length?'這是未鑑定物品，可指定可能的傳奇或只比對底材。':'未鑑定物品依底材與鑑定狀態比對。'):
-      sheet.bulk?'大宗掛單顯示買入一件所需的支付通貨。':sheet.simple&&!sheet.unique?'目前依物品全名查詢，貼上完整文字可比對詞綴。':''
+      sheet.bulk?'大宗掛單顯示買入一件所需的支付通貨。':sheet.simple&&!sheet.unique?'目前依物品全名查詢，可自選詞綴或貼上完整文字。':''
   }
   const books=sheet&&bookButtons(sheet)
   $('itemBooks').replaceChildren(...(books?[books]:[]))
@@ -58,7 +58,7 @@ function render(){
   const activeGear=gear.item
   gear.hint(activeGear)
   $('follow').hidden=!sheet||!!sheet.bulk
-  panel.mount(sheet,game,activeGear?.grades)
+  panel.mount(sheet,game,activeGear?.grades,market?.db.trade,keepAffixes)
   results.idle()
 }
 function parse(text,commit=true,opts={}){
@@ -70,7 +70,7 @@ function parse(text,commit=true,opts={}){
   try{
     sheet=analyze(text,market,{league:league(),tolerance:prefs.tolerance,...opts})
   }catch(e){failure=e.message.includes('物品')||e.message.includes('稀有度')?e.message:'無法解析，請確認遊戲版本或改用完整名稱。'}
-  render()
+  render(opts.presetId!==undefined&&!opts.reset)
   const word=text.trim()
   if(commit&&word)record('PoE '+game+' · '+(!sheet?'物品未辨識':sheet.limited?'基礎解析':sheet.simple?'名稱查詢':'完整解析 · 未辨識 '+sheet.unmatched.length+' 條'))
   if(!sheet&&word&&!word.includes('\n')&&word.length<32){

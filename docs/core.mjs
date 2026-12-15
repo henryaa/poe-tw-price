@@ -21,7 +21,7 @@ export function catalog(data) {
   const bases = [...names.keys()].filter(n=>names.get(n)[0]==='底材').sort((a,b)=>b.length-a.length)
   const currencies=new Map()
   for(const [name,[kind,id]] of names)if(kind==='交換')currencies.set(id,name)
-  return {stats,names,bases,currencies}
+  return {stats,names,bases,currencies,trade:{labels:data.stats,extra:data.tradeExtra||[],equivalents:data.tradeEquivalents||[]}}
 }
 
 function modifier(raw,source,db) {

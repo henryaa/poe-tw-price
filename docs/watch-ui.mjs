@@ -1,5 +1,5 @@
 import {sellerBadge} from './sellers.mjs'
-import {$,amount,button,drop,go,labeled,native,node,readSetting,send,showDialog,store,toast} from './ui.mjs'
+import {$,amount,button,conditionText,drop,go,labeled,native,node,readSetting,send,showDialog,store,toast} from './ui.mjs'
 import {locator} from './locator.mjs'
 import {makeWatch,matchingOffers,pushSample,restoreWatch,snapshot,watchCoins,watchJob,watchUnit} from './watch.mjs'
 
@@ -8,12 +8,7 @@ const shortTime=t=>new Date(t).toLocaleString('zh-TW',{month:'numeric',day:'nume
 const price=(n,coin)=>n==null?'無報價':amount(n)+' '+watchUnit(coin)
 const statusLabel={online:'在線',securable:'即時／商人',available:'即時或在線',any:'含離線'}
 function keptConditions(){
-  const rows=Array.from(document.querySelectorAll('#mods .mod.selected'),el=>{
-    const name=el.querySelector('label span')?.textContent||''
-    const [min,max]=Array.from(el.querySelectorAll('input[type=number]'),f=>f.value)
-    const type=el.querySelector('select')?.selectedOptions[0]?.textContent
-    return [name,type,min?'≥ '+min:'',max?'≤ '+max:''].filter(Boolean).join(' ')
-  })
+  const rows=Array.from(document.querySelectorAll('#mods .mod.selected'),conditionText)
   for(const input of document.querySelectorAll('#extra input,#extra select')){
     if(!input.value)continue
     rows.push(input.closest('label').firstChild.textContent+' '+(input.selectedOptions?.[0]?.textContent||input.value))

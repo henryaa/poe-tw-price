@@ -4,7 +4,7 @@ import {listingGrade,rankNumbers} from './tiers.mjs'
 import {locator} from './locator.mjs'
 import {summarize,money} from './core.mjs'
 import {formatQueryBody,publicLink} from './analysis.mjs'
-import {$,amount,button,error,go,gradeTag,native,node,record,send,store,showDialog,toast} from './ui.mjs'
+import {$,amount,button,conditionText,error,go,gradeTag,native,node,record,send,store,showDialog,toast} from './ui.mjs'
 
 const coin=(key,db)=>money[key]||db?.currencies.get(key)||key
 const relativeTime=(t,now)=>{
@@ -31,7 +31,7 @@ function conditionSummary(s){
   if(rows.length){
     const keys=node('div','','tagList')
     for(const row of rows.slice(0,5)){
-      const title=row.querySelector('label span').textContent
+      const title=row.classList.contains('customMod')?conditionText(row):row.querySelector('label span').textContent
       keys.append(node('span',title))
     }
     if(rows.length>5)keys.append(node('span','另 '+(rows.length-5)+' 條'))

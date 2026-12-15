@@ -68,7 +68,7 @@
   </div>
   <div id="gearHint" hidden></div>
   <div id="mapNote" hidden></div>
-  <div class="heading line"><h2><svg><use href="#sliders"/></svg>查價條件</h2><button id="reset" class="link">重設</button></div>
+  <div class="heading line"><h2><svg><use href="#sliders"/></svg>查價條件</h2><div class="flex"><button id="addAffix" class="chip" aria-haspopup="dialog" hidden>＋ 自選詞綴</button><button id="reset" class="link">重設</button></div></div>
   <div id="filtersLine" class="pair two"><label>掛單狀態<select id="status"></select></label><label id="payLabel"><span>計價通貨</span><select id="currency"></select></label><label>上架時間<select id="listed"></select></label></div>
   <details id="advanced" hidden><summary>等級、品質與其他條件</summary><div class="pair" id="extra"></div></details>
   <div id="mods"></div>
@@ -89,6 +89,20 @@
 </div>
 <div id="toast" role="status" hidden></div>
 <aside id="peek" hidden></aside>
+<dialog id="affixPicker" aria-labelledby="affixTitle">
+  <div class="heading"><h2 id="affixTitle"><svg><use href="#sliders"/></svg>自選詞綴 <small id="affixGame"></small></h2><button class="link" data-close>取消</button></div>
+  <div class="affixTools">
+    <input id="affixSearch" type="search" aria-label="搜尋詞綴" maxlength="100" autocomplete="off" placeholder="搜尋詞綴，如混抗、跑速" autofocus>
+    <select id="affixKind" aria-label="詞綴類型"></select>
+  </div>
+  <div id="affixQuick" class="flex" aria-label="常用搜尋"></div>
+  <div id="affixStatus" role="status"></div>
+  <div id="affixList" role="group" aria-label="可選詞綴"></div>
+  <div class="affixFooter">
+    <div id="affixPicks" class="flex" aria-label="待加入的詞綴"></div>
+    <div class="affixConfirm"><small>須全部符合，加入後可設上下限。</small><button id="affixApply" class="primary" disabled>加入條件</button></div>
+  </div>
+</dialog>
 <aside id="routeMini" aria-label="二代旅程速覽" hidden><button id="routeMiniOpen"></button><span id="routeMiniTime"></span><button id="routeMiniHide" class="link" aria-label="取消釘選">×</button></aside>
 <dialog id="journey" aria-labelledby="journeyTitle"><div class="heading"><h2 id="journeyTitle"><svg><use href="#stars"/></svg>二代旅程</h2><div class="flex"><button class="chip" id="pinRoute">釘選旅程</button><button class="link" data-close>關閉</button></div></div><div id="journeyBody"></div></dialog>
 <aside id="pinnedGuide" aria-label="釘選的速查圖" hidden></aside>
@@ -144,7 +158,7 @@
   <div class="flex"><button class="chip" id="startSync">在瀏覽器調整 ↗</button><button class="link" id="stopSync" hidden>結束連線</button></div>
   <p id="syncState" role="status">目前未連線。</p>
 </div>
-<div class="prefGroup"><h3>星衡 v1.3.0 · 循光</h3>
+<div class="prefGroup"><h3>星衡 v1.4.0 · 綴星</h3>
   <div class="flex"><button class="chip" id="updates">查看新版</button><button class="chip" id="report">回報問題</button><button class="chip" id="restore">還原預設設定</button></div>
   <p id="updateStatus" role="status"></p>
   <details id="logPanel"><summary>本次執行記錄</summary>
@@ -157,11 +171,12 @@
 <dialog id="utility"><div class="heading"><h2><svg><use href="#stars"/></svg>星衡工具</h2><button class="link" data-close>關閉</button></div>
 <div id="utilityTabs" class="tabs"></div><div id="utilityBody"></div></dialog>
 <dialog id="guide"><div class="heading"><h2>使用星衡</h2><button class="link" id="close">關閉</button></div>
-<p class="manualLink"><a href="./manual/" target="_blank" rel="noopener">開啟圖解使用手冊 ↗</a>　<a href="https://github.com/henryaa/poe-tw-price/releases/download/v1.3.0/XingHeng-Manual-v1.3.0.pdf">下載 PDF</a></p>
+<p class="manualLink"><a href="./manual/" target="_blank" rel="noopener">開啟圖解使用手冊 ↗</a>　<a href="https://github.com/henryaa/poe-tw-price/releases/download/v1.4.0/XingHeng-Manual-v1.4.0.pdf">下載 PDF</a></p>
 <ol><li>先選擇遊戲與台服聯盟。新聯盟可自訂完整名稱。</li>
 <li>在遊戲裡把游標移到物品上，按 Ctrl + C，再到這裡按 Ctrl + V。二代可用 Ctrl + Alt + C 複製進階詞綴。</li>
 <li>Windows 版預設按 Ctrl + D 快查，按住 Ctrl 或移入浮窗可繼續操作。Ctrl + Alt + D 鎖定面板，Esc 收起。也可以在設定中改用獨立視窗。</li>
 <li>稀有裝備先核對勾選的合計數值。可切換「同類」與「底材」、修改上下限，或展開原始詞綴指定破裂、褻瀆等機制。變更容差或比對方式會重新計算條件。</li>
+<li>在「查價條件」按「＋ 自選詞綴」，搜尋原裝沒有的詞綴，可一次選多條。例如選一般混沌抗性、合計空前綴，加入後下限分別填 20 和 1。留白只要求有這條詞綴。追價會沿用勾選條件，換物品或重設會清除自選項目。</li>
 <li>展開「詞綴階級」可看每條前後綴的 T 級。「推定」依本機資料估計，請核對遊戲進階說明。缺少資料時顯示「階級未知」。</li>
 <li>桌面版點擊掛單可看裝備。雙幣模式只篩選讀到的掛單，樣本有限。網頁版前往官方交易站查價，必要時需登入。</li>
 <li>Windows 版在掛單、換裝候選或追價清單按「定位購買」，會核對原掛單與價格，前往台服交易站。若同一賣家有多件符合，請核對原件的詞綴。購買由你在官網確認。</li>

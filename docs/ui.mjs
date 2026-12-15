@@ -2,7 +2,7 @@ import {gradeStyle} from './tiers.mjs'
 export const $=id=>document.getElementById(id)
 export const native=location.host==='xingheng.local'?window.chrome?.webview:null
 export const repo='https://github.com/henryaa/poe-tw-price'
-export const version='1.3.0'
+export const version='1.4.0'
 const history=[]
 export function record(line){
   if(line)history.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+'　'+line)
@@ -73,6 +73,14 @@ export function showDialog(id){
 }
 export const amount=n=>n.toLocaleString('zh-TW',{maximumSignificantDigits:6})
 export function setText(el,message){el.textContent=message;el.hidden=!message}
+export function conditionText(row){
+  const name=row.querySelector('label span')?.textContent||''
+  const [min,max]=Array.from(row.querySelectorAll('input[type=number]'),f=>f.value)
+  const type=row.querySelector('.affixType')?.textContent
+  const mode=row.querySelector('select')?.selectedOptions[0]?.textContent
+  const unit=type&&name.endsWith('（%）')&&(min||max)?'%':''
+  return [type?type+' ·':'',unit?name.slice(0,-3):name,mode,min?'≥ '+min+unit:'',max?'≤ '+max+unit:''].filter(Boolean).join(' ')
+}
 export function error(message){setText($('error'),message)}
 let noticeTimer
 export function toast(message,persist=false){

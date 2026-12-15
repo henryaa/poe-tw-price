@@ -144,6 +144,28 @@ export function normalizeRange(a,b){
   return out
 }
 
+function addCustomFilters(query,custom){
+  const enabled=custom.filter(s=>!s.disabled)
+  if(!enabled.length)return
+  // 額外指定的每一條都必須成立，不能改變原物品的計數或傭兵條件組。
+  const groups=(query.stats??=[])
+  let required=groups.find(g=>g.type==='and'&&!g.disabled)
+  if(!required){required={type:'and',filters:[]};groups.unshift(required)}
+  const used=new Set(required.filters.filter(f=>!f.disabled).map(f=>f.id))
+  for(const stat of enabled){
+    const ids=stat.tradeId
+    if(ids.some(id=>used.has(id)))throw Error('「'+stat.text+'」已經勾選，請取消重複的條件。')
+    if(stat.options&&!stat.options.some(([v])=>v===stat.option))throw Error('請確認「'+stat.text+'」的選項。')
+    let value
+    try{
+      value=stat.options?{option:stat.option}:normalizeRange(stat.roll?.min,stat.roll?.max)
+    }catch(e){throw Error('「'+stat.text+'」'+e.message)}
+    if(ids.length===1)required.filters.push({id:ids[0],value})
+    else groups.push({type:'count',value:{min:1},filters:ids.map(id=>({id,value}))})
+    for(const id of ids)used.add(id)
+  }
+}
+
 export function plan(sheet,league,options={}){
   if(!sheet)throw Error('請先貼上物品。')
   const game=sheet.game
@@ -166,6 +188,7 @@ export function plan(sheet,league,options={}){
     if(mods.length)body.query.stats[0].filters.push(...mods.map(m=>({id:m.id,value:normalizeRange(m.min,m.max)})))
   }
   const q=body.query
+  addCustomFilters(q,options.custom||[])
   const set=(group,key,val)=>{
     const entry=q.filters[group]
     if(val==null){

@@ -2,7 +2,7 @@
 
 [下載 Windows 安裝版](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-Setup-x64.exe)　·　[免安裝 ZIP](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-win-x64.zip)　·　[手機與電腦網頁版](https://henryaa.github.io/poe-tw-price/)　·　[發行紀錄與校驗檔](https://github.com/henryaa/poe-tw-price/releases/latest)
 
-**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[離線 PDF，15 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.3.0/XingHeng-Manual-v1.3.0.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
+**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[離線 PDF，15 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.4.0/XingHeng-Manual-v1.4.0.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
 
 第一次使用可從[第一件裝備查價](https://henryaa.github.io/poe-tw-price/manual/#price)開始。想買裝備時，依序看[詞綴 T 級](https://henryaa.github.io/poe-tw-price/manual/#tiers)、[定位購買](https://henryaa.github.io/poe-tw-price/manual/#buy)、[預算追價](https://henryaa.github.io/poe-tw-price/manual/#watch)和[換裝比較](https://henryaa.github.io/poe-tw-price/manual/#compare)。
 
@@ -15,7 +15,7 @@
 ## 第一次使用
 
 1. Windows 10 或 11 x64 需有 .NET Framework 4.8 與 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。兩種下載檔都未簽章，建議先比對發行頁 `SHA256SUMS.txt`。
-2. 安裝版可選位置，會建立 `XingHeng\v1.3.0`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
+2. 安裝版可選位置，會建立 `XingHeng\v1.4.0`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
 3. 選好 PoE 1 或 PoE 2 及台服聯盟。桌面版會載入聯盟清單，失敗時使用內建清單。兩代分別保留聯盟偏好，網頁版可手動輸入新聯盟名稱。
 4. 將游標移到遊戲物品上按 **Ctrl + D**。若遊戲有不同執行權限或使用獨佔全螢幕，可改用視窗化，或在遊戲按 **Ctrl + C** 再回星衡按 **Ctrl + V**。二代建議用 **Ctrl + Alt + C** 複製進階說明。直接輸入繁中全名也能查價。
 
@@ -29,6 +29,18 @@
 | Ctrl + Enter | 在星衡送出查詢。 |
 
 熱鍵只在偵測到遊戲前景視窗時啟用，可從設定變更或停用。辨識遊戲版本時會參考視窗標題，無法判斷時沿用手選版本。也可以關閉自動切換、直接查價或懸浮模式，改用獨立視窗。
+
+## v1.4.0《綴星》自選詞綴
+
+**原裝沒有混抗，也能查有混抗的同類裝備。** 貼上物品或輸入底材全名，在「查價條件」旁按 **＋ 自選詞綴**。一代、二代的 Windows 和網頁版都可使用，大宗交換不顯示此按鈕。
+
+1. **找條件。** 試用「稀有」戒指，搜尋「混抗」。選「一般」可指定單條混沌抗性，選「合計」可查整件裝備的總混沌抗性。可用空格分開關鍵字，或切換固定、破裂、褻瀆等類型。
+2. **一次挑多條。** 再點「空前綴」，選取合計空前綴後按「加入 2 條」。回到查價欄，混沌抗性下限填 20，空前綴下限填 1。保留想比較的原裝條件，取消不需要的勾選。
+3. **查價或追價。** 所有勾選條件都要符合。數值留白只要求有這條詞綴。取消勾選可暫停條件，按 × 移除。原本已有的列會直接啟用，重複條件不會加入兩次。新增的自選列在改容差或切換比對方式時保留，重設或換物品時清除。「＋ 追價」會保存當下勾選的條件和上下限。
+
+詞綴依各代的台服資料列出，未依底材限制。若查無結果，先核對該底材可出的詞綴，再放寬條件。精魂等同一詞綴可能有多個交易代碼，確認等效時任一代碼符合即可。其他同名項目會以括號標出代碼供區分。
+
+[手機選詞畫面](https://raw.githubusercontent.com/henryaa/poe-tw-price/main/preview/affix-mobile.png)　·　[設定數值範例](https://raw.githubusercontent.com/henryaa/poe-tw-price/main/preview/affix-range.png)　·　[手冊第 4 頁](https://henryaa.github.io/poe-tw-price/manual/#tiers)
 
 ## v1.3.0《循光》二代旅程
 
@@ -146,7 +158,7 @@
 
 - 以 64 位元 Windows PowerShell 或 PowerShell 7 執行 `./build.ps1`。腳本取得並核對固定的 WebView2 SDK，使用 .NET Framework 編譯器與 Windows 系統 WinMD 建立 ZIP、安裝版。建置不會執行安裝。
 - 網頁使用 `docs/` 的靜態檔，執行 `python -m http.server 8080 --directory docs` 即可在本機開啟。
-- Node.js 22 以上可執行 `node --test tests/core.test.mjs tests/market.test.mjs tests/assist.test.mjs tests/atlas.test.mjs tests/gear.test.mjs tests/watch.test.mjs tests/tiers.test.mjs tests/trail.test.mjs`。安裝 Playwright 並備妥 Edge 後可執行 `node tests/interface.cjs`、`node tests/tools.cjs`、`node tests/gear-ui.cjs`、`node tests/travel-ui.cjs`，預設只使用本機資源與測試資料。建置後執行 `./tests/windows.ps1` 會在 `build/` 的獨立目錄驗證安裝內容與捷徑。
+- Node.js 22 以上可執行 `node --test tests/core.test.mjs tests/market.test.mjs tests/affixes.test.mjs tests/assist.test.mjs tests/atlas.test.mjs tests/gear.test.mjs tests/watch.test.mjs tests/tiers.test.mjs tests/trail.test.mjs`。安裝 Playwright 並備妥 Edge 後可執行 `node tests/interface.cjs`、`node tests/affix-ui.cjs`、`node tests/tools.cjs`、`node tests/gear-ui.cjs`、`node tests/travel-ui.cjs`，預設只使用本機資源與測試資料。建置後執行 `./tests/windows.ps1` 會在 `build/` 的獨立目錄驗證安裝內容與捷徑。
 - 已包含建置好的解析核心。若要重建，使用 Python 3.12 以上執行 `python tools/engine.py` 及 `python tools/catalog.py`，來源固定在 ExileAppraiser v0.6.9。`python tools/equipment.py` 可由固定版本的兩份公開封存檔重建二代底材與詞綴對照，會另行取得 PoB 2 的大型 ZIP。二代旅程和百科對照資料可用 `python tools/trail.py --app <固定版本的封存檔路徑>` 重建。相關來源、修改及授權見 [NOTICE.md](NOTICE.md)。
 - 測試包含 29 件繁中台服查詢快照。查詢一致不表示所有物品或未來改版都有相同結果。Windows 實際遊戲熱鍵與實體手機操作仍待玩家驗證。
 

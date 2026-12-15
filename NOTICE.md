@@ -8,6 +8,7 @@
 
 - `tools/engine.py` 取用固定版本的核心、解析、條件預設、查詢組裝、數值範圍、拆粉、褻瀆與符文匹配模組，編譯成 `docs/engine/poe1.mjs` 與 `poe2.mjs`。星衡提供本機資料載入、未鑑定候選、範圍及拆粉工具的整合入口，並在 `docs/analysis.mjs` 等檔案處理台服選項、繁中排版差異、快查與備援。
 - `*.pack` 為離線資料，包含繁中物品與詞綴索引、查價用對照表及二代褻瀆階級與底材資料。二代保留上游用於解析的英文名稱對照，沒有國際服報價。`tools/catalog.py` 另產生 `docs/data/` 名稱建議與備援索引。
+- 自選詞綴使用同一版本的台服交易詞綴表與繁中解析資料。星衡補上合計、選單與多行條件，按機制和代碼索引，將資料已指明等效的同名代碼合併查詢。
 - `tests/fixtures/` 節錄該版本的繁中剪貼簿文字、台服預期查詢及繁中 OCR 文字座標，用於離線回歸測試。發行包不含原作者的遊戲截圖、未標示授權的速查表、音樂或應用程式執行檔。
 - 一代解析器與資料使用 [Awakened PoE Trade](https://github.com/SnosMe/awakened-poe-trade) 及其繁中版，見 [MIT 授權](licenses/AwakenedPoETrade.MIT)。
 - 二代解析器與資料使用 [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) 及其繁中版，見 [MIT 授權](licenses/ExiledExchange2.MIT)。

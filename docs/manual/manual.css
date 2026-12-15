@@ -1,4 +1,4 @@
-/* 星衡 · 循光 */
+/* 星衡 · 綴星 */
 :root{--ink:#292621;--dim:#635e55;--brown:#82502b;--teal:#14594f;--paper:#fcfaf4;--line:#d8cdb8;--gold:#e7c585;--ui:"Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;--serif:"Noto Serif TC","Songti TC","PMingLiU","Microsoft JhengHei",serif}
 *{box-sizing:border-box}
 html{scroll-padding-top:8px;background:#1b1916;font-family:var(--ui);color:var(--ink);font-size:17px;line-height:1.84;overflow-wrap:anywhere}
@@ -235,6 +235,9 @@ body:has(#viewer[open]){overflow:hidden}
  #start{--gap:6mm}
  #install,#watch,#timing{--gap:4.2mm}
  #price{--gap:4.1mm}
+ #tiers{--gap:3.8mm}
+ #tiers .rank{max-width:65mm;margin-inline:auto}
+ #tiers .stack{gap:2.6mm}
  #keys{--gap:4mm}
  #keys td,#keys th{padding-block:1.3mm;line-height:1.47}
  #keys .hotkeys td:nth-child(2){width:26%}

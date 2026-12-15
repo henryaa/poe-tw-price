@@ -56,14 +56,25 @@ def build(g):
         for name, tag in exchange.items():
             if items.get(name,[""])[0] not in ("傳奇","寶石"):
                 items[name] = ["交換",tag]
-    by_id = {r["id"]:r["text"] for r in trade(g, "stats")
+    entries = trade(g, "stats")
+    by_id = {r["id"]:r["text"] for r in entries
              if r.get("type") in ("explicit","implicit","fractured","crafted","rune","desecrated","enchant")
              and not r.get("option") and r.get("text") and "\n" not in r["text"]}
     formats = {}
     for key, label in by_id.items():
         formats.setdefault(label, []).append(key)
+    equivalents = []
     for stat in table(g, "stats"):
-        ids = [lst[0] for lst in ((stat.get("trade") or {}).get("ids") or {}).values()
+        groups = ((stat.get("trade") or {}).get("ids") or {}).values()
+        # 例如二代的精魂。只合併解析資料明列為同一條、同機制且台服同名的代碼。
+        for group in groups:
+            if not group or len(set(group))<2 or not all(key in by_id for key in group):
+                continue
+            names = {by_id[key] for key in group}
+            sources = {key.split('.')[0] for key in group}
+            if len(names)==len(sources)==1 and group not in equivalents:
+                equivalents.append(group)
+        ids = [lst[0] for lst in groups
                if lst and len(lst)==1 and lst[0] in by_id]
         if not ids:
             continue
@@ -71,7 +82,29 @@ def build(g):
             label = m.get("string")
             if label and "\n" not in label and not m.get("negate") and "value" not in m:
                 formats.setdefault(label, []).extend(ids)
-    data = dict(items=items, stats={s:list(dict.fromkeys(v)) for s,v in formats.items()})
+    # 解析索引已經收錄大部分交易詞綴。補上合計、多行、選項和別名，
+    # 不讓手選專用的詞綴參與物品文字解析。增幅等分類以交易 ID 為準。
+    extra, first, preferred = [], {}, {}
+    for label, ids in formats.items():
+        for key in ids:
+            first.setdefault(key, label)
+    for entry in entries:
+        key, text = entry["id"], entry["text"]
+        options = entry.get("option", {}).get("options", [])
+        if key in first:
+            # 別名可供搜尋，顯示及上下限以台服的數值格式為準。
+            if key not in preferred or '#' in text:
+                preferred[key] = text
+        if key in formats.get(text, []) and not options:
+            continue
+        row = [key, text]
+        if options:
+            row.append([[opt["id"], opt["text"]] for opt in options])
+        extra.append(row)
+    extra_keys = {row[0] for row in extra}
+    overrides = [[key, label] for key,label in preferred.items() if first[key]!=label or key in extra_keys]
+    data = dict(items=items, stats={s:list(dict.fromkeys(v)) for s,v in formats.items()},
+                tradeExtra=overrides+extra, tradeEquivalents=equivalents)
     dest=ROOT/"docs"/"data"/f"poe{g}.json"
     dest.parent.mkdir(exist_ok=True, parents=True)
     dest.write_text(json.dumps(data,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
