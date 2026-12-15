@@ -14,13 +14,14 @@ using Microsoft.Web.WebView2.WinForms;
 using Map = System.Collections.Generic.Dictionary<string, object>;
 
 [assembly: AssemblyTitle("星衡 · 流亡黯道台服查價器")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 [assembly: AssemblyProduct("XingHeng")]
 [assembly: AssemblyCompany("henryaa")]
 
 namespace XingHeng {
     static class Program {
-        [STAThread] static void Main() {
+        [STAThread] static void Main(string[] args) {
+            if(args.Length==1&&args[0]=="--pob2"){PoB.Worker();return;}
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             bool first;
@@ -35,6 +36,8 @@ namespace XingHeng {
         const string Home="https://xingheng.local/index.html";
         const string Project="https://github.com/henryaa/poe-tw-price";
         readonly Trade trade=new Trade();
+        readonly Profiles profiles=new Profiles();
+        readonly System.Collections.Generic.Dictionary<string,LiveMarket> markets=new System.Collections.Generic.Dictionary<string,LiveMarket>();
         readonly JavaScriptSerializer json=new JavaScriptSerializer{MaxJsonLength=3000000};
         readonly string profile;
         internal readonly WebView2 web=new WebView2();
@@ -43,15 +46,16 @@ namespace XingHeng {
         readonly NotifyIcon tray=new NotifyIcon();
         readonly bool isolated;
         Options options=new Options();
-        bool capturing,closed,regionNext,dialog;
+        bool capturing,closed,regionNext,dialog,computing;
+        string pobArchive;
         int selectedGame=2;
         public PanelWindow(string profilePath):this(profilePath,false){}
         // 隔離驗收時不用全域熱鍵、系統匣或其他應用程式的視窗。
         internal PanelWindow(string profilePath,bool isolated){
             profile=profilePath;this.isolated=isolated;
-            Text="星衡　·　照影　｜　流亡黯道台服查價器";
+            Text="星衡　·　觀瀾　｜　流亡黯道台服查價器";
             Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
-            BackColor=Color.FromArgb(10,17,27);
+            BackColor=Color.FromArgb(16,15,13);
             StartPosition=FormStartPosition.CenterScreen;
             MinimumSize=new Size(550,510);
             ClientSize=new Size(1110,815);
@@ -67,11 +71,15 @@ namespace XingHeng {
                 tray.ContextMenuStrip=new ContextMenuStrip();
                 tray.ContextMenuStrip.Items.Add("開啟星衡",null,delegate{ShowMain();});
                 tray.ContextMenuStrip.Items.Add("查價工具",null,delegate{ShowMain();Reply(new {type="menu"});});
+                tray.ContextMenuStrip.Items.Add("裝備追價",null,delegate{ShowMain();Reply(new {type="showWatches"});});
                 tray.ContextMenuStrip.Items.Add("結束星衡",null,delegate{Close();});
                 tray.DoubleClick+=delegate{ShowMain();};
             }
             Shown+=Init;
-            FormClosing+=delegate{closed=true;};
+            FormClosing+=delegate{
+                closed=true;
+                foreach(var page in new System.Collections.Generic.List<LiveMarket>(markets.Values))page.Close();
+            };
             FormClosed+=delegate{
                 if(hotkeys!=null)hotkeys.Dispose();
                 tray.Visible=false;tray.Dispose();
@@ -153,7 +161,7 @@ namespace XingHeng {
             }else ShowMain();
         }
         internal static bool CanOpen(string url){
-            if(url==Project||url==Project+"/issues/new"||url==Project+"/releases/latest")return true;
+            if(LiveMarket.Allowed(url)||url==PoB.Release||url=="https://poe2db.tw/tw/account"||url==Project||url==Project+"/issues/new"||url==Project+"/releases/latest")return true;
             Uri uri;
             return url!=null&&url.Length<=19000&&Uri.TryCreate(url,UriKind.Absolute,out uri)
                 &&uri.Scheme=="https"&&uri.Host=="pathofexile.tw"&&uri.IsDefaultPort&&uri.UserInfo==""&&
@@ -162,7 +170,7 @@ namespace XingHeng {
         async Task CheckVersion(){
             using(var http=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false})){
                 http.Timeout=TimeSpan.FromSeconds(12);http.MaxResponseContentBufferSize=500000;
-                http.DefaultRequestHeaders.UserAgent.ParseAdd("XingHeng/1.1.0");
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("XingHeng/1.2.0");
                 var raw=await http.GetStringAsync("https://api.github.com/repos/henryaa/poe-tw-price/releases/latest");
                 var data=(Map)json.DeserializeObject(raw);
                 string tag=(string)data["tag_name"];
@@ -176,9 +184,10 @@ namespace XingHeng {
             int id=-1;string action="";
             try{
                 string payload=e.TryGetWebMessageAsString();
-                if(payload.Length>72000)return;
+                if(payload.Length>1500000)return;
                 var m=(Map)json.DeserializeObject(payload);
                 action=(string)m["action"];
+                if(action!="calculate"&&payload.Length>72000)return;
                 switch(action){
                     case "ready":case "configure":Configure(m["options"] as Map);break;
                     case "setGame":
@@ -194,10 +203,18 @@ namespace XingHeng {
                         break;
                     case "copy":
                         string value=(string)m["text"];
-                        if(!isolated&&!string.IsNullOrWhiteSpace(value)&&value.Length<=1024){
+                        if(!isolated&&!string.IsNullOrWhiteSpace(value)&&value.Length<=4096){
                             Clipboard.SetText(value);
                             Reply(new {type="toast",text="已複製到剪貼簿。"});
                         }
+                        break;
+                    case "watchPage":MarketPage(m);break;
+                    case "calculate":
+                        if(selectedGame==2)await Calculate(m);
+                        break;
+                    case "profile":
+                        if(selectedGame!=2)break;
+                        Reply(await profiles.Load(Convert.ToInt32(m["ticket"]),(string)m["mode"],(string)m["name"]));
                         break;
                     case "update":await CheckVersion();break;
                     case "readImage":
@@ -236,6 +253,57 @@ namespace XingHeng {
         }
         string ImageError(Exception ex){
             return ex is InvalidOperationException?ex.Message:"無法辨識這張圖片。請改用繁中、清晰的 PNG 截圖或手動貼上。";
+        }
+        void MarketPage(Map m){
+            string key=(string)m["key"],mode=(string)m["mode"];
+            if(!Regex.IsMatch(key,@"\A[0-9a-f\-]{36}\z"))return;
+            LiveMarket page;
+            if(markets.TryGetValue(key,out page)){
+                if(mode=="stop")page.Close();
+                else page.ReturnToMarket();
+                return;
+            }
+            if(mode!="open"){Reply(new{type="watchPage",key,state="closed"});return;}
+            string url=(string)m["url"],title=(string)m["title"];
+            if(title.Length>100||!LiveMarket.Allowed(url)||Regex.IsMatch(title,@"[\x00-\x1f]"))return;
+            if(markets.Count>=6){Reply(new{type="watchPage",key,state="full"});return;}
+            var dir=Path.Combine(Path.GetDirectoryName(profile),"MarketProfile");
+            page=new LiveMarket(dir,url,title,state=>{
+                if(closed)return;
+                Reply(new{type="watchPage",key,state});
+                if(!isolated&&tray.Visible&&state=="sound")tray.ShowBalloonTip(4000,"星衡 · "+title,"官網即時頁的提示音已響起，請開啟頁面確認掛單。",ToolTipIcon.Info);
+            },isolated);
+            if(isolated){page.ShowInTaskbar=false;page.Opacity=0;}
+            page.FormClosed+=delegate{
+                markets.Remove(key);
+                if(!closed)Reply(new{type="watchPage",key,state="closed"});
+            };
+            markets[key]=page;
+            page.Show();
+            Reply(new{type="watchPage",key,state="opening"});
+        }
+        async Task Calculate(Map m){
+            int ticket=Convert.ToInt32(m["ticket"]);
+            if(computing||dialog){Reply(new {type="pobResult",ticket,error="請等上一筆驗算結束。"});return;}
+            computing=true;
+            try{
+                string mode=(string)m["engine"];
+                if(mode=="local")pobArchive=PoB.Locate();
+                else if(mode=="pick"&&!isolated){
+                    dialog=true;
+                    using(var choose=new OpenFileDialog{Title="選擇官方 PoB 2 v0.26.0 的原始 ZIP",Filter="官方免安裝 ZIP|*.zip",RestoreDirectory=true}){
+                        if(choose.ShowDialog(floating.Visible?(Form)floating:this)!=DialogResult.OK){
+                            Reply(new {type="pobResult",ticket,error="已取消選取。"});return;
+                        }
+                        pobArchive=choose.FileName;
+                    }
+                }
+                if(string.IsNullOrEmpty(pobArchive))throw new InvalidOperationException("找不到靈鑑附帶的 PoB 2 原始壓縮檔，請手動選取。");
+                var data=await PoB.Run(pobArchive,(string)m["before"],(string)m["after"]);
+                Reply(new {type="pobResult",ticket,data});
+            }catch(Exception e){
+                Reply(new {type="pobResult",ticket,error=e is InvalidOperationException?e.Message:"無法啟動本機 PoB 2。請檢查壓縮檔和角色資料。"});
+            }finally{dialog=false;computing=false;}
         }
         async Task FromFile(){
             dialog=true;

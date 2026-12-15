@@ -1,0 +1,106 @@
+/* 黯金。保留原本的明度調節，物品沿用各自的稀有度色系。 */
+html[data-skin=gilded]{background:#0c0b0a}
+body[data-theme=gilded]{
+ --ground:#0e0d0c;--bar:#191815;--field:#100f0e;--paper:#ebdfc8;--muted:#bdb09c;
+ --gold:#e0c58b;--jade:#dbc392;--accent:#3c2e1b;--panel:#171614;--border:#504536;
+ --cta:linear-gradient(#813d31 0,#68271e 43%,#511c17 56%,#441411 100%);
+ color:var(--paper);
+ background:radial-gradient(ellipse 75% 700px at 55% -15%,#54402b66,transparent 78%),
+   radial-gradient(ellipse at 10% 90%,#241a1480,transparent 62%),
+   repeating-linear-gradient(125deg,#ffffff01 1px,transparent 2px 6px),var(--ground)
+}
+body[data-theme=gilded] *{scrollbar-color:#685a43 #151310}
+body[data-theme=gilded] :is(.brand strong,h2,.metrics strong,#name,.itemDetails strong,.gearNumber){
+ font-family:Georgia,"Noto Serif TC","PMingLiU","Songti TC",serif;color:var(--gold);letter-spacing:.07em;
+ text-shadow:0 1px 3px #070503
+}
+body[data-theme=gilded] header{
+ background:linear-gradient(178deg,#251f17,#15130fff 55%,#15130f);
+ box-shadow:0 3px 14px #0008,inset 0 -2px 0 #090807,inset 0 -3px 0 #584831;
+ border-color:#947750
+}
+body[data-theme=gilded] .brand strong{color:#f2d598;letter-spacing:.18em}
+body[data-theme=gilded] .brand span{color:#bda882;border-color:#64533c}
+body[data-theme=gilded] :is(.card,dialog,#peek,#pinnedGuide){
+ background:linear-gradient(135deg,#ffffff05,transparent 44%),repeating-linear-gradient(90deg,#ffffff01 0 1px,transparent 1px 4px),linear-gradient(137deg,#1c1b19,#151412 78%);
+ border-color:#7b674b;border-radius:3px;
+ box-shadow:inset 0 0 0 2px #0b0a08,inset 0 0 0 3px #423829,0 0 0 1px #080704,0 12px 25px #0005
+}
+body[data-theme=gilded] .card{
+ background:
+  linear-gradient(135deg,#b39461 0 4px,#4e402a 4px 7px,transparent 7px) top left/20px 20px no-repeat,
+  linear-gradient(-135deg,#b39461 0 4px,#4e402a 4px 7px,transparent 7px) top right/20px 20px no-repeat,
+  linear-gradient(45deg,#b39461 0 4px,#4e402a 4px 7px,transparent 7px) bottom left/20px 20px no-repeat,
+  linear-gradient(-45deg,#b39461 0 4px,#4e402a 4px 7px,transparent 7px) bottom right/20px 20px no-repeat,
+  linear-gradient(145deg,#24221e,#171614 49%,#141311)
+}
+body[data-theme=gilded] :is(h2 svg,#compareGear svg,#toolbox svg){color:#cfad70}
+body[data-theme=gilded] :is(.context,.miniBtn,label,#help,.link,footer,small,.detailFlags){color:var(--muted)}
+body[data-theme=gilded] :is(.link:hover,.miniBtn:hover,.chip:hover){color:#ffe5ae}
+body[data-theme=gilded] :is(.switch,.switch button,.itembar,.tabs button,.grid .row,.tagList span,.filterSummary,.bookCard,.mod,.choiceCard,.metrics>div,.examples button,.chip,.secondary,select,input:not([type=checkbox]),textarea,#suggest button,.primary,#mapNote,.photoView,.guideHint,.prefGroup,#toast,#overlayBar){
+ border-radius:3px
+}
+body[data-theme=gilded] :is(.switch,.switch button,.tabs button,.examples button,.chip,.secondary,kbd,#suggest button){
+ background:linear-gradient(#302b23,#1b1915 73%);border-color:#5b4d3a;color:#d0bea1
+}
+body[data-theme=gilded] :is(.tabs,.switch) button[aria-pressed=true]{
+ background:linear-gradient(#5d4829,#352715);color:#ffe1a2;
+ box-shadow:inset 0 0 0 1px #a58652,inset 0 0 0 2px #271c10;border-color:#856b40
+}
+body[data-theme=gilded] :is(.examples button,.chip,.secondary,#suggest button,.tabs button):enabled:hover{background:#423420;color:#f7dca4;border-color:#a48755}
+body[data-theme=gilded] :is(.primary,button.primary:hover:enabled){
+ background:var(--cta);color:#ffe1ab;border:1px solid #ba9157;text-shadow:0 1px 1px #180502;
+ box-shadow:inset 0 0 0 1px #2b120b,inset 0 0 0 2px #b679474f,0 1px 4px #0006
+}
+body[data-theme=gilded] button.primary:hover:enabled{filter:brightness(1.2)}
+body[data-theme=gilded] button.primary:disabled{filter:grayscale(.45);opacity:.65}
+body[data-theme=gilded] :is(input:not([type=checkbox]),textarea,select,.metrics>div){background:#100f0d;box-shadow:inset 0 2px 6px #0006;color:#e1d5c2;border-color:#534531}
+body[data-theme=gilded] input::placeholder,body[data-theme=gilded] textarea::placeholder{color:#978b76}
+body[data-theme=gilded] .metrics>div:first-child strong{color:#eac57e}
+body[data-theme=gilded] .metrics>div:last-child strong{color:#e6dac2}
+body[data-theme=gilded] .empty img,body[data-theme=gilded] .brand img{filter:sepia(.82) saturate(1.38)}
+body[data-theme=gilded] .empty strong{color:#d8c19b}
+body[data-theme=gilded] .context i{background:#a3c787;box-shadow:0 0 6px #b6df894a}
+body[data-theme=gilded] .context b{color:#776243}
+body[data-theme=gilded] .row{border-color:#463c2d}
+body[data-theme=gilded] .row:hover{background:#352c1f}
+body[data-theme=gilded] :is(.mod label,.detailMods){color:#a9b5ff}
+body[data-theme=gilded] .mod.selected{background:#392f20}
+body[data-theme=gilded] .mod.selected label{color:#d6dbff}
+body[data-theme=gilded] .mod.selected input[type=number]{border-color:#89704a}
+body[data-theme=gilded] :is(.detailMods small,.tier){color:#72c9bc}
+body[data-theme=gilded] :is(.good,.positive){color:#a4d48c}
+body[data-theme=gilded] :is(.bad,.negative){color:#ff9383}
+body[data-theme=gilded] :is(.itembar,.itemDetails){--rare:#d8d1c4}
+body[data-theme=gilded] [data-rarity="傳奇"]{--rare:#ee934c}
+body[data-theme=gilded] [data-rarity="稀有"]{--rare:#ffed79}
+body[data-theme=gilded] [data-rarity="魔法"]{--rare:#a8acff}
+body[data-theme=gilded] [data-rarity="寶石"]{--rare:#60d9bc}
+body[data-theme=gilded] [data-rarity="通貨"]{--rare:#ceb182}
+body[data-theme=gilded] #item .itembar{
+ --rare:inherit;
+ background:linear-gradient(90deg,color-mix(in srgb,var(--rare,#d8d1c4) 10%,#14120f),#13110f);
+ border-color:color-mix(in srgb,var(--rare,#d8d1c4) 35%,#14110e)
+}
+body[data-theme=gilded] :is(#item #name,#kind,.itemDetails strong,.itemDetails .gearBase){color:var(--rare,#d8d1c4)}
+body[data-theme=gilded] #kind{background:#08060575;box-shadow:inset 0 0 0 1px #bda26c45}
+body[data-theme=gilded] #overlayBar{background:#16130f;border-color:#917448}
+body[data-theme=gilded] dialog::backdrop{background:#090704cf}
+body[data-theme=gilded] dialog .heading{background:#1c1a16}
+body[data-theme=gilded] #peek{background:#100f0efc}
+body[data-theme=gilded] #help{border-color:#706049}
+body[data-theme=gilded] :is(.filterSummary,.tagList span,.choiceCard,.prefGroup){border-color:#534738}
+#compareGear svg{color:var(--gold)}
+@media(max-width:810px){
+ .bar #compareGear{position:absolute;right:151px;top:22px}
+ .brand span{display:none}
+}
+@media(max-width:370px){
+ .brand{gap:3px}.brand img{width:31px}.brand strong{font-size:20px}
+ .bar #compareGear{right:131px}.bar #toolbox{right:67px}.bar #prefs{right:34px}
+ .bar .miniBtn{gap:3px}
+}
+@media(max-width:345px){
+ .bar #compareGear svg,.bar #toolbox svg{display:none}
+ .bar #compareGear{right:119px}
+}

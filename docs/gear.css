@@ -1,0 +1,154 @@
+#gear{width:min(96vw,826px);max-height:94dvh}
+#gearBody,.sourceForm,.modelOut,.listingDiff{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+#gearBody{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#gearBody small,.listingDiff small{color:var(--muted);font-size:12px;line-height:1.65}
+#gearBody p,#gearBody h3,#gearBody .tabs{margin:0}
+#gearBody .tabs{gap:6px}
+#gearBody .tabs button{min-height:33px}
+#gearBody h3{font-size:15px;font-weight:600;letter-spacing:.07em;margin-top:5px}
+#gearBody select,#gearBody input{height:37px;padding:6px 9px}
+#gearBody textarea{height:94px;font-size:13px;margin:0}
+#gearBody details>summary{cursor:pointer;color:var(--gold);font-size:13px}
+#gearBody .positive,.swapDeltas .positive{color:#96db91}
+#gearBody .negative,.swapDeltas .negative{color:#ff9584}
+#gearBody .wait{color:var(--gold)}
+#gearBody .bad{color:#ffab91}
+#gearBody .diffRow strong small{display:block;color:inherit;line-height:1.25}
+#gearHint{margin-top:10px;color:var(--muted);font-size:13px}
+.gearActions,.roleSelect{display:flex;align-items:center;gap:8px}
+.gearActions{justify-content:space-between}
+.gearActions>span{min-width:0;overflow-wrap:anywhere}
+.gearActions .chip,#gearHint .chip{min-height:26px;font-size:12px;padding:3px 9px}
+.swapDeltas,.gearNumbers{display:flex;align-items:center;flex-wrap:wrap;gap:5px 12px;font-size:12px;line-height:1.6}
+.swapDeltas:not(:empty){padding-top:4px}
+#gearHint .swapDeltas{font-size:13px}
+.listingDiff{margin-top:15px;gap:5px}
+.listingDiff .primary{margin-top:6px}
+.gearCards,.equipTop,.roleInventory,.modelFields,.profileStats{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.equipTop{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);align-items:center}
+.gearCard,.diffTable,.sourcePane,.profileBlock,.profileStats>div{border:1px solid var(--border);background:var(--field);padding:12px 14px;border-radius:7px}
+.gearCard{min-width:0;display:flex;flex-direction:column;gap:7px;align-items:stretch}
+.gearCard>strong{font-size:17px;color:var(--paper);font-weight:600;letter-spacing:.03em}
+.gearCard .gearActions>span{color:var(--muted);font-size:13px}
+#nextGear{box-shadow:inset 0 2px 0 var(--gold)}
+#nextGear>strong,.gearNumbers{color:var(--gold)}
+.gearDetails{padding-top:7px;border-top:1px solid var(--border);font-size:12px}
+.gearCard>.link{align-self:flex-start}
+.calcLine{display:flex;justify-content:space-between;gap:10px;padding:3px 0}
+.calcLine>span:first-child{flex:none;color:var(--muted)}
+.calcLine>span:last-child{text-align:right}
+.diffTable{padding:0;overflow:hidden}
+.diffRow{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,.9fr) minmax(0,.9fr) minmax(0,1fr);gap:8px;align-items:center;text-align:right;min-height:38px;padding:7px 15px;border-bottom:1px solid var(--border)}
+.diffRow:last-child{border:0}
+.diffRow>span:first-child{text-align:left}
+.diffRow>strong{font-weight:600;line-height:1.3}
+.diffHead{font-size:13px;color:var(--gold);background:var(--bar);min-height:33px}
+.gearCaution{background:#c18a3314;border-left:2px solid var(--gold);color:var(--gold);padding:6px 12px;font-size:13px}
+.modelFields,.profileStats{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.modelFields label{font-size:12px}
+.sourcePane[open]>*+*,.sourceForm,.formulaLine{margin-top:9px}
+.formulaLine{display:block;padding:0 12px 8px;border-bottom:1px solid var(--border)}
+.formulaLine:last-child{border-bottom:0}
+#gearBody .profileBlock{font-size:13px;line-height:1.7;overflow-wrap:anywhere}
+.profileBlock>strong,.profileStats strong{display:block;color:var(--gold);font-size:15px}
+.profileBlock pre{font:13px/1.6 Consolas,"Microsoft JhengHei UI",sans-serif;white-space:pre-wrap;overflow-wrap:anywhere;margin-bottom:0;color:var(--paper)}
+.profileBlock .chip{display:block;margin-top:8px}
+.roleInventory{align-items:start;gap:8px}
+.roleInventory .profileBlock{padding:10px 12px}
+.roleSelect>input,.roleSelect>select{flex:1;width:0;min-width:0}
+.roleSelect .chip{min-height:34px}
+.roleStatus{color:var(--gold);font-size:13px}
+.roleStatus:empty{display:none}
+body[data-theme=gilded] :is(.gearCard,.diffTable,.sourcePane,.profileBlock,.profileStats>div){border-radius:3px}
+body[data-theme=gilded] #nextGear{background:linear-gradient(140deg,#30261b,#12100d 60%);border-color:#75613c}
+@media(max-width:720px){
+ .modelFields,.profileStats{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .roleInventory{grid-template-columns:minmax(0,1fr)}
+ #gearBody .roleSelect{flex-wrap:wrap}
+ #gearBody .roleSelect>select{flex:1 1 100%}
+ .gearCards,.equipTop{gap:8px}
+ .gearCard,.sourcePane,.profileBlock{padding:10px}
+ .diffRow{font-size:13px;padding:7px 9px;gap:5px}
+ .gearCard .gearActions>span,#gearBody .tabs button{font-size:12px}
+ #gearBody .tabs button{padding:3px 7px}
+ #gearBody .gearNumbers{display:block}
+ .gearNumbers span{display:block}
+ #gearBody .gearCard p{font-size:12px}
+}
+@media(max-width:500px){
+ #gear{padding:12px}
+ #gear .heading{top:-12px}
+ .gearCard{padding:8px;gap:5px}
+ .gearCard>strong{font-size:15px}
+ #gearBody .chip{font-size:12px;padding:4px 7px}
+ .gearCard .gearActions{flex-wrap:wrap;gap:4px}
+ .gearCards:has(.gearDetails[open],textarea){grid-template-columns:minmax(0,1fr)}
+ .diffRow{font-size:12px;gap:3px;padding:7px 6px;grid-template-columns:1.08fr .8fr .8fr 1fr}
+ #gearBody .diffRow strong small{font-size:11px}
+ #gearBody details>summary{font-size:12px}
+ .gearCard .secondary,.gearCard .primary{padding:5px;font-size:12px}
+ #gearBody .tabs{gap:4px}
+ #gearBody .tabs button{padding:3px 5px}
+ #gearBody select{font-size:13px}
+}
+@media(min-width:811px){
+ .entry:has(#gearHint:not([hidden])):has(#editor[hidden]) #mods:not(:empty){min-height:122px}
+ .entry:has(#gearHint:not([hidden])) .line{margin-top:8px;padding-top:9px}
+}
+
+#proofOutput{scroll-margin-top:60px}
+#proofOutput .unhandled{color:var(--muted);font-size:13px;line-height:1.5}
+#gearBody .diffRow:has(.positive,.negative){background:#b7975107}
+#gearBody .diffRow:has(.positive) strong,#gearBody .diffRow:has(.negative) strong{font-size:1.04em}
+#gearBody .diffRow strong:not([class]),#gearBody .diffRow strong[class=""]{font-weight:400;color:var(--muted)}
+#gearBody .diffRow>strong:not(.positive,.negative){font-weight:400;color:var(--muted)}
+@media(min-width:800px) and (min-height:740px){
+ #gear{padding:16px 22px}
+ #gear .heading{top:-16px}
+ #gearBody{gap:9px}
+ .gearCard{padding:10px 12px;gap:5px}
+ .diffRow{min-height:33px;padding:6px 12px}
+}
+
+.quickLinks,.resultTools,.watchTip{display:flex;align-items:center;gap:13px}
+.quickLinks{margin-left:auto}
+.context .miniBtn,.resultTools .chip{font-size:13px}
+.quickLinks .miniBtn svg{width:16px;height:16px;color:var(--gold)}
+#watchCount{min-width:20px;text-align:center;border-radius:12px;font-size:12px;line-height:1.6;background:var(--accent);color:var(--gold);padding:0 5px}
+#watchlist.hasAlert #watchCount{background:#73312b;color:#fff2c9}
+#watchHost,.watchCard,.watchIntro{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;overflow-wrap:anywhere}
+#watches{width:min(94vw,690px)}
+#watches .heading{padding-bottom:14px}
+#watchHost :is(input,select){height:38px;margin-top:4px}
+#watchHost .pair{grid-template-columns:1fr 1fr}
+#watchHost .tagList{margin:8px 0}
+#watchHost small,.watchTip,.watchSnapshot{color:var(--muted);font-size:13px}
+#watchHost .bad{color:#f49d8a}
+#watchHost .good{color:#a4d795}
+#watchHost .chip{min-height:32px}
+#watchHost .primary{flex:0 1 auto;font-size:14px;min-height:35px;white-space:normal}
+#watchHost h3{margin:4px 0}
+.watchCard{padding:16px;background:var(--field);border:1px solid var(--border);border-radius:4px}
+.watchCard .gearActions{align-items:baseline;flex-wrap:wrap}
+.watchCard .gearActions strong{font-size:16px}
+.watchPrice,.watchHistory summary{color:var(--gold)}
+.watchHistory summary{font-size:13px;cursor:pointer;user-select:none}
+.watchHistory{padding-top:9px;border-top:1px solid var(--border)}
+.watchSnapshot{display:flex;gap:6px 12px;flex-wrap:wrap;justify-content:space-between}
+.watchHistory .watchSnapshot{padding:6px 0;border-bottom:1px solid var(--border)}
+.watchTip{justify-content:space-between}.watchTip button{flex:none}
+.followRow{display:block;width:100%;margin-top:9px}
+@media(max-width:980px){#keys{display:none}.quickLinks{margin-left:0}}
+@media(max-width:520px){
+ .context{flex-wrap:wrap;gap:6px}
+ .context .miniBtn{font-size:12px}
+ .context .quickLinks{gap:9px}
+ .quickLinks svg{display:none}
+ .resultTools{gap:7px}.resultTools .chip{font-size:12px}
+ #watchHost .pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .watchCard{padding:12px}
+ #watchHost .chip{font-size:12px;padding:4px 8px}
+ #watchHost .flex{gap:7px}
+}
+@media(max-width:410px){.context #download{font-size:0;gap:3px}.context #download::after{content:'下載';font-size:12px}}
+@media(max-width:365px){#filtersLine select{font-size:12px;padding-inline:5px}.context:has(.hasAlert)>span:first-child{font-size:11px}}

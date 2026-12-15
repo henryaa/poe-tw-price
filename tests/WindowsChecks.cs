@@ -43,6 +43,29 @@ class WindowsChecks {
             Check((bool)Call(window,"CanOpen",linkUrl),"允許官方與版本頁");
         foreach(string other in new []{"file:///wrong","https://example.org/trade/search/x?q=1","https://pathofexile.tw/other"})
             Check(!(bool)Call(window,"CanOpen",other),"拒絕無關連結");
+        var profiles=program.GetType("XingHeng.Profiles");
+        Check((string)Call(profiles,"Name"," 驗算_01 ")=="驗算_01","編年史只接受公開角色名");
+        bool wrongName=false;
+        try{Call(profiles,"Name","https://example.org/");}catch(TargetInvocationException){wrongName=true;}
+        Check(wrongName,"不接受自訂角色伺服器");
+        var source="<h5 class=\"card-title\">測試</h5><small class=\"text-body-secondary\">2026-01-01 12:30:00</small><input id=\"pobCode\" value=\"eNpAAAAAAA1234567890\" />";
+        var read=Call(profiles,"ReadPage",source,"測試",31);
+        var payload=new System.Web.Script.Serialization.JavaScriptSerializer().Serialize(read);
+        Check(payload.Contains("2026-01-01 12:30:00")&&payload.Contains("eNpAAAAAAA1234567890"),"保留來源時間和匯出碼");
+        bool mismatch=false;
+        try{Call(profiles,"ReadPage",source,"其他角色",32);}catch(TargetInvocationException){mismatch=true;}
+        Check(mismatch,"同一查詢拒絕不同角色的資料");
+        var engine=program.GetType("XingHeng.PoB");
+        bool wrongData=false;
+        try{Call(engine,"Validate","<PathOfBuilding2><Unknown/></PathOfBuilding2>");}catch(TargetInvocationException){wrongData=true;}
+        Check(wrongData,"驗算器拒絕未知資料區段");
+        Check(program.GetManifestResourceNames().Count(n=>n.StartsWith("pob.")&&n.EndsWith(".lua"))==3,"內建引擎整合程式");
+        var market=program.GetType("XingHeng.LiveMarket");
+        var targetUrl=(string)Call(market,"LiveLink",2,"測試聯盟","Ab9-01_z");
+        Check((bool)Call(window,"CanOpen",targetUrl)&&(bool)Call(market,"SearchPage",targetUrl),"允許官方即時查價連結");
+        Check((bool)Call(market,"SearchPage",targetUrl.Replace("/live","")),"保留交易站切換頁面後的通知");
+        Check(!(bool)Call(market,"Allowed","https://example.org/trade/search/league/abc/live"),"拒絕外部即時搜尋網域");
+        Check(!(bool)Call(market,"SearchPage","https://pathofexile.tw/login"),"登入頁不視為搜尋結果");
         var game=program.GetType("XingHeng.GameTarget");
         Check((int)Call(game,"Detect","PathOfExile_x64Steam","Path of Exile")==1&&
               (int)Call(game,"Detect","PathOfExile","Path of Exile 2")==2&&

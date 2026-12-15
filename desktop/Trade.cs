@@ -26,7 +26,7 @@ namespace XingHeng {
                 AllowAutoRedirect = false, UseCookies = false,
                 AutomaticDecompression = DecompressionMethods.Deflate | DecompressionMethods.GZip
             }) { Timeout = TimeSpan.FromSeconds(18), MaxResponseContentBufferSize = 8000000 };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("PoETWPrice/1.1.0 (contact: https://github.com/henryaa/poe-tw-price)");
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("PoETWPrice/1.2.0 (contact: https://github.com/henryaa/poe-tw-price)");
             http.DefaultRequestHeaders.Accept.ParseAdd("application/json");
         }
 
@@ -113,7 +113,7 @@ namespace XingHeng {
 
         // 分頁只攜帶隨機代號。查詢 ID、賣家以及未讀的掛單 ID 都留在記憶體中。
         sealed class Query {
-            public string Key=Guid.NewGuid().ToString("N"),Id;
+            public string Key=Guid.NewGuid().ToString("N"),Id,Live="";
             public int Game,Total,Offset;
             public DateTime Expires=DateTime.UtcNow.AddMinutes(2);
             public List<string> Ids=new List<string>();
@@ -126,7 +126,7 @@ namespace XingHeng {
                 return Sellers[account];
             }
             public object Response(int id) {
-                return new {type="result",id,total=Total,rows=Rows,sample=Offset,
+                return new {type="result",id,total=Total,rows=Rows,sample=Offset,live=Live,
                     ticket=Offset<Ids.Count?Key:"",remaining=Ids.Count-Offset};
             }
         }
@@ -184,7 +184,7 @@ namespace XingHeng {
                     mods.Add(new {label=type,text=Clean(line),tier=string.Join("/",tiers)});
                 }
             }
-            return new {name=Clean(Text(item,"name")),baseType=Clean(Text(item,"typeLine")),ilvl=Text(item,"ilvl"),
+            return new {name=Clean(Text(item,"name")),baseType=Clean(Text(item,"typeLine")),@base=Clean(Text(item,"baseType")),ilvl=Text(item,"ilvl"),
                 rarity=Text(item,"rarity"),sockets=List(item,"sockets").Count(),flags,
                 properties=List(item,"properties").OfType<Map>().Select(Prop).Take(20).ToArray(),
                 required=List(item,"requirements").OfType<Map>().Select(Prop).Take(10).ToArray(),mods};
@@ -261,6 +261,7 @@ namespace XingHeng {
                     }else if(q.Total>0)throw new FormatException();
                 }else{
                     q.Ids=List(data,"result").Take(100).Select(SafeId).ToList();
+                    if(id<=-1000000)q.Live=LiveMarket.LiveLink(game,league,Text(data,"id"));
                     if(q.Ids.Count>0){
                         q.Id=SafeId(data["id"]);
                         await LoadPage(q);

@@ -56,7 +56,7 @@ export class FilterPanel {
     }
     if(sheet.presets?.length>1){
       const list=sheet.presets.map((p,i)=>[p.id,presetName(p,i)])
-      box.append(labeled('比對方式',drop('preset',list,sheet.preset.id,presetId=>this.reparse({presetId,candidate:sheet.candidate}))))
+      box.append(labeled('比對方式',drop('preset',list,sheet.preset.id,presetId=>this.reparse({presetId,candidate:sheet.candidate,tolerance:sheet.tolerance}))))
     }
     if(f?.searchRelaxed?.category&&!sheet.unid){
       const sel=drop('scope',[['wide','同類 · '+sheet.category],['exact','底材 · '+sheet.base]],f.searchRelaxed.disabled?'exact':'wide',value=>{
@@ -67,10 +67,49 @@ export class FilterPanel {
     }
     if(sheet.rare&&!sheet.unid&&!sheet.simple&&sheet.preset.stats.length){
       const opts=[0,5,10,15,20,25,30,40,50].map(n=>[String(n),n+'%'])
-      box.append(labeled('數值容差',drop('tolerance',opts,String(sheet.tolerance),value=>this.reparse({tolerance:Number(value),presetId:sheet.preset.id}))))
+      box.append(labeled('數值容差',drop('tolerance',opts,String(sheet.tolerance),value=>this.retune(Number(value)))))
     }
     this.extras()
     this.rows()
+  }
+
+  // 同一物品、同一條件組調整容差時，只重算詞綴上下限。
+  retune(tolerance){
+    const before=this.sheet
+    const scope=$('scope')?.value
+    const advanced=$('advanced').open
+    const extra=Array.from(document.querySelectorAll('#extra input,#extra select'),el=>[el.id,el.value])
+    const rows=[...this.rowMap.entries()]
+    const scroll=$('mods').scrollTop
+    const expanded=Array.from(document.querySelectorAll('#mods details[data-group][open]'),el=>el.dataset.group)
+    this.reparse({tolerance,presetId:before.preset.id,candidate:before.candidate})
+    if(!this.sheet||this.sheet.preset?.id!==before.preset.id)return
+    if(scope&&$('scope')&&$('scope').value!==scope){
+      $('scope').value=scope
+      this.sheet.preset.filters.searchRelaxed.disabled=scope==='exact'
+    }
+    let i=0
+    for(const [stat,controls] of this.rowMap){
+      const pair=rows[i++]
+      if(!pair||pair[0].statRef!==stat.statRef||pair[0].text!==stat.text)continue
+      const mode=pair[1].mech?.value
+      if(mode&&controls.mech&&controls.mech.value!==mode&&this.sheet.mod.mechanismOptions(stat,this.sheet.item).includes(mode)){
+        markStat(this.sheet,stat,mode)
+      }
+      stat.disabled=pair[0].disabled
+    }
+    this.sync()
+    for(const [id,value] of extra){
+      const el=$(id)
+      if(!el||el.value===value)continue
+      el.value=value
+      if(el.tagName==='SELECT')el.onchange()
+      else el.oninput()
+    }
+    $('advanced').open=advanced
+    for(const el of document.querySelectorAll('#mods details[data-group]'))el.open=expanded.includes(el.dataset.group)
+    $('mods').scrollTop=scroll
+    this.changed()
   }
 
   extras(){

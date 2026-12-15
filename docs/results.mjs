@@ -45,6 +45,7 @@ export function blank(title,detail,offer=false){
 }
 function itemDetails(item){
   const el=node('div','','itemDetails')
+  el.dataset.rarity=({Unique:'傳奇',Rare:'稀有',Magic:'魔法',Normal:'普通'})[item.rarity]||item.rarity||''
   el.append(node('strong',item.name||item.baseType))
   if(item.name)el.append(node('div',item.baseType,'gearBase'))
   const general=[Number(item.ilvl)>0?'物等 '+item.ilvl:'',item.sockets?'插槽 '+item.sockets:'',...(item.flags||[])].filter(Boolean)
@@ -203,7 +204,9 @@ export class Results {
   showItem(row){
     closePreview()
     $('detailPrice').textContent=amount(row.price)+' '+coin(row.currency,this.getState().db)
-    $('detailBody').replaceChildren(itemDetails(row.item))
+    const action=this.gear?.listing(row.item,$('detailPrice').textContent)
+    const follow=this.watch?.fromRow(row)
+    $('detailBody').replaceChildren(itemDetails(row.item),...[action,follow].filter(Boolean))
     showDialog('detail')
   }
   render(res,cached=false){

@@ -9,13 +9,13 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("星衡 · 安裝")]
-[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyVersion("1.2.0.0")]
 [assembly: AssemblyProduct("XingHeng Setup")]
 [assembly: AssemblyCompany("henryaa")]
 
 namespace XingHengSetup {
     static class Package {
-        internal const string Revision="1.1.0";
+        internal const string Revision="1.2.0";
         internal static string VersionPath(string root){
             return Path.GetFullPath(Path.Combine(root,"XingHeng","v"+Revision));
         }
@@ -75,7 +75,7 @@ namespace XingHengSetup {
         readonly Label note=new Label();
         string exe;
         static readonly Color Gold=Color.FromArgb(236,197,137);
-        static readonly Color Ink=Color.FromArgb(12,22,35);
+        static readonly Color Ink=Color.FromArgb(24,22,18);
 
         [STAThread]static void Main(){
             Application.EnableVisualStyles();
@@ -102,7 +102,7 @@ namespace XingHengSetup {
             AutoScaleDimensions=new SizeF(96,96);
             FormBorderStyle=FormBorderStyle.FixedDialog;MinimizeBox=true;MaximizeBox=false;
             ClientSize=new Size(550,380);
-            var title=Line(new Label(),"星衡   ｜   照影  v"+Package.Revision,26,22,500,40,Gold);
+            var title=Line(new Label(),"星衡   ｜   觀瀾  v"+Package.Revision,26,22,500,40,Gold);
             title.Font=new Font(Font.FontFamily,18f,FontStyle.Bold);
             Line(new Label(),"流亡黯道一代、二代台服查價器。僅安裝在你選的位置。",28,75,492,28,ForeColor);
             Line(new Label(),"安裝位置",28,120,440,25,Gold);
@@ -116,7 +116,7 @@ namespace XingHengSetup {
             };
             menu.Text="在目前使用者的「開始」選單建立捷徑";
             menu.Checked=true;menu.SetBounds(28,190,480,30);Controls.Add(menu);
-            Line(note,"將建立 XingHeng\\v"+Package.Revision+"，不覆蓋舊版。需要 Windows x64、.NET Framework 4.8 與 WebView2。",28,230,495,74,Color.LightSteelBlue);
+            Line(note,"將建立 XingHeng\\v"+Package.Revision+"，不覆蓋舊版。需要 Windows x64、.NET Framework 4.8 與 WebView2。",28,230,495,74,Color.FromArgb(203,191,164));
             ActionButton(install,"安裝星衡",357,315,163,true).Click+=Install;
             ActionButton(new Button(),"關閉",230,315,110,false).Click+=delegate{Close();};
         }

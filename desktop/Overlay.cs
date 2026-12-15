@@ -14,7 +14,7 @@ namespace XingHeng {
         public Overlay(Action close){
             this.close=close;
             Text="星衡 · 查價面板";
-            BackColor=Color.FromArgb(10,17,27);
+            BackColor=Color.FromArgb(16,15,13);
             FormBorderStyle=FormBorderStyle.None;
             StartPosition=FormStartPosition.Manual;
             ShowInTaskbar=false;TopMost=true;

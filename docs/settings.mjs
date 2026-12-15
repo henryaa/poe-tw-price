@@ -1,6 +1,6 @@
 import {$,choices,check,clearLog,copyText,go,native,readSetting,record,repo,send,showDialog,store,toast,version} from './ui.mjs'
 export const defaults={quick:'Ctrl+D',locked:'Ctrl+Alt+D',menu:'Shift+Space',scan:'Ctrl+Shift+R',
-  autoGame:true,overlay:true,tray:true,instant:true,releaseNotice:false,tolerance:10,theme:'night',font:'normal',opacity:100}
+  autoGame:true,overlay:true,tray:true,instant:true,releaseNotice:false,tolerance:10,theme:'gilded',font:'normal',opacity:100}
 const letters=['D','E','F','G','H','J','K','M','P','Q','R','T','U','Y']
 const keysets={
   quick:letters.map(l=>'Ctrl+'+l),
@@ -30,6 +30,7 @@ export function preferences(){
     }
     $('keys').textContent='快查 '+(values.quick||'停用')+'　鎖定 '+(values.locked||'停用')+'　Esc 收起'
     document.body.dataset.theme=values.theme
+    document.documentElement.dataset.skin=values.theme
     document.body.dataset.font=values.font
     if(save){
       store('settings',JSON.stringify(values))

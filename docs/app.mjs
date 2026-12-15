@@ -3,16 +3,22 @@ import {analyze,openMarket} from './analysis.mjs'
 import {FilterPanel} from './filters.mjs'
 import {Results,blank} from './results.mjs'
 import {preferences,showVersion,checkForNews} from './settings.mjs'
+import {WatchPanel} from './watch-ui.mjs'
+import {GearPanel} from './gear-ui.mjs'
 import {Utilities} from './utilities.mjs'
 import {$,button,choices,error,go,native,record,repo,send,setText,showDialog,store,toast} from './ui.mjs'
 
 const prefs=preferences()
 let game=store('game')==='1'?1:2,market,sheet,loading=0,currentText='',editing=false
 const pending={},live={},userLeagues={}
-const state=()=>({sheet,game,market,db:market?.db,league:league(),prefs})
+const state=()=>({sheet,game,market,currentText,db:market?.db,league:league(),prefs})
 const league=()=>$('league').value==='*'?$('custom').value.trim():$('league').value
+const gear=new GearPanel(state)
 const results=new Results(state)
+results.gear=gear
 const panel=new FilterPanel({changed:()=>results.idle(),reparse:opts=>parse(currentText,true,opts)})
+const watch=new WatchPanel(state,()=>panel.query(league()),results)
+results.watch=watch
 const utility=new Utilities(state,(text,query=false,hit)=>{parse(text,true,{hit});if(query&&sheet)search()})
 function setLeagues(){
   const list=live[game]||leagues[game]
@@ -31,12 +37,16 @@ function render(){
   if(sheet){
     $('kind').textContent=sheet.bulk?'大宗':sheet.kind==='中'?'一般':sheet.kind
     $('name').textContent=sheet.name
+    $('item').dataset.rarity=sheet.bulk?'通貨':sheet.kind
     $('base').textContent=[sheet.name!==sheet.base?sheet.base:'',sheet.lvl?'物等 '+sheet.lvl:'',sheet.bulk?'數量 '+sheet.stack:'',
       sheet.isDouble?'雙重汙染':sheet.corrupted?'已汙染':'',sheet.item?.dustEquivalent?'拆粉約 '+sheet.item.dustEquivalent.toLocaleString():''].filter(Boolean).join(' · ')
     $('notice').textContent=sheet.limited?'部分資料無法解析，請手動確認以下比對條件。':
       sheet.unid?(sheet.variants?.length?'這是未鑑定物品，可指定可能的傳奇或只比對底材。':'未鑑定物品依底材與鑑定狀態比對。'):
       sheet.bulk?'大宗掛單顯示買入一件所需的支付通貨。':sheet.simple&&!sheet.unique?'目前依物品全名查詢，貼上完整文字可比對詞綴。':''
   }
+  utility.atlas.review()
+  gear.hint()
+  $('follow').hidden=!sheet||!!sheet.bulk
   panel.mount(sheet,game)
   results.idle()
 }
@@ -61,7 +71,9 @@ function parse(text,commit=true,opts={}){
 }
 async function switchGame(num){
   const token=++loading
-  game=num;store('game',num);market=null;sheet=null;currentText=''
+  utility.reference.hide()
+  if(num!==game)gear.roles.resetWatch()
+  game=num;$('dbLogin').hidden=game!==2;store('game',num);market=null;sheet=null;currentText=''
   if(native)send({action:'setGame',game:num})
   $('input').value=''
   for(const i of [1,2])$('poe'+i).setAttribute('aria-pressed',String(i===game))
@@ -104,6 +116,11 @@ function search(external=false){
 }
 let eventSerial=0
 async function onDesktop(msg){
+  if(msg.type==='showWatches'){watch.show();return}
+  if(msg.type==='watchPage'){watch.page(msg);return}
+  if(msg.type==='result'&&msg.id<=-1000000){watch.accept(msg);return}
+  if(msg.type==='roleSource'){await gear.roles.accept(msg);return}
+  if(msg.type==='pobResult'){gear.accept(msg);return}
   if(msg.type==='result'){
     if(msg.id<0)utility.accept(msg)
     else results.accept(msg)
@@ -118,6 +135,7 @@ async function onDesktop(msg){
     $('pin').textContent=msg.locked?'解除鎖定':'鎖定'
     $('overlayLabel').textContent='星衡 · '+(msg.locked?'已鎖定':'快速查價')
     if(!msg.open){
+      utility.reference.hide()
       for(const d of document.querySelectorAll('dialog[open]'))d.close()
       utility.cancel()
       if(results.pending?.active)results.idle()
@@ -128,7 +146,7 @@ async function onDesktop(msg){
     live[msg.game]=msg.list
     if(game===msg.game&&$('league').value!=='*'){
       const old=league();setLeagues()
-      if(old!==league())results.idle()
+      if(old!==league()){gear.hint();results.idle()}
     }
     return
   }
@@ -160,6 +178,7 @@ if(native){
   $('price').querySelector('span').textContent='前往台服查價'
   $('hint').textContent='在新分頁查看掛單，交易站可能要求登入'
 }
+$('dbLogin').onclick=()=>{if(game===2)gear.roles.login()}
 $('pin').onclick=()=>send({action:'pin'})
 $('hide').onclick=()=>send({action:'minimize'})
 $('toolbox').onclick=()=>utility.open()
@@ -178,6 +197,7 @@ document.addEventListener('paste',e=>{
 })
 document.addEventListener('keydown',e=>{
   if(document.querySelector('dialog[open]')||e.isComposing||e.keyCode===229)return
+  if(e.key==='Escape'&&utility.reference.hide()){e.preventDefault();return}
   if(e.key==='Escape'&&native)send({action:'minimize'})
   if(e.key==='Enter'&&(e.ctrlKey||(e.target===$('input')&&!e.shiftKey))){
     e.preventDefault();if(sheet&&!$('price').disabled)search()
@@ -190,8 +210,9 @@ $('league').onchange=()=>{
   $('customLine').hidden=!custom
   if(custom){$('custom').value='';$('custom').focus()}
   else{userLeagues[game]=league();store('league'+game,league())}
+  gear.hint()
   results.idle()
 }
-$('custom').oninput=()=>{userLeagues[game]=league();store('league'+game,league());results.idle()}
+$('custom').oninput=()=>{userLeagues[game]=league();store('league'+game,league());gear.hint();results.idle()}
 await switchGame(game)
 if(native){send({action:'ready',options:prefs});checkForNews(prefs)}

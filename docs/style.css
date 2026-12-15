@@ -307,3 +307,62 @@ dialog .primary,dialog .secondary{font-size:14px;padding:9px 13px;min-height:38p
  #itemButtons{gap:8px}
  .entry:has(#editor[hidden]) .actions{position:sticky;bottom:0;background:var(--bar);padding:9px 0;z-index:2}
 }
+
+/* 觀瀾 · 地圖檢查、書籤與速查圖 */
+#utilityBody,.referenceTool,.bookShelf{grid-template-columns:minmax(0,1fr)}
+#utilityBody .pair{grid-template-columns:repeat(2,minmax(0,1fr))}
+#utilityBody>*{min-width:0}
+#utilityBody label>span{font-size:13px}
+#utility:has(.referenceTool){width:min(94vw,870px)}
+#utilityTabs button{min-height:32px}
+.bookShelf,.referenceTool,.bookCard{display:grid;gap:12px}
+.bookCard,#mapNote,.photoView,.guideHint{background:var(--field);border:1px solid var(--border);border-radius:9px}
+.bookCard,#mapNote{padding:13px;font-size:13px;overflow-wrap:anywhere}
+.bookCard strong{font-size:14px}
+.bookCard .flex .link{margin-left:auto}
+.bookCard code{font:13px/1.6 Consolas,"Microsoft JhengHei UI",monospace}
+#mapNote{margin-top:10px}
+.mapBar,.photoBar{display:flex;align-items:center;gap:10px;justify-content:space-between}
+.mapBar strong{color:var(--gold)}
+.mapBar>:not(select){flex:none}
+.mapBar select{width:0;flex:1;height:32px!important;padding:4px 6px;font-size:13px}
+.mapStatus{margin-top:7px;font-weight:600}
+#mapNote small{color:var(--muted);display:block;margin-top:4px}
+.mapLines{margin-top:3px;max-height:170px;overflow:auto;overscroll-behavior:contain}
+.mapLines summary{color:var(--muted);cursor:pointer}
+.mapLines div{margin-top:4px}
+.bad{color:#ffacaa}
+.good{color:var(--jade)}
+.wait{color:var(--gold)}
+@media(min-width:811px){
+ .result #mapNote{margin:0 0 14px}
+ .result:has(#mapNote:not([hidden])) .empty{padding:12px 0}
+ .result:has(#mapNote:not([hidden])) #output .empty img{width:112px}
+}
+@media(max-width:810px){html{scroll-padding-bottom:78px}}
+.guideHint{padding:38px 24px;border-style:dashed;color:var(--muted);text-align:center}
+.photoView{overflow:hidden;display:flex;flex-direction:column;min-height:0}
+.photoBar{font-size:13px;flex:none;padding:7px 10px}
+.photoBar strong{margin-right:auto;color:var(--gold);white-space:nowrap}
+.photoBar .chip{padding:3px 8px}
+.photoStage{position:relative;overflow:auto;overscroll-behavior:contain;min-height:0;max-height:50dvh;cursor:grab;outline:0}
+.photoStage:active{cursor:grabbing}
+.photoStage canvas{display:block;width:100%;height:auto;margin:auto}
+#pinnedGuide{position:fixed;top:70px;right:18px;z-index:24;width:min(86vw,390px);height:min(68dvh,370px);min-width:min(95vw,252px);min-height:min(90dvh,148px);max-width:100vw;max-height:100dvh;resize:both;overflow:hidden;border:1px solid var(--border);background:var(--bar);box-shadow:0 9px 44px #0008;border-radius:10px}
+#pinnedGuide .photoView{height:100%;border:0}
+#pinnedGuide .photoBar{padding-left:42px}
+#pinnedGuide .photoStage{max-height:none;padding-bottom:12px;flex:1}
+.dragPad{display:grid;place-items:center;position:absolute;z-index:2;left:0;top:0;width:42px;height:42px;color:var(--jade);font-size:22px;cursor:move;touch-action:none;user-select:none}
+@media(max-width:480px){
+ #utilityTabs button{font-size:12px;padding:4px 8px}
+ .photoBar{gap:5px;padding:7px}
+ .photoBar .chip{font-size:12px}
+ #utilityBody .bookCard .flex{gap:6px}
+ #utilityBody .bookCard .chip{padding:4px 7px}
+ #utilityBody .pair input,#utilityBody .pair select{font-size:13px;padding:6px}
+ .bookCard{padding:9px}
+ #utilityBody .pair{gap:8px}
+ #utilityBody .bookCard .link{margin-left:0}
+ .mapBar,.mapBar select,.mapBar .link{gap:6px;font-size:12px}
+ #mapNote{padding:10px}
+}

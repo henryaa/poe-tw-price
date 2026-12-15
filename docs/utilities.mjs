@@ -1,5 +1,7 @@
 import {$,button,check,copyText,drop,labeled,native,node,readSetting,send,showDialog,store,toast} from './ui.mjs'
 import {allRows,analyze,describeStat,formatQueryBody,plan} from './analysis.mjs'
+import {Atlas} from './atlas-ui.mjs'
+import {Reference} from './reference.mjs'
 import {summarize,money} from './core.mjs'
 import {stashExpression,dustRanking,recognizeLines} from './assist.mjs'
 
@@ -11,6 +13,8 @@ export class Utilities{
     this.pick=pick
     this.body=$('utilityBody')
     this.serial=-10
+    this.atlas=new Atlas(state,key=>this.open(key))
+    this.reference=new Reference(state)
     $('utility').onclose=()=>{
       if($('utility').open)return
       this.cancel()
@@ -20,7 +24,7 @@ export class Utilities{
   }
   open(page='search'){
     const {game}=this.state()
-    const tabs=[['search','倉庫搜尋'],['bookmarks','書籤'],[game===1?'dust':'ocr',game===1?'拆粉排行':'畫面辨識'],['commands','常用指令']]
+    const tabs=[['search','倉庫搜尋'],['bookmarks','書籤'],[game===1?'dust':'ocr',game===1?'拆粉排行':'畫面辨識'],['referenceTab','速查圖'],['commands','常用指令']]
     $('utilityTabs').replaceChildren()
     for(const [key,title] of tabs){
       const tab=button(title,()=>this.open(key))
@@ -31,22 +35,11 @@ export class Utilities{
     this.body.replaceChildren()
     this[page]()
     showDialog('utility')
+    $('utility').scrollTop=0
   }
   choose(text,query=false,hit){
     $('utility').close()
     this.pick(text,query,hit)
-  }
-  saved(){
-    const items=readSetting('bookmarks'+this.state().game,[])
-    return Array.isArray(items)?items.filter(x=>x&&typeof x.text==='string'&&typeof x.title==='string'):[]
-  }
-  save(title,text){
-    if(!text.trim()||!title.trim()){toast('請填寫書籤名稱與搜尋字串。');return}
-    const key='bookmarks'+this.state().game
-    const books=this.saved().filter(x=>x.text!==text)
-    if(books.length>=100){toast('書籤已滿，請先移除不需要的項目。');return}
-    store(key,JSON.stringify([{title:title.trim().slice(0,48),text},...books]))
-    this.open('bookmarks')
   }
   search(){
     const {market,sheet}=this.state()
@@ -82,26 +75,16 @@ export class Utilities{
       for(const name of [...new Set(names.filter(Boolean))].slice(0,14))picks.append(button('+ '+name,()=>add(name),'chip'))
     }
     const title=field('bookmarkName','text','例如　高等底材');title.maxLength=48
+    const folder=field('bookmarkFolder','text','未分類');folder.maxLength=24
+    const info=node('div','','pair')
+    info.append(labeled('書籤名稱',title),labeled('資料夾',folder))
     buttons.append(button('複製字串',()=>{if(result.value)copyText(result.value)},'primary'),
-      button('存成書籤',()=>this.save(title.value,result.value),'secondary'))
-    this.body.append(labeled('搜尋關鍵字',input),picks,options,labeled('遊戲搜尋字串 · 可直接編輯正則式',result),counter,labeled('書籤名稱',title),buttons)
+      button('存成書籤',()=>this.atlas.save({title:title.value,text:result.value,folder:folder.value}),'secondary'))
+    this.body.append(labeled('搜尋關鍵字',input),picks,options,labeled('遊戲搜尋字串 · 可直接編輯正則式',result),counter,info,buttons)
     build()
   }
-  bookmarks(){
-    const books=this.saved(),{game}=this.state()
-    this.body.append(node('p','PoE '+game+' · 書籤只儲存在這台裝置。先複製，再貼到遊戲的搜尋欄。'))
-    if(!books.length)this.body.append(button('尚無書籤，前往建立',()=>this.open('search'),'secondary'))
-    for(const [index,book] of books.entries()){
-      const row=node('div','','bookRow'),text=node('div')
-      text.append(node('strong',book.title),node('code',book.text))
-      row.append(text,button('複製',()=>copyText(book.text),'chip'),button('移除',()=>{
-        const next=books.filter((_,i)=>i!==index)
-        store('bookmarks'+game,JSON.stringify(next))
-        this.open('bookmarks')
-      },'link'))
-      this.body.append(row)
-    }
-  }
+  bookmarks(){this.atlas.library(this.body)}
+  referenceTab(){this.reference.show(this.body)}
   commands(){
     const rows=[['回到藏身處','/hideout'],['查看剩餘怪物','/remaining'],['查看遊玩時數','/played'],['查看死亡次數','/deaths'],['查看角色年齡','/age']]
     this.body.append(node('p','點擊後只複製指令。回到遊戲聊天欄自行貼上與確認。'))

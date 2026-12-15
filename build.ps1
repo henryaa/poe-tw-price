@@ -24,15 +24,18 @@ $flags = @('/nologo','/target:winexe','/platform:x64','/optimize+','/codepage:65
     "/win32manifest:$PSScriptRoot\desktop\app.manifest","/out:$out\XingHeng.exe",
     "/win32icon:$PSScriptRoot\desktop\mark.ico",
     '/r:System.Runtime.dll','/r:System.Runtime.InteropServices.WindowsRuntime.dll','/r:System.Runtime.WindowsRuntime.dll',
-    '/r:System.Net.Http.dll','/r:System.Web.Extensions.dll','/r:System.Windows.Forms.dll','/r:System.Drawing.dll',
+    '/r:System.IO.Compression.dll','/r:System.Net.Http.dll','/r:System.Web.Extensions.dll','/r:System.Windows.Forms.dll','/r:System.Drawing.dll',
     "/r:$out\Microsoft.Web.WebView2.Core.dll","/r:$out\Microsoft.Web.WebView2.WinForms.dll")
 foreach ($meta in 'Foundation','Media','Globalization','Graphics','Storage') {
     $flags += "/r:$winmd\Windows.$meta.winmd"
 }
-foreach ($asset in 'index.html','style.css','app.mjs','core.mjs','analysis.mjs','assist.mjs','ui.mjs','utilities.mjs','filters.mjs','results.mjs','settings.mjs','mark.svg','compass.svg','data/poe1.json','data/poe2.json','engine/poe1.mjs','engine/poe2.mjs','engine/poe1.pack','engine/poe2.pack') {
+foreach ($asset in 'index.html','style.css','theme.css','app.mjs','core.mjs','analysis.mjs','assist.mjs','atlas.mjs','atlas-ui.mjs','reference.mjs','profiles.mjs','pob.mjs','watch.mjs','watch-ui.mjs','equipment.mjs','role-ui.mjs','gear-ui.mjs','gear.css','ui.mjs','utilities.mjs','filters.mjs','results.mjs','settings.mjs','mark.svg','compass.svg','data/poe1.json','data/poe2.json','data/equipment.json','engine/poe1.mjs','engine/poe2.mjs','engine/poe1.pack','engine/poe2.pack') {
     $flags += "/resource:$PSScriptRoot\docs\$($asset.Replace('/','\')),app.$($asset.Replace('/','.'))"
 }
-& $compiler @flags "$PSScriptRoot\desktop\Program.cs" "$PSScriptRoot\desktop\Trade.cs" "$PSScriptRoot\desktop\Game.cs" "$PSScriptRoot\desktop\Overlay.cs" "$PSScriptRoot\desktop\Recognition.cs"
+foreach ($script in 'HeadlessWrapper.lua','_SimpleGraphic.def.lua','Compute.lua') {
+    $flags += "/resource:$PSScriptRoot\desktop\pob\$script,pob.$script"
+}
+& $compiler @flags "$PSScriptRoot\desktop\PoB.cs" "$PSScriptRoot\desktop\LiveMarket.cs" "$PSScriptRoot\desktop\Program.cs" "$PSScriptRoot\desktop\Trade.cs" "$PSScriptRoot\desktop\Profiles.cs" "$PSScriptRoot\desktop\Game.cs" "$PSScriptRoot\desktop\Overlay.cs" "$PSScriptRoot\desktop\Recognition.cs"
 if ($LASTEXITCODE -ne 0) { throw 'Compilation failed' }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'licenses') -Destination $out -Recurse -Force
 foreach ($file in 'README.md','NOTICE.md','LICENSE') {
