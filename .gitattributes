@@ -1,3 +1,10 @@
 * text=auto eol=lf
 *.json text eol=lf
 *.ps1 text eol=crlf
+*.pack binary
+*.ico binary
+*.png binary
+docs/engine/*.mjs linguist-generated=true
+docs/engine/*.pack linguist-generated=true
+docs/data/*.json linguist-generated=true
+tests/fixtures/*.json linguist-generated=true

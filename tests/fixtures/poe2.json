@@ -1,0 +1,1645 @@
+[
+  {
+    "name": "amulet-unique-oduuns-idol-01",
+    "text": "物品種類: 項鍊\n稀有度: 傳奇\n奧敦塑像\n赤紅項鍊\n--------\n需求: 等級 24\n--------\n物品等級: 81\n--------\n{ 固定詞綴 — 生命 }\n4(2-4)每秒生命回復\n--------\n{ 傳奇詞綴 — 生命 }\n+77(60-80)最大生命\n{ 傳奇詞綴 — 能力 }\n+16(10-20)點敏捷\n{ 傳奇詞綴 — 光環 }\n減少24(40-20)%存在範圍的範圍效果\n{ 傳奇詞綴 }\n增加15(10-15)%精魂\n{ 傳奇詞綴 }\n技能上限+1\n--------\n在奧瑞亞，只要私下進行，\n家神的崇拜是被默許的。\n",
+    "expected": {
+      "api": "trade",
+      "request": {
+        "query": {
+          "status": {
+            "option": "securable"
+          },
+          "stats": [
+            {
+              "type": "and",
+              "filters": [
+                {
+                  "id": "pseudo.pseudo_total_dexterity",
+                  "value": {
+                    "min": 15
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "pseudo.pseudo_total_life",
+                  "value": {
+                    "min": 75
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "implicit.stat_3325883026",
+                  "value": {
+                    "min": 4
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_101878827",
+                  "value": {
+                    "min": -26
+                  },
+                  "disabled": true
+                }
+              ]
+            },
+            {
+              "type": "count",
+              "value": {
+                "min": 1
+              },
+              "disabled": true,
+              "filters": [
+                {
+                  "id": "explicit.stat_1416406066",
+                  "value": {
+                    "min": 15
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_3984865854",
+                  "value": {
+                    "min": 15
+                  },
+                  "disabled": true
+                }
+              ]
+            },
+            {
+              "type": "count",
+              "value": {
+                "min": 1
+              },
+              "disabled": true,
+              "filters": [
+                {
+                  "id": "explicit.stat_2942704390",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_4290456298",
+                  "value": {},
+                  "disabled": true
+                }
+              ]
+            }
+          ],
+          "filters": {
+            "trade_filters": {
+              "filters": {
+                "collapse": {
+                  "option": "true"
+                }
+              }
+            },
+            "misc_filters": {
+              "filters": {
+                "corrupted": {
+                  "option": "false"
+                }
+              }
+            }
+          },
+          "name": "奧敦塑像",
+          "type": "赤紅項鍊"
+        },
+        "sort": {
+          "price": "asc"
+        }
+      }
+    }
+  },
+  {
+    "name": "belt-unique-cat-o-nine-tails-01",
+    "text": "物品種類: 腰帶\n稀有度: 傳奇\n九尾貓\n實用腰帶\n--------\n需求: 等級 55\n--------\n物品等級: 80\n--------\n{ 固定詞綴 }\n20%的藥劑回復立即生效\n{ 固定詞綴 — 護符 }\n有2(1-3)個護符欄位\n--------\n{ 傳奇詞綴 — 生命 }\n+147(120-200)最大生命\n{ 傳奇詞綴 — 生命 }\n若你近期被擊中，每秒回復5%最大生命\n{ 傳奇詞綴 — 生命 }\n增加49(25-50)%生命恢復率\n{ 傳奇詞綴 — 生命 }\n藥劑以外的生命恢復無法使生命恢復到高於貧血狀態 — 無法變動的值\n{ 傳奇詞綴 — 傷害,物理 }\n獲得等同於最大生命8%-12%的物理荊棘傷害\n--------\n聖殿騎士每鞭打別人十下，\n就鞭打自己一下，便以為自己正義。\n",
+    "expected": {
+      "api": "trade",
+      "request": {
+        "query": {
+          "status": {
+            "option": "securable"
+          },
+          "stats": [
+            {
+              "type": "and",
+              "filters": [
+                {
+                  "id": "pseudo.pseudo_total_life",
+                  "value": {
+                    "min": 139
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "implicit.stat_462041840",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "implicit.stat_1416292992",
+                  "value": {
+                    "min": 2
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_2201614328",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_3240073117",
+                  "value": {
+                    "min": 46
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_451403019",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_2163764037",
+                  "value": {},
+                  "disabled": true
+                }
+              ]
+            }
+          ],
+          "filters": {
+            "trade_filters": {
+              "filters": {
+                "collapse": {
+                  "option": "true"
+                }
+              }
+            },
+            "misc_filters": {
+              "filters": {
+                "corrupted": {
+                  "option": "false"
+                }
+              }
+            }
+          },
+          "name": "九尾貓",
+          "type": "實用腰帶"
+        },
+        "sort": {
+          "price": "asc"
+        }
+      }
+    }
+  },
+  {
+    "name": "belt-unique-mageblood-01",
+    "text": "物品種類: 腰帶\n稀有度: 傳奇\n魔血\n實用腰帶\n--------\n需求: 等級 55 (unmet)\n--------\n物品等級: 79\n--------\n{ 固定詞綴 }\n20%的藥劑回復立即生效\n{ 固定詞綴 — 護符 }\n有3(1-3)個護符欄位\n--------\n{ 傳奇詞綴 }\n水銀(紫晶-黃玉)之遺 — 無法變動的值\n{ 傳奇詞綴 }\n黃金(紫晶-黃玉)之遺 — 無法變動的值\n{ 傳奇詞綴 }\n堅岩(紫晶-黃玉)之遺 — 無法變動的值\n{ 傳奇詞綴 }\n黃金(紫晶-黃玉)之遺 — 無法變動的值\n{ 傳奇詞綴 }\n你每擁有一個重複的魔遺，即增加44(25-50)%所有魔遺效果\n--------\n強大的力量曾如江河般在他們的血管中奔流。\n如今，無論福禍，這股力量已盡歸你所有。\n",
+    "expected": {
+      "api": "trade",
+      "request": {
+        "query": {
+          "status": {
+            "option": "securable"
+          },
+          "stats": [
+            {
+              "type": "and",
+              "filters": [
+                {
+                  "id": "explicit.stat_264262054|8",
+                  "value": {},
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_264262054|5",
+                  "value": {},
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_264262054|2",
+                  "value": {},
+                  "disabled": false
+                },
+                {
+                  "id": "implicit.stat_462041840",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "implicit.stat_1416292992",
+                  "value": {
+                    "min": 3
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_3874491706",
+                  "value": {
+                    "min": 43
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_264262054|8",
+                  "value": {},
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_264262054|5",
+                  "value": {},
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_264262054|2",
+                  "value": {},
+                  "disabled": false
+                }
+              ]
+            },
+            {
+              "type": "count",
+              "filters": [
+                {
+                  "id": "explicit.stat_264262054|8",
+                  "value": {
+                    "min": 1
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_264262054|8",
+                  "value": {
+                    "min": 2
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_264262054|8",
+                  "value": {
+                    "max": 2
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_264262054|5",
+                  "value": {
+                    "min": 1
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_264262054|5",
+                  "value": {
+                    "min": 2
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_264262054|5",
+                  "value": {
+                    "max": 2
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_264262054|2",
+                  "value": {
+                    "min": 1
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_264262054|2",
+                  "value": {
+                    "min": 2
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_264262054|2",
+                  "value": {
+                    "max": 2
+                  },
+                  "disabled": false
+                }
+              ],
+              "value": {
+                "min": 7
+              }
+            }
+          ],
+          "filters": {
+            "trade_filters": {
+              "filters": {
+                "collapse": {
+                  "option": "true"
+                }
+              }
+            },
+            "misc_filters": {
+              "filters": {
+                "corrupted": {
+                  "option": "false"
+                },
+                "fractured_item": {
+                  "option": "false"
+                }
+              }
+            }
+          },
+          "name": "魔血",
+          "type": "實用腰帶"
+        },
+        "sort": {
+          "price": "asc"
+        }
+      }
+    }
+  },
+  {
+    "name": "body-unique-dorianis-mould-01",
+    "text": "物品種類: 胸甲\n稀有度: 傳奇\n多里亞尼之型\n鱗片鎖甲\n--------\n護甲值: 313 (augmented)\n閃避值: 281 (augmented)\n--------\n需求: 等級 37, 34 力量, 34 敏捷\n--------\n插槽: S S \n--------\n物品等級: 78\n--------\n+18%冰冷抗性 (rune)\n+18%閃電抗性 (rune)\n--------\n{ 傳奇詞綴 — 護甲,閃避 }\n增加91(50-100)%護甲值和閃避\n{ 傳奇詞綴 — 生命 }\n+68(60-80)最大生命\n{ 傳奇詞綴 — 護甲,元素,閃電 }\n+100%的護甲值也會套用至閃電傷害 — 無法變動的值\n{ 傳奇詞綴 — 元素,閃電,抗性 }\n閃電抗性不影響承受的閃電傷害 — 無法變動的值\n{ 傳奇詞綴 — 傷害,元素,閃電 }\n敵人處於你的存在範圍之中時，其閃電抗性與你相同 — 無法變動的值\n--------\n\"這是許多偉大做的第一步，\n失傳數載，現在為我們破譯。\"\n- 聖宗領導人神主\n",
+    "expected": {
+      "api": "trade",
+      "request": {
+        "query": {
+          "status": {
+            "option": "securable"
+          },
+          "stats": [
+            {
+              "type": "and",
+              "filters": [
+                {
+                  "id": "rune.stat_4220027924",
+                  "value": {
+                    "min": 18
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "rune.stat_1671376347",
+                  "value": {
+                    "min": 18
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_2451402625",
+                  "value": {
+                    "min": 86
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_3299347043",
+                  "value": {
+                    "min": 66
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_2134207902",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_3999959974",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_1546580830",
+                  "value": {},
+                  "disabled": true
+                }
+              ]
+            }
+          ],
+          "filters": {
+            "trade_filters": {
+              "filters": {
+                "collapse": {
+                  "option": "true"
+                }
+              }
+            },
+            "misc_filters": {
+              "filters": {
+                "corrupted": {
+                  "option": "false"
+                }
+              }
+            }
+          },
+          "name": "多里亞尼之型",
+          "type": "鱗片鎖甲"
+        },
+        "sort": {
+          "price": "asc"
+        }
+      }
+    }
+  },
+  {
+    "name": "body-unique-reverie-01",
+    "text": "物品種類: 胸甲\n稀有度: 傳奇\n綺夢\n薩滿披肩\n--------\n護甲值: 311 (augmented)\n能量護盾: 99 (augmented)\n--------\n需求: 等級 28, 26 力量, 26 智慧\n--------\n物品等級: 80\n--------\n賦予技能: 等級 18 新生之儀\n--------\n{ 傳奇詞綴 — 護甲,能量護盾 }\n增加141(100-150)%護甲值和能量護盾\n{ 傳奇詞綴 — 元素,火焰,抗性 }\n-10%火焰抗性\n{ 傳奇詞綴 — 混沌,抗性 }\n+19(17-23)%混沌抗性\n{ 傳奇詞綴 }\n無法使用生命藥劑\n非傳奇生命藥劑將持續套用其效果\n來自生命藥劑的恢復無法為立即恢復\n來自生命藥劑的恢復僅能套用於你 — 無法變動的值\n{ 傳奇詞綴 }\n42(60-40)%更少生命藥劑恢復量\n--------\n抽乾你自己，為遐想騰出空間。\n",
+    "expected": {
+      "api": "trade",
+      "request": {
+        "query": {
+          "status": {
+            "option": "securable"
+          },
+          "stats": [
+            {
+              "type": "and",
+              "filters": [
+                {
+                  "id": "skill.sigil_of_life",
+                  "value": {
+                    "min": 18
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_3321629045",
+                  "value": {
+                    "min": 136
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_3372524247",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_2923486259",
+                  "value": {
+                    "min": 18
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_1580426064",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_1972661424",
+                  "value": {
+                    "min": -44
+                  },
+                  "disabled": false
+                }
+              ]
+            }
+          ],
+          "filters": {
+            "trade_filters": {
+              "filters": {
+                "collapse": {
+                  "option": "true"
+                }
+              }
+            },
+            "misc_filters": {
+              "filters": {
+                "corrupted": {
+                  "option": "false"
+                }
+              }
+            }
+          },
+          "name": "綺夢",
+          "type": "薩滿披肩"
+        },
+        "sort": {
+          "price": "asc"
+        }
+      }
+    }
+  },
+  {
+    "name": "body-unique-undying-dead-01",
+    "text": "物品種類: 胸甲\n稀有度: 傳奇\n不敗亡者\n宏偉華服\n--------\n護甲值: 733 (augmented)\n閃避值: 665 (augmented)\n能量護盾: 201 (augmented)\n--------\n需求: 等級 65, 41 力量, 41 敏捷, 41 智慧\n--------\n插槽: S S S S \n--------\n物品等級: 84\n--------\n{ 傳奇詞綴 — 護甲,閃避,能量護盾 }\n增加303(300-400)%護甲值、閃避和能量護盾\n{ 傳奇詞綴 }\n每個鑲嵌的插槽每秒具有11.5(8-12)生命回復\n{ 傳奇詞綴 }\n每個鑲嵌的插槽使精魂+12(10-14)\n{ 傳奇詞綴 }\n每個鑲嵌的插槽使最大魔力+56(50-60)\n--------\n無光之眼未曾退縮和哀泣。\n他們挺身對抗終結。\n",
+    "expected": {
+      "api": "trade",
+      "request": {
+        "query": {
+          "status": {
+            "option": "securable"
+          },
+          "stats": [
+            {
+              "type": "and",
+              "filters": [
+                {
+                  "id": "explicit.stat_3523867985",
+                  "value": {
+                    "min": 300
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_332337290",
+                  "value": {
+                    "min": 11
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_4163415912",
+                  "value": {
+                    "min": 11
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_1036267537",
+                  "value": {
+                    "min": 55
+                  },
+                  "disabled": true
+                }
+              ]
+            }
+          ],
+          "filters": {
+            "trade_filters": {
+              "filters": {
+                "collapse": {
+                  "option": "true"
+                }
+              }
+            },
+            "misc_filters": {
+              "filters": {
+                "corrupted": {
+                  "option": "false"
+                }
+              }
+            }
+          },
+          "name": "不敗亡者",
+          "type": "宏偉華服"
+        },
+        "sort": {
+          "price": "asc"
+        }
+      }
+    }
+  },
+  {
+    "name": "boots-rare-luxurious-slippers-01",
+    "text": "物品種類: 鞋子\n稀有度: 稀有\n怨懟 涼靴\n奢華便鞋\n--------\n品質: +20% (augmented)\n能量護盾: 173 (augmented)\n--------\n需求: 等級 70, 58 (augmented) 智慧\n--------\n插槽: S\n--------\n物品等級: 80\n--------\n增加18%魔力回復率 (rune)\n--------\n{ 前綴 \"獵豹的\"(階層：2) — 速度 }\n增加30%移動速度\n{ 前綴 \"納迦的\"(階層：3) }\n增加30(27-32)%能量護盾\n暈眩門檻+62(41-63)\n{ 已工藝 前綴 \"無畏的\"(階層：3) — 能量護盾 }\n增加68(68-79)%能量護盾\n{ 後綴 \"熟習之\"(階層：1) }\n減少35%能力值需求\n{ 後綴 \"颱風之\"(階層：3) — 元素,閃電,抗性 }\n+35(31-35)%閃電抗性\n{ 已褻瀆 後綴 \"烏拉曼之\"(階層：1) — 元素,閃電,混沌,抗性 }\n+16(13-17)%閃電和混沌抗性\n",
+    "expected": {
+      "api": "trade",
+      "request": {
+        "query": {
+          "status": {
+            "option": "securable"
+          },
+          "stats": [
+            {
+              "type": "and",
+              "filters": [
+                {
+                  "id": "explicit.stat_4015621042",
+                  "value": {
+                    "min": 95
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "pseudo.pseudo_total_elemental_resistance",
+                  "value": {
+                    "min": 45
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "pseudo.pseudo_total_lightning_resistance",
+                  "value": {
+                    "min": 45
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "pseudo.pseudo_total_chaos_resistance",
+                  "value": {
+                    "min": 14
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "pseudo.pseudo_increased_movement_speed",
+                  "value": {
+                    "min": 30
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "rune.stat_789117908",
+                  "value": {
+                    "min": 18
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_915769802",
+                  "value": {
+                    "min": 55
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_3639275092",
+                  "value": {
+                    "max": -35
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "desecrated.stat_3465022881",
+                  "value": {
+                    "min": 14
+                  },
+                  "disabled": true
+                }
+              ]
+            }
+          ],
+          "filters": {
+            "trade_filters": {
+              "filters": {
+                "collapse": {
+                  "option": "true"
+                }
+              }
+            },
+            "type_filters": {
+              "filters": {
+                "category": {
+                  "option": "armour.boots"
+                },
+                "rarity": {
+                  "option": "nonunique"
+                }
+              }
+            },
+            "misc_filters": {
+              "filters": {
+                "corrupted": {
+                  "option": "false"
+                },
+                "mirrored": {
+                  "option": "false"
+                },
+                "sanctified": {
+                  "option": "false"
+                }
+              }
+            },
+            "equipment_filters": {
+              "filters": {
+                "es": {
+                  "min": 170
+                }
+              }
+            }
+          }
+        },
+        "sort": {
+          "price": "asc"
+        }
+      }
+    }
+  },
+  {
+    "name": "crossbow-unique-rampart-raptor-01",
+    "text": "物品種類: 十字弓\n稀有度: 傳奇\n壁壘猛禽\n緊繃十字弓\n--------\n物理傷害: 13 到 24 (augmented)\n暴擊率: 5.00%\n每秒攻擊次數: 2.11 (augmented)\n重新裝填時間: 0.83 (augmented)\n--------\n需求: 8 力量, 8 敏捷\n--------\n物品等級: 15\n--------\n{ 固定詞綴 }\n增加29(20-30)%弩箭速度\n--------\n{ 傳奇詞綴 — 傷害,物理,攻擊 }\n增加59(40-60)%物理傷害\n{ 傳奇詞綴 — 攻擊,速度 }\n減少30%裝填速度\n{ 傳奇詞綴 }\n若你近期裝填過時，十字弓攻擊發射的弩箭有100%機率不會消耗彈藥\n{ 傳奇詞綴 — 攻擊,速度 }\n增加32(30-40)%攻擊速度\n--------\n\"在他靠近關口時，迎接他的是嘹亮的喇叭聲及飄揚的旗幟。\n他完全沒有機會做出反應。\"\n- 匿名的寂靜聯盟報告\n",
+    "expected": {
+      "api": "trade",
+      "request": {
+        "query": {
+          "status": {
+            "option": "securable"
+          },
+          "stats": [
+            {
+              "type": "and",
+              "filters": [
+                {
+                  "id": "implicit.stat_1803308202",
+                  "value": {
+                    "min": 28
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_1509134228",
+                  "value": {
+                    "min": 57
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_710476746",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_842299438",
+                  "value": {},
+                  "disabled": true
+                }
+              ]
+            },
+            {
+              "type": "count",
+              "value": {
+                "min": 1
+              },
+              "disabled": false,
+              "filters": [
+                {
+                  "id": "explicit.stat_210067635",
+                  "value": {
+                    "min": 31
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_681332047",
+                  "value": {
+                    "min": 31
+                  },
+                  "disabled": false
+                }
+              ]
+            }
+          ],
+          "filters": {
+            "trade_filters": {
+              "filters": {
+                "collapse": {
+                  "option": "true"
+                }
+              }
+            },
+            "misc_filters": {
+              "filters": {
+                "corrupted": {
+                  "option": "false"
+                }
+              }
+            }
+          },
+          "name": "壁壘猛禽",
+          "type": "緊繃十字弓"
+        },
+        "sort": {
+          "price": "asc"
+        }
+      }
+    }
+  },
+  {
+    "name": "focus-unique-deaths-knell-01",
+    "text": "物品種類: 法器\n稀有度: 傳奇\n死亡之聲\n枝條法器\n--------\n能量護盾: 30 (augmented)\n--------\n需求: 等級 30\n--------\n插槽: S \n--------\n物品等級: 78\n--------\n+18%火焰抗性 (rune)\n--------\n{ 傳奇詞綴 — 傷害,法術 }\n增加23(20-40)%法術傷害\n{ 傳奇詞綴 — 能量護盾 }\n+18(10-20)最大能量護盾\n{ 傳奇詞綴 — 能力 }\n+10(5-10)點智慧\n{ 傳奇詞綴 — 能量護盾 }\n當你擊殺一名敵人時，有20%機率開始能量護盾充能\n--------\n亡靈的哭喊隨風飄盪。\n",
+    "expected": {
+      "api": "trade",
+      "request": {
+        "query": {
+          "status": {
+            "option": "securable"
+          },
+          "stats": [
+            {
+              "type": "and",
+              "filters": [
+                {
+                  "id": "rune.stat_3372524247",
+                  "value": {
+                    "min": 18
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_2974417149",
+                  "value": {
+                    "min": 21
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_328541901",
+                  "value": {
+                    "min": 10
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_1618482990",
+                  "value": {},
+                  "disabled": true
+                }
+              ]
+            },
+            {
+              "type": "count",
+              "value": {
+                "min": 1
+              },
+              "disabled": false,
+              "filters": [
+                {
+                  "id": "explicit.stat_3489782002",
+                  "value": {
+                    "min": 17
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_4052037485",
+                  "value": {
+                    "min": 17
+                  },
+                  "disabled": false
+                }
+              ]
+            }
+          ],
+          "filters": {
+            "trade_filters": {
+              "filters": {
+                "collapse": {
+                  "option": "true"
+                }
+              }
+            },
+            "misc_filters": {
+              "filters": {
+                "corrupted": {
+                  "option": "false"
+                }
+              }
+            }
+          },
+          "name": "死亡之聲",
+          "type": "枝條法器"
+        },
+        "sort": {
+          "price": "asc"
+        }
+      }
+    }
+  },
+  {
+    "name": "helmet-rare-kamasan-tiara-01",
+    "text": "物品種類: 頭部\n稀有度: 稀有\n復仇 真實之衛\n符鍛卡瑪薩頭冠\n--------\n品質: +30% (augmented)\n能量護盾: 528 (augmented)\n保護: 55 (augmented)\n--------\n需求: 等級 75, 107 智慧\n--------\n插槽: S S S \n--------\n物品等級: 81\n--------\n{ 附魔 }\n配置統御 — 無法變動的值\n{ 汙染附魔 — 能量護盾 }\n增加23(15-25)%能量護盾\n--------\n增加20%護甲值、閃避和能量護盾 (rune)\n裝備的頭盔每有3物品護甲即+1最大魔力 (rune)\n渡鴉所觸 (rune)\n--------\n{ 前綴 \"眩目的\"(階層：1) — 能量護盾 }\n+73(61-73)最大能量護盾\n{ 前綴 \"深藍的\"(階層：1) — 魔力 }\n+148(125-149)最大魔力\n{ 已褻瀆 前綴 \"攻不可破的\"(階層：1) — 能量護盾 }\n增加96(92-100)%能量護盾\n{ 已破裂 已工藝 後綴 \"考古之\"(階層：1) — 丟置 }\n增加16(15-18)%找到的物品稀有度\n{ 後綴 \"巴曼斯之\"(階層：1) — 混沌,抗性 }\n+25(24-27)%混沌抗性\n{ 後綴 \"天才之\"(階層：1) — 能力 }\n+34(34-36)點智慧\n--------\n雙重 Corrupted\n--------\n破裂之物\n--------\n",
+    "expected": {
+      "api": "trade",
+      "request": {
+        "query": {
+          "status": {
+            "option": "securable"
+          },
+          "stats": [
+            {
+              "type": "and",
+              "filters": [
+                {
+                  "id": "enchant.stat_4015621042",
+                  "value": {
+                    "min": 20
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "rune.stat_3523867985",
+                  "value": {
+                    "min": 20
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_4015621042",
+                  "value": {
+                    "min": 92
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "pseudo.pseudo_total_chaos_resistance",
+                  "value": {
+                    "min": 24
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "pseudo.pseudo_total_intelligence",
+                  "value": {
+                    "min": 34
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "pseudo.pseudo_total_mana",
+                  "value": {
+                    "min": 194
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "enchant.stat_2954116742|26214",
+                  "value": {},
+                  "disabled": false
+                },
+                {
+                  "id": "rune.stat_995044379",
+                  "value": {
+                    "min": 1
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "rune.stat_3198163869",
+                  "value": {},
+                  "disabled": true
+                }
+              ]
+            },
+            {
+              "type": "count",
+              "value": {
+                "min": 1
+              },
+              "disabled": true,
+              "filters": [
+                {
+                  "id": "explicit.stat_3489782002",
+                  "value": {
+                    "min": 65
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_4052037485",
+                  "value": {
+                    "min": 65
+                  },
+                  "disabled": true
+                }
+              ]
+            },
+            {
+              "type": "count",
+              "value": {
+                "min": 1
+              },
+              "disabled": true,
+              "filters": [
+                {
+                  "id": "explicit.stat_3917489142",
+                  "value": {
+                    "min": 15
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_2306002879",
+                  "value": {
+                    "min": 15
+                  },
+                  "disabled": true
+                }
+              ]
+            }
+          ],
+          "filters": {
+            "trade_filters": {
+              "filters": {
+                "collapse": {
+                  "option": "true"
+                }
+              }
+            },
+            "type_filters": {
+              "filters": {
+                "category": {
+                  "option": "armour.helmet"
+                },
+                "rarity": {
+                  "option": "nonunique"
+                }
+              }
+            },
+            "equipment_filters": {
+              "filters": {
+                "rune_sockets": {
+                  "min": 3
+                },
+                "es": {
+                  "min": 475
+                }
+              }
+            },
+            "misc_filters": {
+              "filters": {
+                "corrupted": {
+                  "option": "true"
+                },
+                "mirrored": {
+                  "option": "false"
+                }
+              }
+            }
+          }
+        },
+        "sort": {
+          "price": "asc"
+        }
+      }
+    }
+  },
+  {
+    "name": "jewel-unique-controlled-metamorphosis-01",
+    "text": "物品種類: 珠寶\n稀有度: 傳奇\n受控的蛻變\n鑽石\n--------\n僅限: 1\n範圍: 可變的 (augmented)\n--------\n物品等級: 84\n--------\n{ 傳奇詞綴 }\n只會影響中至大範圍內的天賦（極小-巨大範圍） — 無法變動的值\n{ 傳奇詞綴 }\n天賦樹中在範圍內未連結的技能仍然可以配置 — 無法變動的值\n{ 傳奇詞綴 — 元素,火焰,冰冷,閃電,抗性 }\n-5(-20--5)%全元素抗性\n--------\n我們的世界正走向毀滅，但我們選擇生存。\n我們掙脫了內在的枷鎖。\n--------\n放置到一個天賦樹的珠寶插槽中以產生效果。右鍵點擊以移出插槽。\n--------\n",
+    "expected": {
+      "api": "trade",
+      "request": {
+        "query": {
+          "status": {
+            "option": "securable"
+          },
+          "stats": [
+            {
+              "type": "and",
+              "filters": [
+                {
+                  "id": "pseudo.pseudo_total_all_elemental_resistances",
+                  "value": {
+                    "min": -6
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "pseudo.pseudo_total_elemental_resistance",
+                  "value": {
+                    "min": -15
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_4077035099",
+                  "value": {},
+                  "disabled": true
+                }
+              ]
+            },
+            {
+              "type": "count",
+              "value": {
+                "min": 1
+              },
+              "disabled": false,
+              "filters": [
+                {
+                  "id": "explicit.stat_3642528642|1",
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_3642528642|2",
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_3642528642|3",
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_3642528642|4",
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_3642528642|5",
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_3642528642|6",
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_3642528642|7",
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_3642528642|8",
+                  "disabled": true
+                }
+              ]
+            }
+          ],
+          "filters": {
+            "trade_filters": {
+              "filters": {
+                "collapse": {
+                  "option": "true"
+                }
+              }
+            },
+            "misc_filters": {
+              "filters": {
+                "corrupted": {
+                  "option": "false"
+                }
+              }
+            }
+          },
+          "name": "受控的蛻變",
+          "type": "鑽石"
+        },
+        "sort": {
+          "price": "asc"
+        }
+      }
+    }
+  },
+  {
+    "name": "jewel-unique-grand-spectrum-01",
+    "text": "物品種類: 珠寶\n稀有度: 傳奇\n巨光譜\n綠寶石\n--------\n僅限: 3\n--------\n物品等級: 80\n--------\n{ 傳奇詞綴 }\n每顆巨光譜增加2%精魂\n--------\n不屈不撓的控制力。\n--------\n放置到一個天賦樹的珠寶插槽中以產生效果。右鍵點擊以移出插槽。\n--------\n已汙染\n--------\n備註: ~b/o 1 divine\n",
+    "expected": {
+      "api": "trade",
+      "request": {
+        "query": {
+          "status": {
+            "option": "securable"
+          },
+          "stats": [
+            {
+              "type": "and",
+              "filters": [
+                {
+                  "id": "explicit.stat_1430165758",
+                  "value": {},
+                  "disabled": true
+                }
+              ]
+            }
+          ],
+          "filters": {
+            "trade_filters": {
+              "filters": {
+                "collapse": {
+                  "option": "true"
+                }
+              }
+            },
+            "misc_filters": {
+              "filters": {
+                "corrupted": {
+                  "option": "true"
+                }
+              }
+            }
+          },
+          "name": "巨光譜",
+          "type": "綠寶石"
+        },
+        "sort": {
+          "price": "asc"
+        }
+      }
+    }
+  },
+  {
+    "name": "jewel-unique-unid-ruby-01",
+    "text": "物品種類: 珠寶\n稀有度: 傳奇\n紅寶石\n--------\n物品等級: 80\n--------\n未鑑定\n--------\n放置到一個天賦樹的珠寶插槽中以產生效果。右鍵點擊以移出插槽。\n--------\n備註: ~b/o 15 divine\n",
+    "expected": {
+      "api": "trade",
+      "request": {
+        "query": {
+          "status": {
+            "option": "securable"
+          },
+          "stats": [
+            {
+              "type": "and",
+              "filters": []
+            }
+          ],
+          "filters": {
+            "trade_filters": {
+              "filters": {
+                "collapse": {
+                  "option": "true"
+                }
+              }
+            },
+            "misc_filters": {
+              "filters": {
+                "identified": {
+                  "option": "false"
+                },
+                "corrupted": {
+                  "option": "false"
+                },
+                "fractured_item": {
+                  "option": "false"
+                }
+              }
+            }
+          },
+          "type": "紅寶石"
+        },
+        "sort": {
+          "price": "asc"
+        }
+      }
+    }
+  },
+  {
+    "name": "jewel-unique-unid-sapphire-01",
+    "text": "物品種類: 珠寶\n稀有度: 傳奇\n藍寶石\n--------\n物品等級: 80\n--------\n未鑑定\n--------\n放置到一個天賦樹的珠寶插槽中以產生效果。右鍵點擊以移出插槽。\n--------\n備註: ~b/o 11 chaos\n",
+    "expected": {
+      "api": "trade",
+      "request": {
+        "query": {
+          "status": {
+            "option": "securable"
+          },
+          "stats": [
+            {
+              "type": "and",
+              "filters": []
+            }
+          ],
+          "filters": {
+            "trade_filters": {
+              "filters": {
+                "collapse": {
+                  "option": "true"
+                }
+              }
+            },
+            "misc_filters": {
+              "filters": {
+                "identified": {
+                  "option": "false"
+                },
+                "corrupted": {
+                  "option": "false"
+                },
+                "fractured_item": {
+                  "option": "false"
+                }
+              }
+            }
+          },
+          "type": "藍寶石"
+        },
+        "sort": {
+          "price": "asc"
+        }
+      }
+    }
+  },
+  {
+    "name": "ring-unique-cracklecreep-01",
+    "text": "物品種類: 戒指\n稀有度: 傳奇\n[1.00E|裂紋怪客]\n紅玉戒指\n--------\n需求: 等級 8\n--------\n物品等級: 75\n--------\n{ 固定詞綴 — 元素,火焰,抗性 }\n+22(20-30)%火焰抗性\n--------\n{ 傳奇詞綴 — 魔力 }\n增加30(20-30)%魔力回復率\n{ 傳奇詞綴 — 生命 }\n5.5(3.1-6)每秒生命回復\n{ 傳奇詞綴 — 傷害,元素,火焰 }\n增加22(20-30)%火焰傷害\n{ 傳奇詞綴 }\n你造成的點燃會散播至停留於1.5公尺內達1秒的其他敵人 — 無法變動的值\n--------\n懼怕如同瘟疫散播的火焰。\n",
+    "expected": {
+      "api": "trade",
+      "request": {
+        "query": {
+          "status": {
+            "option": "securable"
+          },
+          "stats": [
+            {
+              "type": "and",
+              "filters": [
+                {
+                  "id": "pseudo.pseudo_total_elemental_resistance",
+                  "value": {
+                    "min": 21
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "pseudo.pseudo_total_fire_resistance",
+                  "value": {
+                    "min": 21
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_789117908",
+                  "value": {
+                    "min": 30
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_3325883026",
+                  "value": {
+                    "min": 5.2
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_3962278098",
+                  "value": {
+                    "min": 21
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_3314057862",
+                  "value": {},
+                  "disabled": true
+                }
+              ]
+            }
+          ],
+          "filters": {
+            "trade_filters": {
+              "filters": {
+                "collapse": {
+                  "option": "true"
+                }
+              }
+            },
+            "misc_filters": {
+              "filters": {
+                "corrupted": {
+                  "option": "false"
+                }
+              }
+            }
+          },
+          "name": "裂紋怪客",
+          "type": "紅玉戒指"
+        },
+        "sort": {
+          "price": "asc"
+        }
+      }
+    }
+  },
+  {
+    "name": "spear-rare-soaring-spear-01",
+    "text": "物品種類: 長矛\n稀有度: 稀有\n活屍 刀鋒\n翱翔長矛\n--------\n物理傷害: 127 到 213 (augmented)\n元素傷害: 30 到 52 (fire), 7 到 12 (cold)\n暴擊率: 5.00%\n每秒攻擊次數: 1.60\n--------\n需求: 等級 78, 48 (augmented) 力量, 122 (augmented) 敏捷\n--------\n物品等級: 82\n--------\n{ 固定詞綴 }\n增加29(25-35)%此武器的投射物速度\n--------\n賦予技能: 長矛投擲\n--------\n{ 前綴 \"無情的\"(階層：1) — 傷害,物理,攻擊 }\n增加176(170-179)%物理傷害\n{ 前綴 \"酷熱的\"(階層：5) — 傷害,元素,火焰,攻擊 }\n附加30(25-33)至52(38-54)火焰傷害\n{ 前綴 \"結冰的\"(階層：8) — 傷害,元素,冰冷,攻擊 }\n附加7(6-9)至12(10-16)冰冷傷害\n{ 後綴 \"同化之\"(階層：1) — 魔力 }\n每個被擊殺的敵人，獲得44(36-45)魔力\n{ 後綴 \"吸血鬼之\"(階層：1) — 生命,物理,攻擊 }\n以9.02(9-9.9)%物理傷害偷取生命\n{ 後綴 \"轟擊之\"(階層：3) }\n增加21(20-22)%暈眩持續時間\n",
+    "expected": {
+      "api": "trade",
+      "request": {
+        "query": {
+          "status": {
+            "option": "securable"
+          },
+          "stats": [
+            {
+              "type": "and",
+              "filters": [
+                {
+                  "id": "explicit.stat_1509134228",
+                  "value": {
+                    "min": 170
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_709508406",
+                  "value": {
+                    "min": 36
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_1037193709",
+                  "value": {
+                    "min": 8
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "implicit.stat_535217483",
+                  "value": {
+                    "min": 26
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_1368271171",
+                  "value": {
+                    "min": 39
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_55876295",
+                  "value": {
+                    "min": 9
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_748522257",
+                  "value": {
+                    "min": 20
+                  },
+                  "disabled": true
+                }
+              ]
+            }
+          ],
+          "filters": {
+            "trade_filters": {
+              "filters": {
+                "collapse": {
+                  "option": "true"
+                }
+              }
+            },
+            "type_filters": {
+              "filters": {
+                "category": {
+                  "option": "weapon.spear"
+                },
+                "rarity": {
+                  "option": "nonunique"
+                }
+              }
+            },
+            "misc_filters": {
+              "filters": {
+                "corrupted": {
+                  "option": "false"
+                },
+                "mirrored": {
+                  "option": "false"
+                },
+                "sanctified": {
+                  "option": "false"
+                }
+              }
+            },
+            "equipment_filters": {
+              "filters": {
+                "dps": {
+                  "min": 382
+                },
+                "edps": {
+                  "min": 72
+                },
+                "pdps": {
+                  "min": 319
+                }
+              }
+            }
+          }
+        },
+        "sort": {
+          "price": "asc"
+        }
+      }
+    }
+  },
+  {
+    "name": "wand-rare-dueling-wand-01",
+    "text": "物品種類: 法杖\n稀有度: 稀有\n活屍 聖曲\n單挑法杖\n--------\n品質: +20% (augmented)\n--------\n需求: 等級 65, 109 (augmented) 智慧\n--------\n插槽: S\n--------\n物品等級: 82\n--------\n全部法術技能等級+1 (rune)\n--------\n賦予技能: 等級 19 拋法者\n--------\n{ 前綴 \"霜縛的\"(階層：1) — 傷害,元素,冰冷 }\n獲得等同於傷害28(28-30)%的額外冰冷傷害\n{ 前綴 \"通電的\"(階層：2) — 傷害,元素,閃電 }\n獲得等同於傷害27(25-27)%的額外閃電傷害\n{ 已工藝 前綴 \"維里西姆\" — 魔力 }\n+183(142-188)最大魔力\n全部法術技能等級+1\n{ 已褻瀆 後綴 \"浩劫之\"(階層：5) — 法術,暴擊 }\n增加38(34-39)%法術暴擊率\n{ 後綴 \"同化之\"(階層：1) — 魔力 }\n每個被擊殺的敵人，獲得40(36-45)魔力\n{ 已工藝 後綴 \"精髓之\" — 法術,寶石 }\n全部法術技能等級+3\n",
+    "expected": {
+      "api": "trade",
+      "request": {
+        "query": {
+          "status": {
+            "option": "securable"
+          },
+          "stats": [
+            {
+              "type": "and",
+              "filters": [
+                {
+                  "id": "pseudo.pseudo_total_mana",
+                  "value": {
+                    "min": 164
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "rune.stat_124131830",
+                  "value": {
+                    "min": 1
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "skill.spellslinger_invocation",
+                  "value": {
+                    "min": 19
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_2505884597",
+                  "value": {
+                    "min": 28
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_3278136794",
+                  "value": {
+                    "min": 25
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_124131830",
+                  "value": {
+                    "min": 4
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_737908626",
+                  "value": {
+                    "min": 34
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_1368271171",
+                  "value": {
+                    "min": 36
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "crafted.stat_1050105434",
+                  "value": {
+                    "min": 164
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "crafted.stat_124131830",
+                  "value": {
+                    "min": 4
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "desecrated.stat_737908626",
+                  "value": {
+                    "min": 34
+                  },
+                  "disabled": true
+                }
+              ]
+            }
+          ],
+          "filters": {
+            "trade_filters": {
+              "filters": {
+                "collapse": {
+                  "option": "true"
+                }
+              }
+            },
+            "type_filters": {
+              "filters": {
+                "category": {
+                  "option": "weapon.wand"
+                },
+                "rarity": {
+                  "option": "nonunique"
+                }
+              }
+            },
+            "misc_filters": {
+              "filters": {
+                "corrupted": {
+                  "option": "false"
+                },
+                "mirrored": {
+                  "option": "false"
+                },
+                "sanctified": {
+                  "option": "false"
+                }
+              }
+            }
+          }
+        },
+        "sort": {
+          "price": "asc"
+        }
+      }
+    }
+  }
+]

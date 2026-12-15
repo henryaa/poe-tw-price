@@ -1,0 +1,212 @@
+import {ages,allRows,describeStat,markStat,mechanismNames,plan,presetLabels,statTiers} from './analysis.mjs'
+import {money} from './core.mjs'
+import {$,button,choices,drop,error,labeled,node,native,store} from './ui.mjs'
+
+const numericLabels={itemLevel:'物品等級',quality:'品質 %',gemLevel:'寶石等級',augmentSockets:'符文插槽',socketNumber:'插槽數',linkedSockets:'連線數',areaLevel:'區域等級',mapTier:'地圖階級',whiteSockets:'白色插槽'}
+const tags={implicit:'固定',enchant:'附魔',corrupted:'汙染',rune:'增幅',fractured:'破裂',crafted:'工藝',desecrated:'褻瀆',variant:'變體','mercenary-primary':'主要技能','mercenary-support':'輔助技能','mercenary-utility':'其他技能'}
+const presetName=(p,i)=>presetLabels[p.id]||(/^[IVX]+$/.test(p.id)?'區域 '+p.id:'條件組 '+(i+1))
+const keys=['status','currency','listed']
+const groups=[['property','裝備數值'],['pseudo','合計屬性'],['direct','物品詞綴'],['raw','原始詞綴']]
+const rowGroup=s=>s.tag==='property'?'property':s.tag==='pseudo'?'pseudo':s.revealed||s.fromAggregate?'raw':'direct'
+const pickKey=(kind,game,bulk)=>'filter.'+game+'.'+(bulk?'bulk':'trade')+'.'+kind
+
+export class FilterPanel {
+  constructor({changed,reparse}){
+    this.changed=changed
+    this.reparse=reparse
+    for(const k of keys)$(k).onchange=()=>{
+      store(pickKey(k,this.game,this.sheet?.bulk),$(k).value)
+      changed()
+    }
+    $('reset').onclick=()=>{
+      for(const k of keys)store(pickKey(k,this.game,this.sheet?.bulk),null)
+      reparse({candidate:this.sheet?.candidate,reset:true})
+    }
+  }
+
+  mount(sheet,game){
+    this.sheet=sheet
+    this.game=game
+    this.edits={}
+    this.added=[]
+    this.rowMap=new Map()
+    const bulk=sheet?.bulk
+    const auto=sheet?.preset?.filters?.trade?.listingType==='securable'?'僅限即時':'即時或在線'
+    const statuses=bulk?[['online','在線'],['any','含離線']]:[['','預設 · '+auto],['available','即時或在線'],['securable',game===1?'僅限商人':'僅限即時'],['online','在線'],['any','含離線']]
+    const coins=(game===2?['exalted','divine','chaos']:['chaos','divine','exalted']).filter(c=>c!==sheet?.tag).map(c=>[c,money[c]])
+    if(bulk&&(game===2||!['divine','chaos'].includes(sheet.tag)))coins.push(['multi','多幣比價'])
+    if(!bulk){
+      coins.unshift(['',sheet?.preset?.filters?.trade?.currency==='chaos_divine'?'預設 · 混沌／神聖':'預設計價'],['all','所有通貨'])
+      if(native)coins.push(['divine_chaos','神聖＋混沌'],['divine_exalted','神聖＋崇高'],['exalted_chaos','崇高＋混沌'])
+    }
+    for(const [key,list] of [['status',statuses],['currency',coins],['listed',ages]]){
+      choices($(key),list,store(pickKey(key,game,bulk)))
+    }
+    $('listed').parentElement.hidden=!!bulk
+    $('filtersLine').classList.toggle('two',!!bulk)
+    $('payLabel').firstElementChild.textContent=bulk?'支付通貨':'計價通貨'
+    for(const k of ['choice','extra','mods'])$(k).replaceChildren()
+    $('advanced').hidden=true
+    if(!sheet||bulk)return
+    const f=sheet.preset?.filters
+    const box=$('choice')
+    if(sheet.variants?.length){
+      const list=sheet.variants.map(v=>[v.refName,v.name])
+      box.append(labeled('未鑑定候選',drop('candidate',[['','全部 · '+sheet.base],...list],sheet.candidate,candidate=>this.reparse({candidate}))))
+    }
+    if(sheet.presets?.length>1){
+      const list=sheet.presets.map((p,i)=>[p.id,presetName(p,i)])
+      box.append(labeled('比對方式',drop('preset',list,sheet.preset.id,presetId=>this.reparse({presetId,candidate:sheet.candidate}))))
+    }
+    if(f?.searchRelaxed?.category&&!sheet.unid){
+      const sel=drop('scope',[['wide','同類 · '+sheet.category],['exact','底材 · '+sheet.base]],f.searchRelaxed.disabled?'exact':'wide',value=>{
+        f.searchRelaxed.disabled=value==='exact'
+        this.changed()
+      })
+      box.append(labeled('搜尋範圍',sel))
+    }
+    if(sheet.rare&&!sheet.unid&&!sheet.simple&&sheet.preset.stats.length){
+      const opts=[0,5,10,15,20,25,30,40,50].map(n=>[String(n),n+'%'])
+      box.append(labeled('數值容差',drop('tolerance',opts,String(sheet.tolerance),value=>this.reparse({tolerance:Number(value),presetId:sheet.preset.id}))))
+    }
+    this.extras()
+    this.rows()
+  }
+
+  extras(){
+    const sheet=this.sheet,box=$('extra'),f=sheet.preset?.filters
+    const add=(label,id,value,key)=>{
+      const input=node('input')
+      input.type='number';input.min=0;input.max=999;input.placeholder='不限';input.id=id
+      if(value!==undefined&&Number.isFinite(value))input.value=value
+      input.oninput=()=>{
+        if(key){
+          const row=f[key]
+          row.disabled=!input.value
+          if(input.value)row.value=Number(input.value)
+          if(row.max!==undefined&&row.max<row.value)row.max=row.value
+        }else this.edits[id]=input.value
+        this.changed()
+      }
+      box.append(labeled('最低'+label,input))
+    }
+    for(const [key,label] of Object.entries(numericLabels)){
+      const row=f?.[key]
+      const id=({itemLevel:'ilvl',gemLevel:'level'})[key]||key
+      if(row&&typeof row==='object'&&'disabled' in row)add(label,id,row.disabled?undefined:row.value,key)
+      else if(id==='ilvl'&&sheet.lvl)add(label,id)
+      else if(id==='level'&&sheet.gem)add(label,id,sheet.simple?sheet.level||undefined:undefined)
+      else if(id==='quality'&&sheet.quality)add(label,id,sheet.simple?sheet.quality:undefined)
+    }
+    if(f?.corrupted||sheet.gem||sheet.lvl||sheet.unique||sheet.rare){
+      const v=f?.corrupted?String(f.corrupted.value):sheet.corrupted?'true':''
+      const sel=drop('corrupted',[['','不限'],['false','未汙染'],['true','已汙染']],v,value=>{this.edits.corrupted=value;this.changed()})
+      box.append(labeled('汙染狀態',sel))
+    }
+    $('advanced').hidden=!box.childElementCount
+    $('advanced').open=false
+  }
+
+  rows(){
+    const s=this.sheet,box=$('mods')
+    const opened=[...box.querySelectorAll('details[open]')].map(el=>el.dataset.group)
+    const scroll=box.scrollTop
+    box.replaceChildren();this.rowMap.clear()
+    const stats=s.simple?[]:allRows(s)
+    const rendered=[]
+    for(const [key,title] of groups){
+      const rows=stats.filter(row=>rowGroup(row)===key)
+      if(!rows.length)continue
+      const block=node('details','','statGroup')
+      block.dataset.group=key
+      block.open=opened.includes(key)||key!=='raw'||rows.some(r=>!r.disabled)
+      const head=node('summary')
+      head.append(node('span',title+' · '+rows.length),node('small','下限　／　上限'))
+      block.append(head)
+      for(const stat of rows)block.append(this.makeRow(stat))
+      rendered.push(block)
+    }
+    this.added=(s.simple?s.mods:s.supplement||[]).map(m=>({
+      text:m.text,disabled:true,tradeId:[m.id],tag:m.kind,statRef:m.text,
+      roll:m.value==null?undefined:{value:m.value,min:m.value>=0?m.value:undefined,max:m.value<0?m.value:undefined}
+    }))
+    if(this.added.length){
+      rendered.push(node('h3','手動比對詞綴　／　下限與上限'))
+      for(const st of this.added)rendered.push(this.makeRow(st,true))
+    }
+    if(rendered.length){
+      const bar=node('div','','statSummary')
+      this.count=node('span')
+      bar.append(this.count,button('取消全選',()=>{
+        for(const stat of this.rowMap.keys())stat.disabled=true
+        this.sync();this.changed()
+      },'link'))
+      box.append(bar,...rendered)
+    }else this.count=null
+    if(s.unmatched?.length){
+      const more=node('details','','unknown')
+      more.append(node('summary','未辨識的詞綴 · '+s.unmatched.length))
+      for(const text of s.unmatched)more.append(node('div',text))
+      box.append(more)
+    }
+    this.sync()
+    box.scrollTop=scroll
+  }
+  makeRow(stat,simple=false){
+    const sheet=this.sheet
+    const row=node('div','','mod')
+    const box=node('div','','modInfo')
+    const label=node('label'),ck=node('input'),title=simple?stat.text:describeStat(stat)
+    ck.type='checkbox';ck.value=stat.tradeId?.[0]||''
+    ck.onchange=()=>{stat.disabled=!ck.checked;this.sync();this.changed()}
+    label.append(ck,node('span',title));box.append(label)
+    const sub=node('div','','modSub'),tier=['property','pseudo'].includes(stat.tag)?'':statTiers(stat)
+    if(tier)sub.append(node('span',tier,'tier'))
+    const options=simple?[]:sheet.mod.mechanismOptions(stat,sheet.item)
+    let mech
+    if(options.length>1){
+      mech=drop('',options.map(k=>[k,mechanismNames[k]]),sheet.mod.mechanismMode(stat),value=>{
+        try{markStat(sheet,stat,value);this.sync();this.changed()}catch(e){error(e.message)}
+      })
+      mech.setAttribute('aria-label',title+'的詞綴機制')
+      sub.append(mech)
+    }else if(tags[stat.tag])sub.append(node('small',tags[stat.tag]))
+    if(sub.childElementCount)box.append(sub)
+    row.append(box)
+    const fields=[]
+    if(stat.roll)for(const [key,edge] of [['min','下限'],['max','上限']]){
+      const num=node('input')
+      num.type='number';num.step='any';num.placeholder=edge;num.value=stat.roll[key]??''
+      num.setAttribute('aria-label',title+edge)
+      num.oninput=()=>{
+        stat.roll[key]=num.value===''?undefined:Number(num.value)
+        this.changed()
+      }
+      fields.push(num);row.append(num)
+    }
+    if(!stat.roll)row.classList.add('noRoll')
+    this.rowMap.set(stat,{ck,mech,row,fields})
+    return row
+  }
+  sync(){
+    let n=0
+    for(const [stat,{ck,mech,row,fields}] of this.rowMap){
+      ck.checked=!stat.disabled;ck.value=stat.tradeId?.[0]||''
+      if(ck.checked)n++
+      row.classList.toggle('selected',ck.checked)
+      if(mech)mech.value=this.sheet.mod.mechanismMode(stat)
+      for(const field of fields)field.disabled=stat.disabled
+    }
+    if(this.count)this.count.textContent='已選 '+n+' 條條件'
+  }
+  query(league){
+    if(!this.sheet)throw Error('請先貼上物品。')
+    for(const el of document.querySelectorAll('#mods input:enabled,#extra input:enabled')){
+      if(!el.checkValidity()){el.reportValidity();throw Error('請檢查篩選數值。')}
+    }
+    const mods=this.added.filter(m=>!m.disabled).map(m=>({id:m.tradeId[0],min:m.roll?.min,max:m.roll?.max}))
+    const o={...this.edits,mods,status:$('status').value,currency:$('currency').value,listed:this.sheet.bulk?'':$('listed').value}
+    if(this.sheet.simple)for(const id of ['ilvl','quality','level','corrupted'])if($(id))o[id]=$(id).value
+    return plan(this.sheet,league,o)
+  }
+}

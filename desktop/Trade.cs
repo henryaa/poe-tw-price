@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Net;
+using System.Linq;
 using System.Net.Http;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -9,7 +10,11 @@ using System.Web.Script.Serialization;
 using Map = System.Collections.Generic.Dictionary<string, object>;
 
 namespace XingHeng {
-    sealed class Trade {
+    sealed class TradeWait : Exception {
+        internal readonly int Seconds;
+        public TradeWait(int seconds):base("查詢間隔未到，請稍候。"){Seconds=seconds;}
+    }
+    sealed class Trade : IDisposable {
         const string Site = "https://pathofexile.tw/api/";
         readonly HttpClient http;
         readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 8000000 };
@@ -21,7 +26,7 @@ namespace XingHeng {
                 AllowAutoRedirect = false, UseCookies = false,
                 AutomaticDecompression = DecompressionMethods.Deflate | DecompressionMethods.GZip
             }) { Timeout = TimeSpan.FromSeconds(18), MaxResponseContentBufferSize = 8000000 };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("PoETWPrice/1.0.0 (contact: https://github.com/henryaa/poe-tw-price)");
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("PoETWPrice/1.1.0 (contact: https://github.com/henryaa/poe-tw-price)");
             http.DefaultRequestHeaders.Accept.ParseAdd("application/json");
         }
 
@@ -57,7 +62,7 @@ namespace XingHeng {
         void Check(string key) {
             DateTime deadline;
             if(until.TryGetValue(key,out deadline) && DateTime.UtcNow<deadline)
-                throw new InvalidOperationException("交易站有查詢頻率限制，請等待 "+Math.Ceiling((deadline-DateTime.UtcNow).TotalSeconds)+" 秒再試。");
+                throw new TradeWait(Math.Max(1,(int)Math.Ceiling((deadline-DateTime.UtcNow).TotalSeconds)));
         }
         static string Prefix(int game) {
             if(game!=1 && game!=2) throw new ArgumentException();
@@ -65,7 +70,7 @@ namespace XingHeng {
         }
         async Task<Map> Read(int game,string key,string path,string body) {
             Check("*");Check(key);
-            Cooldown(key,key=="exchange"?4:2);
+            Cooldown(key,key=="exchange"?4:key=="fetch"?1:2);
             using(var req=new HttpRequestMessage(body==null?HttpMethod.Get:HttpMethod.Post, Prefix(game)+path)) {
                 if(body!=null)req.Content=new StringContent(body,Encoding.UTF8,"application/json");
                 using(var res=await http.SendAsync(req)) {
@@ -105,64 +110,165 @@ namespace XingHeng {
             if(s==null || !Regex.IsMatch(s,@"^[A-Za-z0-9_\-]{1,4096}$")) throw new FormatException();
             return s;
         }
-        public async Task<object> Price(int id,int game,string league,string op,string body) {
-            if(busy) throw new InvalidOperationException("上一筆查詢仍在處理，請稍後再試。");
-            if((op!="search" && op!="exchange") || string.IsNullOrWhiteSpace(league) || league.Length>60 ||
-               Regex.IsMatch(league,@"[\\/?#\x00-\x1F]|^\.+$") || body.Length>16000)throw new ArgumentException();
+
+        // 分頁只攜帶隨機代號。查詢 ID、賣家以及未讀的掛單 ID 都留在記憶體中。
+        sealed class Query {
+            public string Key=Guid.NewGuid().ToString("N"),Id;
+            public int Game,Total,Offset;
+            public DateTime Expires=DateTime.UtcNow.AddMinutes(2);
+            public List<string> Ids=new List<string>();
+            public Dictionary<string,int> Sellers=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
+            public List<object> Rows=new List<object>();
+            public int Seller(Map listing) {
+                string account=Text(listing.ContainsKey("account")?listing["account"] as Map:null,"name");
+                if(account.Length==0)return -(Rows.Count+1);
+                if(!Sellers.ContainsKey(account))Sellers[account]=Sellers.Count;
+                return Sellers[account];
+            }
+            public object Response(int id) {
+                return new {type="result",id,total=Total,rows=Rows,sample=Offset,
+                    ticket=Offset<Ids.Count?Key:"",remaining=Ids.Count-Offset};
+            }
+        }
+        readonly Dictionary<string,Query> sessions=new Dictionary<string,Query>();
+        public void Dispose(){http.Dispose();sessions.Clear();}
+        public int RetryDelay(string key) {
+            try { Check("*");Check(key);return 0; }
+            catch(TradeWait e){return e.Seconds;}
+        }
+        static IEnumerable<object> List(Map m,string key) {
+            object raw;
+            return m!=null&&m.TryGetValue(key,out raw)&&raw is object[]?(object[])raw:new object[0];
+        }
+        static string Clean(string line){
+            if(line==null)return "";
+            var s=Regex.Replace(line,@"\[(?:[^\[\]\|]*\|)?([^\[\]]+)\]","$1");
+            s=Regex.Replace(s,@"<<[^>]*>>","").Trim();
+            return s.Length>400?s.Substring(0,400):s;
+        }
+        static string Prop(Map prop) {
+            var values=List(prop,"values").OfType<object[]>().Where(pair=>pair.Length>0).Select(pair=>Clean(Convert.ToString(pair[0]))).ToArray();
+            var name=Clean(Text(prop,"name"));
+            if(name.Contains("{")){
+                for(int i=0;i<values.Length;i++)name=name.Replace("{"+i+"}",values[i]);
+                return name;
+            }
+            return name+(values.Length==0?"":(name==""?"":"　")+string.Join("、",values));
+        }
+        // 僅輸出顯示需要的欄位。省略帳號、密語、備註與任何外部圖片。
+        internal static object Details(Map item) {
+            if(item==null)return null;
+            var flags=new List<string>();
+            var labels=new Dictionary<string,string> {
+                {"corrupted","已汙染"},{"doubleCorrupted","雙重汙染"},{"fractured","破裂"},
+                {"mirrored","已複製"},{"duplicated","已複製"},{"sanctified","已聖化"},{"split","已分裂"}
+            };
+            if(Text(item,"identified")=="False")flags.Add("未鑑定");
+            foreach(var pair in labels)if(Text(item,pair.Key)=="True")flags.Add(pair.Value);
+            var mods=new List<object>();
+            var kinds=new Dictionary<string,string> {
+                {"enchantMods","附魔"},{"implicitMods","固定"},{"runeMods","增幅"},{"scourgeMods","災魘"},
+                {"fracturedMods","破裂"},{"explicitMods","一般"},{"desecratedMods","褻瀆"},{"craftedMods","工藝"},
+                {"mutatedMods","異變"},{"utilityMods","效果"},{"veiledMods","隱匿"},{"crucibleMods","熔爐"},{"pseudoMods","合計"}
+            };
+            foreach(var pair in kinds){
+                // 交易站舊版為字串，新版包含 description、domain 與詞綴階級。
+                foreach(var raw in List(item,pair.Key).Take(30)){
+                    var record=raw as Map;
+                    string line=raw as string??Text(record,"description");
+                    if(string.IsNullOrWhiteSpace(line))continue;
+                    string type;
+                    if(!kinds.TryGetValue(Text(record,"domain")+"Mods",out type))type=pair.Value;
+                    var tiers=List(record,"mods").OfType<Map>().Select(m=>Text(m,"tier"))
+                        .Where(t=>Regex.IsMatch(t,@"^[A-Za-z]{0,3}[0-9]{1,3}$")).Distinct().Take(5).ToArray();
+                    mods.Add(new {label=type,text=Clean(line),tier=string.Join("/",tiers)});
+                }
+            }
+            return new {name=Clean(Text(item,"name")),baseType=Clean(Text(item,"typeLine")),ilvl=Text(item,"ilvl"),
+                rarity=Text(item,"rarity"),sockets=List(item,"sockets").Count(),flags,
+                properties=List(item,"properties").OfType<Map>().Select(Prop).Take(20).ToArray(),
+                required=List(item,"requirements").OfType<Map>().Select(Prop).Take(10).ToArray(),mods};
+        }
+        static Map Part(Map input,string key) {
+            object data;
+            return input!=null&&input.TryGetValue(key,out data)?data as Map:null;
+        }
+        async Task LoadPage(Query q) {
+            var ids=q.Ids.Skip(q.Offset).Take(10).ToArray();
+            if(ids.Length==0)return;
+            var data=await Read(q.Game,"fetch","fetch/"+string.Join(",",ids)+"?query="+q.Id,null);
+            var rows=new List<object>();
+            foreach(var entry in List(data,"result").OfType<Map>()) {
+                var listing=Part(entry,"listing");
+                var price=Part(listing,"price");
+                if(price==null||!price.ContainsKey("amount"))continue;
+                var acc=Part(listing,"account");
+                var online=Part(acc,"online");
+                string state=listing.ContainsKey("fee")&&listing["fee"]!=null?"即時":
+                    online==null?"離線":Text(online,"status")=="afk"?"暫離":"在線";
+                rows.Add(new {currency=Text(price,"currency"),amount=price["amount"],units=1,
+                    seller=q.Seller(listing),indexed=Text(listing,"indexed"),state,item=Details(Part(entry,"item"))});
+            }
+            q.Rows.AddRange(rows);
+            q.Offset+=ids.Length;
+        }
+        void Prune(){
+            foreach(var k in sessions.Where(x=>x.Value.Expires<DateTime.UtcNow).Select(x=>x.Key).ToArray())sessions.Remove(k);
+            while(sessions.Count>=12)sessions.Remove(sessions.Values.OrderBy(q=>q.Expires).First().Key);
+        }
+        public async Task<object> More(int id,string key){
+            if(busy)throw new TradeWait(2);
+            Query q;
+            if(!sessions.TryGetValue(key,out q)||q.Expires<DateTime.UtcNow)
+                throw new InvalidOperationException("這次查詢已逾時，請重新查價。");
             busy=true;
-            try {
+            try{
+                await LoadPage(q);
+                if(q.Offset>=q.Ids.Count)sessions.Remove(key);
+                return q.Response(id);
+            }finally{busy=false;}
+        }
+        public async Task<object> Price(int id,int game,string league,string op,string body) {
+            if(busy)throw new TradeWait(2);
+            if((op!="search"&&op!="exchange")||string.IsNullOrWhiteSpace(league)||league.Length>60||
+               Regex.IsMatch(league,@"[\\/?#\x00-\x1F]|^\.+$")||body.Length>32000)throw new ArgumentException();
+            busy=true;
+            try{
                 bool bulk=op=="exchange";
                 var req=(Map)json.DeserializeObject(body);
-                var q=(Map)req["query"];
-                var pay=bulk?(string)((object[])q["have"])[0]:"";
-                var want=bulk?(string)((object[])q["want"])[0]:"";
-                if(!bulk) Check("fetch");
-                var search=await Read(game,op,op+"/"+Uri.EscapeDataString(league),body);
-                int total=Convert.ToInt32(search["total"]);
-                var offers=new List<Map>();
-                if(bulk) {
-                    var matches=search["result"] as Map;
-                    if(matches!=null)foreach(var row in matches.Values) {
-                        if(offers.Count>=100) break;
-                        if(row is Map)offers.Add((Map)row);
-                    }
-                    else if(total>0) throw new FormatException();
-                } else {
-                    var ids=new List<string>();
-                    foreach(object resultId in (object[])search["result"]) {
-                        if(ids.Count==10)break;
-                        ids.Add(SafeId(resultId));
-                    }
-                    if(ids.Count>0) {
-                        var data=await Read(game,"fetch","fetch/"+string.Join(",",ids)+"?query="+SafeId(search["id"]),null);
-                        foreach(object row in (object[])data["result"])if(row is Map)offers.Add((Map)row);
-                    }
-                }
-                // 賣家名稱只用於本次去重，不傳送到畫面。
-                var sellers=new Dictionary<string,int>();
-                var rows=new List<object>();
-                foreach(Map row in offers) {
-                    Map listing=row["listing"] as Map;
-                    if(listing==null)continue;
-                    int seller=sellers.Count;
-                    var account=Text(listing.ContainsKey("account")?listing["account"] as Map:null,"name");
-                    if(account.Length==0)seller=-(rows.Count+1);
-                    else if(sellers.ContainsKey(account))seller=sellers[account];
-                    else sellers.Add(account,seller);
-                    string indexed=Text(listing,"indexed");
-                    if(bulk) {
-                        foreach(Map o in (object[])listing["offers"]) {
-                            var ex=(Map)o["exchange"];var item=(Map)o["item"];
-                            if(Text(ex,"currency")!=pay || Text(item,"currency")!=want)continue;
-                            rows.Add(new {currency=pay, amount=ex["amount"],units=item["amount"],stock=item["stock"],seller,indexed});
+                var query=Part(req,"query");
+                if(query==null)throw new ArgumentException();
+                if(!bulk)Check("fetch");
+                var data=await Read(game,op,op+"/"+Uri.EscapeDataString(league),body);
+                var q=new Query{Game=game,Total=Convert.ToInt32(data["total"])};
+                if(bulk){
+                    var have=new HashSet<string>(List(query,"have").OfType<string>());
+                    var want=List(query,"want").OfType<string>().Single();
+                    var matches=data["result"] as Map;
+                    if(matches!=null){
+                        foreach(var row in matches.Values.OfType<Map>().Take(100)){
+                            q.Offset++;
+                            var listing=Part(row,"listing");
+                            if(listing==null)continue;
+                            foreach(var offer in List(listing,"offers").OfType<Map>()){
+                                var ex=Part(offer,"exchange");var item=Part(offer,"item");
+                                var pay=Text(ex,"currency");
+                                if(!have.Contains(pay)||pay==want||Text(item,"currency")!=want)continue;
+                                q.Rows.Add(new {currency=pay,amount=ex["amount"],units=item["amount"],stock=item["stock"],
+                                    seller=q.Seller(listing),indexed=Text(listing,"indexed")});
+                            }
                         }
-                    } else {
-                        var p=listing.ContainsKey("price")?listing["price"] as Map:null;
-                        if(p!=null && p.ContainsKey("amount"))rows.Add(new {currency=Text(p,"currency"),amount=p["amount"],units=1,seller,indexed});
+                    }else if(q.Total>0)throw new FormatException();
+                }else{
+                    q.Ids=List(data,"result").Take(100).Select(SafeId).ToList();
+                    if(q.Ids.Count>0){
+                        q.Id=SafeId(data["id"]);
+                        await LoadPage(q);
+                        if(q.Offset<q.Ids.Count){Prune();sessions.Add(q.Key,q);}
                     }
                 }
-                return new {type="result",id,total,rows,sample=offers.Count};
-            } finally {busy=false;}
+                return q.Response(id);
+            }finally{busy=false;}
         }
     }
 }

@@ -1,0 +1,190 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.Runtime.InteropServices;
+using System.Text;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using Map=System.Collections.Generic.Dictionary<string,object>;
+
+namespace XingHeng {
+    sealed class Options {
+        public bool Auto=true,Overlay=true,Tray=true;
+        public int Opacity=100;
+        public string[] Keys={"Ctrl+D","Ctrl+Alt+D","Shift+Space","Ctrl+Shift+R"};
+        public static Options Read(Map m){
+            var o=new Options();
+            if(m==null)return o;
+            object x;
+            if(m.TryGetValue("autoGame",out x)&&x is bool)o.Auto=(bool)x;
+            if(m.TryGetValue("overlay",out x)&&x is bool)o.Overlay=(bool)x;
+            if(m.TryGetValue("tray",out x)&&x is bool)o.Tray=(bool)x;
+            if(m.TryGetValue("opacity",out x)&&x is int)o.Opacity=Math.Max(80,Math.Min(100,(int)x));
+            var fields=new[]{"quick","locked","menu","scan"};
+            var patterns=new[]{@"^Ctrl\+[DEFGHJKMPQRTUY]$",@"^Ctrl\+Alt\+[DEFGHJKMPQRTUY]$",
+                @"^(?:Shift\+Space|Ctrl\+Space|Ctrl\+Shift\+[MF])$",@"^Ctrl\+Shift\+[RDTP]$"};
+            for(int i=0;i<fields.Length;i++)
+                if(m.TryGetValue(fields[i],out x)&&x is string&&((string)x==""||Regex.IsMatch((string)x,patterns[i])))
+                    o.Keys[i]=(string)x;
+            return o;
+        }
+    }
+    sealed class GameTarget {
+        [DllImport("user32.dll")] internal static extern IntPtr GetForegroundWindow();
+        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h,out uint pid);
+        [DllImport("user32.dll",CharSet=CharSet.Unicode)] static extern int GetWindowText(IntPtr h,StringBuilder buf,int length);
+        [DllImport("user32.dll")] static extern bool GetClientRect(IntPtr h,out Rect r);
+        [DllImport("user32.dll")] static extern bool ClientToScreen(IntPtr h,ref Point p);
+        [DllImport("user32.dll")] internal static extern bool SetForegroundWindow(IntPtr h);
+        [DllImport("user32.dll")] static extern bool IsWindowVisible(IntPtr h);
+        [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
+        [DllImport("user32.dll")] static extern uint GetClipboardSequenceNumber();
+        [DllImport("user32.dll")] static extern IntPtr GetClipboardOwner();
+        [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
+        [DllImport("user32.dll",SetLastError=true)] static extern uint SendInput(uint n,Input[] keys,int size);
+        [StructLayout(LayoutKind.Sequential)] struct Rect {public int left,top,right,bottom;}
+        // x64 INPUT / KEYBDINPUT，僅組成一次複製，避免修改實體按鍵狀態。
+        [StructLayout(LayoutKind.Explicit,Size=40)] struct Input {
+            [FieldOffset(0)]public uint type;
+            [FieldOffset(8)]public ushort vk;
+            [FieldOffset(12)]public uint flags;
+        }
+        public readonly IntPtr Handle;
+        public readonly int Game;
+        readonly uint pid;
+        GameTarget(IntPtr handle,uint process,int game){Handle=handle;pid=process;Game=game;}
+        public static bool Down(int vk){return (GetAsyncKeyState(vk)&0x8000)!=0;}
+        internal static int Detect(string process,string title){
+            if(!Regex.IsMatch(process,@"^PathOfExile2?(?:[_-]?(?:x64|Steam|egs|kakao|kg|garena|tw))*$",RegexOptions.IgnoreCase))return -1;
+            if(Regex.IsMatch(title,@"(?:Path\s*of\s*Exile|流亡黯道|PoE)\s*(?:2|II)\b",RegexOptions.IgnoreCase)
+                || Regex.IsMatch(process,"^PathOfExile2",RegexOptions.IgnoreCase))return 2;
+            if(Regex.IsMatch(title,@"^(?:Path of Exile|流亡黯道)(?:$|\s*[-–—])",RegexOptions.IgnoreCase))return 1;
+            return 0;
+        }
+        public static GameTarget Foreground(){
+            try{
+                var h=GetForegroundWindow();uint id;
+                if(h==IntPtr.Zero||!IsWindowVisible(h)||IsIconic(h))return null;
+                GetWindowThreadProcessId(h,out id);
+                if(id==0)return null;
+                var title=new StringBuilder(256);GetWindowText(h,title,256);
+                using(var p=Process.GetProcessById((int)id)){
+                    var game=Detect(p.ProcessName,title.ToString());
+                    if(game<0)return null;
+                    return new GameTarget(h,id,game);
+                }
+            }catch{return null;}
+        }
+        public bool Active(){
+            uint now;
+            GetWindowThreadProcessId(Handle,out now);
+            return pid==now&&Handle==GetForegroundWindow()&&!IsIconic(Handle);
+        }
+        public Rectangle Area(){
+            Rect r;Point p=new Point();
+            if(!GetClientRect(Handle,out r)||!ClientToScreen(Handle,ref p))return Rectangle.Empty;
+            return Rectangle.Intersect(new Rectangle(p.X,p.Y,r.right-r.left,r.bottom-r.top),Screen.FromHandle(Handle).Bounds);
+        }
+        public Bitmap Grab(out Rectangle bounds){
+            bounds=Area();
+            if(!Active()||bounds.Width<80||bounds.Height<80||bounds.Width*bounds.Height>36000000)
+                throw new InvalidOperationException("請切回遊戲前景，再按畫面辨識鍵。");
+            var image=new Bitmap(bounds.Width,bounds.Height);
+            try{
+                using(var g=Graphics.FromImage(image))g.CopyFromScreen(bounds.Location,Point.Empty,bounds.Size);
+                if(!Active())throw new InvalidOperationException("擷取時已切換視窗，本次畫面已捨棄。");
+                return image;
+            }catch{image.Dispose();throw;}
+        }
+        static Input Key(ushort key,bool up){return new Input{type=1,vk=key,flags=up?2u:0u};}
+        public async Task<string> CopyOnce(int game){
+            if(!Active()||Down(0x10)||Down(0x5b)||Down(0x5c))return "";
+            bool ctrl=Down(0x11),alt=Down(0x12);
+            // 一代的鎖定快速鍵可能仍按著 Alt，不搶先放開使用者的按鍵。
+            if(game==1&&alt){
+                for(int i=0;i<25&&Down(0x12);i++)await Task.Delay(20);
+                ctrl=Down(0x11);alt=Down(0x12);
+            }
+            var sequence=new List<Input>();
+            if(!ctrl)sequence.Add(Key(0x11,false));
+            if(game==2&&!alt)sequence.Add(Key(0x12,false));
+            sequence.Add(Key(0x43,false));sequence.Add(Key(0x43,true));
+            if(game==2&&!alt)sequence.Add(Key(0x12,true));
+            if(!ctrl)sequence.Add(Key(0x11,true));
+            var before=GetClipboardSequenceNumber();
+            if(!Active()||SendInput((uint)sequence.Count,sequence.ToArray(),40)!=(uint)sequence.Count)return "";
+            for(int i=0;i<32;i++){
+                await Task.Delay(18);
+                if(!Active())return "";
+                var changed=GetClipboardSequenceNumber();
+                if(changed==before)continue;
+                await Task.Delay(28);
+                if(!Active()||GetClipboardSequenceNumber()!=changed)continue;
+                var owner=GetClipboardOwner();
+                uint writer;
+                if(owner!=IntPtr.Zero&&GetWindowThreadProcessId(owner,out writer)!=0&&writer!=pid)return "";
+                try{
+                    var text=Clipboard.GetText();
+                    return text.Length<=16000&&Regex.IsMatch(text,@"(?m)^稀有度\s*[:：]")?text:"";
+                }catch(ExternalException){return "";}
+            }
+            return "";
+        }
+    }
+
+    // 只向目前的遊戲前景註冊，不安裝全域鍵盤鉤子。
+    sealed class GameKeys : NativeWindow, IDisposable {
+        [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr h,int id,uint mods,uint vk);
+        [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr h,int id);
+        readonly Timer timer=new Timer{Interval=180};
+        readonly List<int> installed=new List<int>();
+        readonly Action<int,GameTarget> trigger;
+        readonly Action<string> warning;
+        IntPtr previous;
+        Options settings;
+        DateTime examined;
+        const int First=0x4290;
+        public GameKeys(Action<int,GameTarget> trigger,Action<string> warning){
+            this.trigger=trigger;this.warning=warning;
+            CreateHandle(new CreateParams{Caption="XingHeng.Keys",Parent=new IntPtr(-3)});
+            timer.Tick+=delegate{Check(false);};
+        }
+        public void Apply(Options value){settings=value;timer.Start();Check(true);}
+        void Release(){foreach(int key in installed)UnregisterHotKey(Handle,key);installed.Clear();}
+        void Check(bool force){
+            var foreground=GameTarget.GetForegroundWindow();
+            if(!force&&foreground==previous&&(DateTime.UtcNow-examined).TotalSeconds<4)return;
+            bool different=foreground!=previous;
+            previous=foreground;examined=DateTime.UtcNow;
+            var target=GameTarget.Foreground();
+            if(!different&&!force&&target!=null&&installed.Count>0)return;
+            if(!different&&!force&&target==null&&installed.Count==0)return;
+            Release();
+            if(target==null)return;
+            var errors=new List<string>();
+            for(int i=0;i<settings.Keys.Length;i++){
+                string chord=settings.Keys[i];if(string.IsNullOrEmpty(chord))continue;
+                uint mods=0x4000;
+                if(chord.Contains("Ctrl+"))mods|=2;
+                if(chord.Contains("Alt+"))mods|=1;
+                if(chord.Contains("Shift+"))mods|=4;
+                uint vk=chord.EndsWith("+Space")?32u:(uint)chord[chord.Length-1];
+                if(RegisterHotKey(Handle,First+i,mods,vk))installed.Add(First+i);else errors.Add(chord);
+            }
+            warning(errors.Count==0?"":"熱鍵已被占用，請到設定更改　"+string.Join("、",errors));
+        }
+        protected override void WndProc(ref Message m){
+            if(m.Msg==0x0312){
+                var id=m.WParam.ToInt32();
+                if(!installed.Contains(id))return;
+                var game=GameTarget.Foreground();
+                if(game!=null)trigger(id-First,game);
+                return;
+            }
+            base.WndProc(ref m);
+        }
+        public void Dispose(){timer.Stop();timer.Dispose();Release();DestroyHandle();}
+    }
+}

@@ -1,16 +1,20 @@
 # 來源與授權
 
-星衡的介面、Windows 程式、查價組裝、價格統計與測試由本專案實作，採 [MIT](LICENSE) 授權。遊戲名稱、物品與詞綴等遊戲資料歸 Grinding Gear Games 所有。星衡不隸屬於 Grinding Gear Games，也未獲其背書。
+星衡的網頁介面、Windows 介面、安裝程式、台服資料處理與整合測試採 [MIT](LICENSE) 授權。第三方元件、測試素材及遊戲資料的授權和權利各自獨立。遊戲名稱、物品與詞綴等遊戲資料屬於 Grinding Gear Games。星衡不隸屬於 Grinding Gear Games，也未獲其背書。
 
-## 繁中索引
+## 解析、查詢與資料
 
-[ExileAppraiser v0.6.9](https://github.com/Hsiung-Shao/exile-appraiser/tree/2c6bd1ee600d420138133f2da322830abd97687a) 提供查價流程參考與資料來源。工具從該版本的 `data/poe1`、`data/poe2` 讀取繁中物品、詞綴與台服交易資料，轉成精簡名稱與查詢識別碼索引。未使用上游執行檔、遊戲圖片、音訊或未標示授權的速查表。
+以 Hsiung-Shao 的 [ExileAppraiser v0.6.9](https://github.com/Hsiung-Shao/exile-appraiser/tree/2c6bd1ee600d420138133f2da322830abd97687a) 為基礎，保留 [MIT 授權](licenses/ExileAppraiser.MIT)。
 
-- Hsiung-Shao 的 ExileAppraiser，見 [MIT 授權](licenses/ExileAppraiser.MIT)。
-- [Awakened PoE Trade](https://github.com/SnosMe/awakened-poe-trade) 與其繁中版的一代資料，見 [MIT 授權](licenses/AwakenedPoETrade.MIT)。
-- [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) 與其繁中版的二代資料，見 [MIT 授權](licenses/ExiledExchange2.MIT)。
-- 台服掛單來自 [台服交易站](https://pathofexile.tw/trade2)。所有交易相關資料與標誌的權利屬於各自權利人。
+- `tools/engine.py` 取用固定版本的核心、解析、條件預設、查詢組裝、數值範圍、拆粉、褻瀆與符文匹配模組，編譯成 `docs/engine/poe1.mjs` 與 `poe2.mjs`。星衡提供本機資料載入、未鑑定候選、範圍及拆粉工具的整合入口，並在 `docs/analysis.mjs` 等檔案處理台服選項、繁中排版差異、快查與備援。
+- `*.pack` 為離線資料，包含繁中物品與詞綴索引、查價用對照表及二代褻瀆階級與底材資料。二代保留上游用於解析的英文名稱對照，沒有國際服報價。`tools/catalog.py` 另產生 `docs/data/` 名稱建議與備援索引。
+- `tests/fixtures/` 節錄該版本的繁中剪貼簿文字、台服預期查詢及繁中 OCR 文字座標，用於離線回歸測試。發行包不含原作者的遊戲截圖、未標示授權的速查表、音樂或應用程式執行檔。
+- 一代解析器與資料使用 [Awakened PoE Trade](https://github.com/SnosMe/awakened-poe-trade) 及其繁中版，見 [MIT 授權](licenses/AwakenedPoETrade.MIT)。
+- 二代解析器與資料使用 [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) 及其繁中版，見 [MIT 授權](licenses/ExiledExchange2.MIT)。
+- 褻瀆階級與底材對照由上游 [Path of Building Community PoE2](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2) 資料及 [PoENavi](https://github.com/buri34/poenavi) 相關生成規則衍生。見 [Path of Building 授權](licenses/path-of-building.MIT) 與 [PoENavi 授權](licenses/poenavi.MIT)。
+- 解析核心包含 @sindresorhus/fnv1a、dot-prop、fflate、luxon、neverthrow、object-hash 等 MIT 套件。版本及全文見 [套件授權](licenses/parser-dependencies.txt)，建置時以原版套件鎖定檔的 SHA-512 驗證依賴。esbuild 僅在重建解析核心時使用。
+- 台服資料來自[一代交易站](https://pathofexile.tw/trade)及[二代交易站](https://pathofexile.tw/trade2)，網站功能與資料可能變動。玩家可參閱 [Grinding Gear Games 開發者指南](https://www.pathofexile.com/developer/docs)。
 
 ## 桌面執行元件
 
-免安裝壓縮檔包含 Microsoft.Web.WebView2 1.0.4402.50 中的 Core、WinForms 與 x64 Loader。見 [授權](licenses/WebView2.txt) 與 [第三方聲明](licenses/WebView2-NOTICE.txt)。瀏覽器執行階段需由系統提供。
+兩種 Windows 發行包均包含 Microsoft.Web.WebView2 1.0.4402.50 中的 Core、WinForms 與 x64 Loader。見 [授權](licenses/WebView2.txt) 與 [第三方聲明](licenses/WebView2-NOTICE.txt)。WebView2 Runtime 與 [Windows OCR](https://learn.microsoft.com/en-us/uwp/api/windows.media.ocr.ocrengine) 由使用者的 Windows 環境提供。

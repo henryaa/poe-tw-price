@@ -4,6 +4,7 @@ using System.Drawing;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Net.Http;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Web.Script.Serialization;
@@ -13,7 +14,7 @@ using Microsoft.Web.WebView2.WinForms;
 using Map = System.Collections.Generic.Dictionary<string, object>;
 
 [assembly: AssemblyTitle("星衡 · 流亡黯道台服查價器")]
-[assembly: AssemblyVersion("1.0.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
 [assembly: AssemblyProduct("XingHeng")]
 [assembly: AssemblyCompany("henryaa")]
 
@@ -34,25 +35,50 @@ namespace XingHeng {
         const string Home="https://xingheng.local/index.html";
         const string Project="https://github.com/henryaa/poe-tw-price";
         readonly Trade trade=new Trade();
-        readonly JavaScriptSerializer json=new JavaScriptSerializer();
+        readonly JavaScriptSerializer json=new JavaScriptSerializer{MaxJsonLength=3000000};
         readonly string profile;
         internal readonly WebView2 web=new WebView2();
-        readonly GameKey hotkey;
-        bool capturing;
-        public PanelWindow(string profilePath){
-            profile=profilePath;
-            Text="星衡　·　流亡黯道台服查價器";
+        internal readonly Overlay floating;
+        readonly GameKeys hotkeys;
+        readonly NotifyIcon tray=new NotifyIcon();
+        readonly bool isolated;
+        Options options=new Options();
+        bool capturing,closed,regionNext,dialog;
+        int selectedGame=2;
+        public PanelWindow(string profilePath):this(profilePath,false){}
+        // 隔離驗收時不用全域熱鍵、系統匣或其他應用程式的視窗。
+        internal PanelWindow(string profilePath,bool isolated){
+            profile=profilePath;this.isolated=isolated;
+            Text="星衡　·　照影　｜　流亡黯道台服查價器";
+            Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
             BackColor=Color.FromArgb(10,17,27);
             StartPosition=FormStartPosition.CenterScreen;
-            MinimumSize=new Size(600,510);
-            ClientSize=new Size(1050,720);
+            MinimumSize=new Size(550,510);
+            ClientSize=new Size(1110,815);
+            Size=new Size(Math.Min(Width,Screen.FromPoint(Cursor.Position).WorkingArea.Width),
+                Math.Min(Height,Screen.FromPoint(Cursor.Position).WorkingArea.Height));
             web.DefaultBackgroundColor=BackColor;web.Dock=DockStyle.Fill;
             Controls.Add(web);
-            hotkey=new GameKey(this);
+            floating=new Overlay(HidePanel);
+            if(!isolated){
+                hotkeys=new GameKeys(Triggered,s=>Reply(new {type="hotkeys",warning=s}));
+                tray.Text="星衡 · 台服查價器";
+                tray.Icon=Icon;
+                tray.ContextMenuStrip=new ContextMenuStrip();
+                tray.ContextMenuStrip.Items.Add("開啟星衡",null,delegate{ShowMain();});
+                tray.ContextMenuStrip.Items.Add("查價工具",null,delegate{ShowMain();Reply(new {type="menu"});});
+                tray.ContextMenuStrip.Items.Add("結束星衡",null,delegate{Close();});
+                tray.DoubleClick+=delegate{ShowMain();};
+            }
             Shown+=Init;
-            FormClosed+=delegate{hotkey.Dispose();};
+            FormClosing+=delegate{closed=true;};
+            FormClosed+=delegate{
+                if(hotkeys!=null)hotkeys.Dispose();
+                tray.Visible=false;tray.Dispose();
+                floating.Dispose();trade.Dispose();
+            };
+            Resize+=delegate{if(!closed&&floating.Visible&&WindowState==FormWindowState.Normal)HideFloating(false);};
         }
-
         async void Init(object sender,EventArgs e){
             try{
                 var env=await CoreWebView2Environment.CreateAsync(null,profile,null);
@@ -76,131 +102,196 @@ namespace XingHeng {
                         Assembly.GetExecutingAssembly().GetManifestResourceStream("app."+name.Replace('/','.')):null;
                     if(resource==null){a.Response=env.CreateWebResourceResponse(null,404,"Not found","");return;}
                     string mime=name.EndsWith(".mjs")?"text/javascript":name.EndsWith(".css")?"text/css":
-                        name.EndsWith(".json")?"application/json":name.EndsWith(".svg")?"image/svg+xml":"text/html";
-                    a.Response=env.CreateWebResourceResponse(resource,200,"OK","Content-Type: "+mime+"; charset=utf-8\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff");
+                        name.EndsWith(".json")?"application/json":name.EndsWith(".svg")?"image/svg+xml":
+                        name.EndsWith(".pack")?"application/octet-stream":"text/html";
+                    a.Response=env.CreateWebResourceResponse(resource,200,"OK","Content-Type: "+mime+
+                        (name.EndsWith(".pack")?"":"; charset=utf-8")+"\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff");
                 };
                 core.WebMessageReceived+=Message;
                 core.Navigate(Home);
             }catch(Exception ex){
-                MessageBox.Show("無法開啟星衡，請確認已完整解壓縮且已安裝 Microsoft Edge WebView2 Runtime。\n"+ex.Message,"星衡");
+                if(closed)return;
+                if(!isolated)MessageBox.Show("無法開啟星衡，請確認已完整解壓縮且已安裝 Microsoft Edge WebView2 Runtime。\n"+ex.Message,"星衡");
                 Close();
             }
         }
         internal void Reply(object data){
-            if(!IsDisposed && web.CoreWebView2!=null)web.CoreWebView2.PostWebMessageAsJson(json.Serialize(data));
+            if(!closed&&!IsDisposed&&web.CoreWebView2!=null)web.CoreWebView2.PostWebMessageAsJson(json.Serialize(data));
+        }
+        void Configure(Map settings){
+            options=Options.Read(settings);
+            if(hotkeys!=null)hotkeys.Apply(options);
+            tray.Visible=!isolated&&options.Tray;
+            if(!isolated&&floating.Visible)floating.Opacity=options.Opacity/100d;
+        }
+        void OverlayStatus(){
+            Reply(new {type="overlay",open=floating.Visible,locked=floating.Locked});
+        }
+        internal void HideFloating(bool restoreGame){
+            if(!floating.Visible)return;
+            var game=floating.Source;
+            var returnFocus=restoreGame&&floating.ContainsFocus;
+            Controls.Add(web);
+            floating.Dismiss();OverlayStatus();
+            if(returnFocus&&game!=null&&!isolated)GameTarget.SetForegroundWindow(game.Handle);
+        }
+        void HidePanel(){
+            if(dialog)return;
+            if(floating.Visible)HideFloating(true);
+            else WindowState=FormWindowState.Minimized;
+        }
+        void ShowMain(){
+            HideFloating(false);
+            if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;
+            Show();Activate();web.Focus();
+        }
+        internal void ShowPanel(GameTarget target,bool locked){
+            if(options.Overlay){
+                if(WindowState!=FormWindowState.Minimized)WindowState=FormWindowState.Minimized;
+                floating.Display(target,web,locked,options.Opacity);
+                OverlayStatus();
+            }else ShowMain();
+        }
+        internal static bool CanOpen(string url){
+            if(url==Project||url==Project+"/issues/new"||url==Project+"/releases/latest")return true;
+            Uri uri;
+            return url!=null&&url.Length<=19000&&Uri.TryCreate(url,UriKind.Absolute,out uri)
+                &&uri.Scheme=="https"&&uri.Host=="pathofexile.tw"&&uri.IsDefaultPort&&uri.UserInfo==""&&
+                Regex.IsMatch(url,@"\Ahttps://pathofexile\.tw/(?:trade/(?:search|exchange)/|trade2/(?:search|exchange)/poe2/)[^/\\\s?#""]+\?q=[^\s""#\\]+\z");
+        }
+        async Task CheckVersion(){
+            using(var http=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false})){
+                http.Timeout=TimeSpan.FromSeconds(12);http.MaxResponseContentBufferSize=500000;
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("XingHeng/1.1.0");
+                var raw=await http.GetStringAsync("https://api.github.com/repos/henryaa/poe-tw-price/releases/latest");
+                var data=(Map)json.DeserializeObject(raw);
+                string tag=(string)data["tag_name"];
+                Version latest;
+                if(!Regex.IsMatch(tag,@"^v\d+\.\d+\.\d+$")||!Version.TryParse(tag.Substring(1),out latest))throw new FormatException();
+                Reply(new {type="update",tag,newer=latest>Assembly.GetExecutingAssembly().GetName().Version});
+            }
         }
         async void Message(object sender,CoreWebView2WebMessageReceivedEventArgs e){
-            if(e.Source!=Home)return;
-            int id=-1;
-            string action="";
+            if(closed||e.Source!=Home)return;
+            int id=-1;string action="";
             try{
                 string payload=e.TryGetWebMessageAsString();
-                if(payload.Length>32000)return;
+                if(payload.Length>72000)return;
                 var m=(Map)json.DeserializeObject(payload);
                 action=(string)m["action"];
-                if(action=="ready")hotkey.Start();
-                if(action=="minimize")WindowState=FormWindowState.Minimized;
-                if(action=="open"){
-                    string url=(string)m["url"];
-                    if(url==Project || Regex.IsMatch(url,@"^https://pathofexile\.tw/trade2?/(search|exchange)/(poe2/)?[^/\\\s?#""]+\?q=[^\s""]+$"))
-                        Process.Start(new ProcessStartInfo(url){UseShellExecute=true});
-                }
-                if(action=="leagues"){
-                    int game=Convert.ToInt32(m["game"]);
-                    var list=await trade.Leagues(game);
-                    Reply(new {type="leagues",game,list});
-                }
-                if(action=="price"){
-                    id=Convert.ToInt32(m["id"]);
-                    Reply(await trade.Price(id,Convert.ToInt32(m["game"]),(string)m["league"],(string)m["op"],(string)m["body"]));
+                switch(action){
+                    case "ready":case "configure":Configure(m["options"] as Map);break;
+                    case "setGame":
+                        int selected=Convert.ToInt32(m["game"]);if(selected==1||selected==2)selectedGame=selected;
+                        break;
+                    case "minimize":HidePanel();break;
+                    case "pin":
+                        if(floating.Visible){floating.Reset(!floating.Locked);OverlayStatus();}
+                        break;
+                    case "open":
+                        string url=(string)m["url"];
+                        if(CanOpen(url)&&!isolated)Process.Start(new ProcessStartInfo(url){UseShellExecute=true});
+                        break;
+                    case "copy":
+                        string value=(string)m["text"];
+                        if(!isolated&&!string.IsNullOrWhiteSpace(value)&&value.Length<=1024){
+                            Clipboard.SetText(value);
+                            Reply(new {type="toast",text="已複製到剪貼簿。"});
+                        }
+                        break;
+                    case "update":await CheckVersion();break;
+                    case "readImage":
+                        if(!isolated&&!capturing&&!dialog)await FromFile();
+                        break;
+                    case "selectRegion":
+                        regionNext=true;
+                        Reply(new {type="toast",text="下次在遊戲按辨識熱鍵時，請拖曳選取區域。"});
+                        break;
+                    case "leagues":
+                        int game=Convert.ToInt32(m["game"]);
+                        var list=await trade.Leagues(game);
+                        Reply(new {type="leagues",game,list});
+                        break;
+                    case "price":
+                        id=Convert.ToInt32(m["id"]);
+                        Reply(await trade.Price(id,Convert.ToInt32(m["game"]),(string)m["league"],(string)m["op"],(string)m["body"]));
+                        break;
+                    case "more":
+                        id=Convert.ToInt32(m["id"]);Reply(await trade.More(id,(string)m["ticket"]));
+                        break;
                 }
             }catch(Exception ex){
-                if(action=="price"){
-                    var detail=ex is InvalidOperationException ? ex.Message :
-                        ex is TaskCanceledException ? "查詢逾時，請稍後重試。" :
-                        ex is System.Net.Http.HttpRequestException ? "連線失敗，請確認網路或改用交易站。" :
+                if(closed)return;
+                if(action=="price"||action=="more"){
+                    var delay=ex as TradeWait;
+                    var detail=ex is InvalidOperationException||delay!=null?ex.Message:
+                        ex is TaskCanceledException?"查詢逾時，請稍後重試。":
+                        ex is HttpRequestException?"連線失敗，請確認網路或改用交易站。":
                         "無法讀取這筆報價，請檢查條件或改用交易站。";
-                    Reply(new {type="result",id,error=detail});
+                    Reply(new {type="result",id,error=detail,retry=delay==null?0:delay.Seconds});
+                }else if(action=="update")Reply(new {type="update",error=true});
+                else if(action=="leagues")Reply(new {type="toast",text="聯盟暫時無法更新，目前使用內建清單。"});
+                else Reply(new {type="toast",text="操作未完成，請稍後再試。"});
+            }
+        }
+        string ImageError(Exception ex){
+            return ex is InvalidOperationException?ex.Message:"無法辨識這張圖片。請改用繁中、清晰的 PNG 截圖或手動貼上。";
+        }
+        async Task FromFile(){
+            dialog=true;
+            try{
+                using(var choose=new OpenFileDialog{Title="選取靈魂之井或符文塑形的截圖",Filter="遊戲截圖|*.png;*.bmp;*.jpg;*.jpeg",RestoreDirectory=true}){
+                    if(choose.ShowDialog(floating.Visible?(Form)floating:this)!=DialogResult.OK)return;
+                    Reply(new {type="toast",text="正在本機辨識截圖…"});
+                    using(var image=await Recognition.LoadFile(choose.FileName)){
+                        var lines=await Recognition.Read(image);
+                        Reply(new {type="ocr",lines,game=2});
+                    }
                 }
-            }
+            }catch(Exception ex){Reply(new {type="ocrError",error=ImageError(ex)});}
+            finally{dialog=false;}
         }
-        protected override void WndProc(ref Message m){
-            if(m.Msg==0x0312 && m.WParam.ToInt32()==GameKey.Id){
-                if(!capturing && GameKey.InGame())CaptureItem();
-                return;
-            }
-            base.WndProc(ref m);
-        }
-        async void CaptureItem(){
+        async void Triggered(int kind,GameTarget target){
+            if(capturing||closed||dialog||isolated||!target.Active())return;
             capturing=true;
+            int game=options.Auto&&target.Game!=0?target.Game:selectedGame;
             try{
-                string text=await GameKey.CopyOnce();
-                if(IsDisposed)return;
-                var point=Cursor.Position;
-                var area=Screen.FromPoint(point).WorkingArea;
-                if(WindowState!=FormWindowState.Normal)WindowState=FormWindowState.Normal;
-                Size=new Size(Math.Min(Width,area.Width),Math.Min(Height,area.Height));
-                Location=new Point(Math.Max(area.Left,Math.Min(point.X+18,area.Right-Width)),
-                                   Math.Max(area.Top,Math.Min(point.Y-90,area.Bottom-Height)));
-                Show();Activate();BringToFront();
-                Reply(new {type="item",text});
-            }finally{capturing=false;}
-        }
-    }
-
-    // Ctrl+D 只在遊戲前景時註冊。每次手動觸發至多讀取一次更新後的文字。
-    sealed class GameKey : IDisposable {
-        public const int Id=0x4281;
-        readonly Form owner;
-        readonly Timer timer=new Timer {Interval=250};
-        bool active;
-        [DllImport("user32.dll")] static extern bool RegisterHotKey(IntPtr h,int id,uint mods,uint vk);
-        [DllImport("user32.dll")] static extern bool UnregisterHotKey(IntPtr h,int id);
-        [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
-        [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr h,out uint pid);
-        [DllImport("user32.dll")] static extern uint GetClipboardSequenceNumber();
-        [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
-        [DllImport("user32.dll")] static extern void keybd_event(byte key,byte scan,uint flags,UIntPtr extra);
-        public GameKey(Form parent){owner=parent;}
-        public static bool InGame(){
-            try{
-                uint pid; GetWindowThreadProcessId(GetForegroundWindow(),out pid);
-                if(pid==0)return false;
-                using(var process=Process.GetProcessById((int)pid))
-                    return Regex.IsMatch(process.ProcessName,@"^PathOfExile(?:2)?(?:[_-](?:x64|steam|egs|kakao|kg|garena|tw))*$",RegexOptions.IgnoreCase);
-            }catch{return false;}
-        }
-        public void Start(){
-            timer.Tick+=delegate{
-                bool game=InGame();
-                if(game&&!active){
-                    active=RegisterHotKey(owner.Handle,Id,0x4002,0x44);
-                    if(!active)owner.Text="星衡　·　Ctrl + D 已被占用，請使用手動貼上";
-                }else if(!game && active){
-                    UnregisterHotKey(owner.Handle,Id);active=false;
+                if(floating.Visible)HideFloating(false);
+                if(kind==3){
+                    if(game!=2)throw new InvalidOperationException("請切換到 PoE 2 再使用辨識。");
+                    Rectangle area;
+                    using(var image=target.Grab(out area)){
+                        Rectangle region=new Rectangle(Point.Empty,image.Size);
+                        if(regionNext){
+                            regionNext=false;
+                            using(var picker=new RegionPicker(image,area)){
+                                if(picker.ShowDialog()!=DialogResult.OK)return;
+                                region=picker.Selected;
+                            }
+                        }
+                        using(var chosen=image.Clone(region,System.Drawing.Imaging.PixelFormat.Format32bppArgb)){
+                            var lines=await Recognition.Read(chosen);
+                            if(closed||!target.Active())return;
+                            ShowPanel(target,true);
+                            Reply(new {type="ocr",game,lines});
+                        }
+                    }
+                }else if(kind==2){
+                    ShowPanel(target,true);
+                    Reply(new {type="menu",game});
+                }else{
+                    var text=await target.CopyOnce(game);
+                    if(closed||!target.Active())return;
+                    ShowPanel(target,kind==1);
+                    Reply(new {type="item",text,game});
                 }
-            };
-            timer.Start();
-        }
-        public static async Task<string> CopyOnce(){
-            uint before=GetClipboardSequenceNumber();
-            if(!InGame() || (GetAsyncKeyState(0x11)&0x8000)==0)return "";
-            keybd_event(0x43,0,0,UIntPtr.Zero);keybd_event(0x43,0,2,UIntPtr.Zero);
-            for(int i=0;i<24;i++){
-                await Task.Delay(18);
-                if(GetClipboardSequenceNumber()==before)continue;
-                await Task.Delay(24);
-                if(!InGame())return "";
-                try{
-                    string text=Clipboard.GetText();
-                    return text.Length<=16000 && Regex.IsMatch(text,@"(?m)^稀有度\s*[:：]") ? text : "";
-                }catch(ExternalException){return "";}
-            }
-            return "";
-        }
-        public void Dispose(){
-            timer.Dispose();
-            if(active && owner.IsHandleCreated)UnregisterHotKey(owner.Handle,Id);
+            }catch(Exception ex){
+                if(!closed){
+                    ShowMain();
+                    if(kind==3)Reply(new {type="ocrError",error=ImageError(ex),game});
+                    else Reply(new {type="toast",text="遊戲熱鍵暫時無法使用，請手動貼上物品。"});
+                }
+            }finally{capturing=false;}
         }
     }
 }

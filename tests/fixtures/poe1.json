@@ -1,0 +1,1218 @@
+[
+  {
+    "name": "blood-filled-vessel-01",
+    "text": "物品種類: 地圖碎片\n稀有度: 普通\n浸血碑器\n--------\n怪物：\n超然的卡洛斯\n焚屍者波莉亞\n燃屍者波莉亞\n41 其他怪物\n怪物等級: 83\n來自: 危城廣場\n--------\n祭祀有優化 20% 恩賜獎勵\n祭祀產生怪物比平常快 20%\n祭祀存活 20% 更多上限怪物\n--------\n可以和地圖同時使用於個人的地圖裝置，將你之前祭祀神壇保存的怪物加入至該地圖的祭祀神壇中。\n",
+    "expected": {
+      "api": "trade",
+      "request": {
+        "query": {
+          "status": {
+            "option": "available"
+          },
+          "stats": [
+            {
+              "type": "and",
+              "filters": [
+                {
+                  "id": "pseudo.pseudo_ritual_unique_monsters",
+                  "value": {
+                    "min": 3
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "pseudo.pseudo_ritual_other_monsters",
+                  "value": {
+                    "min": 41
+                  },
+                  "disabled": true
+                }
+              ]
+            }
+          ],
+          "filters": {
+            "trade_filters": {
+              "filters": {
+                "price": {
+                  "option": "chaos_divine"
+                },
+                "collapse": {
+                  "option": "true"
+                }
+              }
+            }
+          },
+          "type": "浸血碑器"
+        },
+        "sort": {
+          "price": "asc"
+        }
+      }
+    }
+  },
+  {
+    "name": "boots-unique-vestigial-01",
+    "text": "物品種類: 鞋子\n稀有度: 傳奇\n日耀\n殘存 環帶長靴\n--------\n閃避值: 102 (augmented)\n能量護盾: 12\n--------\n需求:\n等級: 54\n敏捷: 27\n智慧: 27\n--------\n插槽: W-W W\n--------\n物品等級: 85\n--------\n{ 殘存固定詞綴— 速度 }\n行動速度不能被調整至低於基礎值\n--------\n{ 傳奇詞綴— 防禦,閃避 }\n增加 88(80-120)% 閃避值\n{ 傳奇詞綴— 元素,火焰,抗性 }\n+36(30-40)% 火焰抗性\n{ 傳奇詞綴— 丟置 }\n增加 22(20-30)% 物品稀有度\n{ 傳奇詞綴— 攻擊,速度 }\n增加 10% 攻擊速度\n{ 傳奇詞綴— 速度 }\n增加 20% 移動速度\n--------\n貴體耀、惜資穎，\n豪門權勢試真金。\n--------\n備註: ~b/o 10 chaos\n",
+    "expected": {
+      "api": "trade",
+      "request": {
+        "query": {
+          "status": {
+            "option": "available"
+          },
+          "stats": [
+            {
+              "type": "and",
+              "filters": [
+                {
+                  "id": "implicit.stat_628716294",
+                  "value": {},
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_3372524247",
+                  "value": {
+                    "min": 35
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_3917489142",
+                  "value": {
+                    "min": 21
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_681332047",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_2250533757",
+                  "value": {},
+                  "disabled": true
+                }
+              ]
+            }
+          ],
+          "filters": {
+            "trade_filters": {
+              "filters": {
+                "collapse": {
+                  "option": "true"
+                }
+              }
+            },
+            "misc_filters": {
+              "filters": {
+                "corrupted": {
+                  "option": "false"
+                },
+                "mutated": {
+                  "option": "false"
+                },
+                "vestigial": {
+                  "option": "true"
+                }
+              }
+            }
+          },
+          "name": "日耀",
+          "type": "環帶長靴"
+        },
+        "sort": {
+          "price": "asc"
+        }
+      }
+    }
+  },
+  {
+    "name": "boots-unique-vestigial-02",
+    "text": "物品種類: 鞋子\n稀有度: 傳奇\n敏銳思維\n殘存 匿蹤短靴\n--------\n閃避值: 441 (augmented)\n能量護盾: 108 (augmented)\n--------\n需求:\n等級: 62\n敏捷: 117\n--------\n插槽: W-W-W\n--------\n物品等級: 85\n--------\n{ 殘存固定詞綴— 元素,火焰,冰冷,閃電,異常狀態 }\n被榮耀瘋癲影響時，免疫元素異常狀態 — 無法使用的值\n（元素異常狀態包含點燃、焦灼、冰緩、冰凍、易碎、感電和殘喘）\n--------\n{ 傳奇詞綴— 防禦,閃避 }\n增加 95(80-100)% 閃避值\n{ 傳奇詞綴— 防禦,能量護盾 }\n+108(100-150) 最大能量護盾\n{ 傳奇詞綴— 能力 }\n+26(20-30) 敏捷\n{ 傳奇詞綴— 能力 }\n+23(20-30) 智慧\n{ 傳奇詞綴 }\n敵人不能偷取你的生命 — 無法使用的值\n{ 傳奇詞綴— 速度 }\n增加 30% 移動速度\n--------\n保持距離，以策安全。\n",
+    "expected": {
+      "api": "trade",
+      "request": {
+        "query": {
+          "status": {
+            "option": "available"
+          },
+          "stats": [
+            {
+              "type": "and",
+              "filters": [
+                {
+                  "id": "implicit.stat_1065479853",
+                  "value": {},
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_3261801346",
+                  "value": {
+                    "min": 25
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_328541901",
+                  "value": {
+                    "min": 22
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_4293455942",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_2250533757",
+                  "value": {},
+                  "disabled": true
+                }
+              ]
+            }
+          ],
+          "filters": {
+            "trade_filters": {
+              "filters": {
+                "collapse": {
+                  "option": "true"
+                }
+              }
+            },
+            "misc_filters": {
+              "filters": {
+                "corrupted": {
+                  "option": "false"
+                },
+                "mutated": {
+                  "option": "false"
+                },
+                "vestigial": {
+                  "option": "true"
+                }
+              }
+            }
+          },
+          "name": "敏銳思維",
+          "type": "匿蹤短靴"
+        },
+        "sort": {
+          "price": "asc"
+        }
+      }
+    }
+  },
+  {
+    "name": "gem-support-01",
+    "text": "物品種類: 輔助寶石\n稀有度: 寶石\n雷鳴湍流輔助\n--------\n卓越, 冰冷, 閃電, 輔助\n等級: 1\n消耗和保留加成: 130%\n--------\n需求:\n等級: 72\n智慧: 114\n--------\n輔助任何可擊中敵人的技能。\n--------\n增加 20% 被輔助技能造成的冰緩效果\n增加 20% 以被輔助的技能施加的感電效果\n當被輔助的技能擊中敵人造成感電時同時使其冰緩，根據感電效果減少行動速度\n（冰緩依據擊中的冰冷傷害總量減少敵人行動速度，至多30%，持續2秒）\n當被輔助的技能擊中敵人造成冰緩時同時使其感電，根據冰緩效果增加承受傷害\n（感電根據擊中的閃電傷害總量，增加至多50%承受傷害，持續2秒）\n\n來自品質的額外效果：\n增加 0(0-10)% 被輔助技能造成異常狀態的持續時間\n（異常狀態包含流血、點燃、焦灼、冰緩、冰凍、易碎、感電、殘喘和中毒）\n--------\n經驗值: 1 / 226,854,909\n--------\n維爾卡伸出手。僅僅一觸，她便\n蜷身倒下，尖叫著，絕望地抓撓自己的背，\n任由甲殼般的恩賜自她脊椎爆裂而出。\n--------\n這是一顆輔助寶石。它並不會為你的角色增加能力數值，但會強化與其連結的技能寶石。將其放置於物品上同樣顏色的插槽並連結想要強化的技能寶石。點擊右鍵從插槽中取出。\n--------\n備註: ~b/o 5 chaos\n",
+    "expected": {
+      "api": "trade",
+      "request": {
+        "query": {
+          "status": {
+            "option": "available"
+          },
+          "stats": [
+            {
+              "type": "and",
+              "filters": []
+            }
+          ],
+          "filters": {
+            "trade_filters": {
+              "filters": {
+                "price": {
+                  "option": "chaos_divine"
+                },
+                "collapse": {
+                  "option": "true"
+                }
+              }
+            },
+            "misc_filters": {
+              "filters": {
+                "corrupted": {
+                  "option": "false"
+                }
+              }
+            }
+          },
+          "type": "雷鳴湍流輔助"
+        },
+        "sort": {
+          "price": "asc"
+        }
+      }
+    }
+  },
+  {
+    "name": "jewel-unique-adorned-01",
+    "text": "物品種類: 珠寶\n稀有度: 傳奇\n朝氣之靈\n赤紅珠寶\n--------\n僅限: 1\n--------\n物品等級: 82\n--------\n{ 傳奇詞綴 }\n增加12(0-100)%天賦樹插槽內的已汙染魔法珠寶效果\n--------\n在巔峰時期，瓦爾在陽光下閃閃發光。\n十年，一個世紀，一個劫際的繁榮…\n現在只不過是一時的奇蹟。\n--------\n放置到一個天賦樹的珠寶插槽中以產生效果。右鍵點擊以移出插槽。\n--------\n已汙染\n--------\n備註: ~b/o 1 regret\n",
+    "expected": {
+      "api": "trade",
+      "request": {
+        "query": {
+          "status": {
+            "option": "available"
+          },
+          "stats": [
+            {
+              "type": "and",
+              "filters": [
+                {
+                  "id": "explicit.stat_461663422",
+                  "value": {
+                    "min": 2
+                  },
+                  "disabled": false
+                }
+              ]
+            }
+          ],
+          "filters": {
+            "trade_filters": {
+              "filters": {
+                "collapse": {
+                  "option": "true"
+                }
+              }
+            },
+            "misc_filters": {
+              "filters": {
+                "corrupted": {
+                  "option": "true"
+                },
+                "mutated": {
+                  "option": "false"
+                },
+                "vestigial": {
+                  "option": "false"
+                }
+              }
+            }
+          },
+          "name": "朝氣之靈",
+          "type": "赤紅珠寶"
+        },
+        "sort": {
+          "price": "asc"
+        }
+      }
+    }
+  },
+  {
+    "name": "map-blighted-magic-01",
+    "text": "物品種類: 地圖\n稀有度: 魔法\n豐饒的傾斜之凋落的 地圖（階級 8）\n--------\n地圖區域: 致命岩灘\n物品數量: +26% (augmented)\n物品稀有度: +16% (augmented)\n怪物群大小: +10% (augmented)\n--------\n物品等級: 83\n--------\n怪物等級：75\n--------\n{ 固定詞綴 }\n區域被毒菌滋長蔓延\n地圖物品數量詞綴同時以 20% 的值影響凋落保險箱\n最多可以抹油 3 次 — 無法使用的值\n此區域原生怪物被移除 — 無法使用的值\n--------\n{ 前綴 \"豐饒的\"(階層：1)— 生命 }\n31(30-39)% 更多怪物生命\n{ 後綴 \"傾斜之\"(階層：1)— 攻擊 }\n怪物增加 40% 命中值\n玩家 -15% 防止壓抑法術傷害的總量\n（ 阻止40% 來自被壓抑的擊中，並避免它們所施加異常狀態傷害 ）\n--------\n透過個人的地圖裝置來使用這張地圖以前往這個階級或更低的該地圖。每張地圖只能被使用一次。\n",
+    "expected": {
+      "api": "trade",
+      "request": {
+        "query": {
+          "status": {
+            "option": "available"
+          },
+          "stats": [
+            {
+              "type": "and",
+              "filters": []
+            }
+          ],
+          "filters": {
+            "trade_filters": {
+              "filters": {
+                "price": {
+                  "option": "chaos_divine"
+                },
+                "collapse": {
+                  "option": "true"
+                }
+              }
+            },
+            "type_filters": {
+              "filters": {
+                "rarity": {
+                  "option": "nonunique"
+                }
+              }
+            },
+            "misc_filters": {
+              "filters": {
+                "corrupted": {
+                  "option": "false"
+                },
+                "fractured_item": {
+                  "option": "false"
+                },
+                "split": {
+                  "option": "false"
+                },
+                "mirrored": {
+                  "option": "false"
+                }
+              }
+            },
+            "map_filters": {
+              "filters": {
+                "map_tier": {
+                  "min": 8,
+                  "max": 8
+                },
+                "map_blighted": {
+                  "option": "true"
+                }
+              }
+            }
+          },
+          "type": {
+            "discriminator": "blighted",
+            "option": "10021"
+          }
+        },
+        "sort": {
+          "price": "asc"
+        }
+      }
+    }
+  },
+  {
+    "name": "map-blighted-normal-01",
+    "text": "物品種類: 地圖\n稀有度: 普通\n凋落的 地圖（階級 14）\n--------\n地圖區域: 禁忌之森\n--------\n物品等級: 83\n--------\n怪物等級：81\n--------\n{ 固定詞綴 }\n區域被毒菌滋長蔓延\n地圖物品數量詞綴同時以 20% 的值影響凋落保險箱\n最多可以抹油 3 次 — 無法使用的值\n此區域原生怪物被移除 — 無法使用的值\n--------\n透過個人的地圖裝置來使用這張地圖以前往這個階級或更低的該地圖。每張地圖只能被使用一次。\n",
+    "expected": {
+      "api": "trade",
+      "request": {
+        "query": {
+          "status": {
+            "option": "available"
+          },
+          "stats": [
+            {
+              "type": "and",
+              "filters": []
+            }
+          ],
+          "filters": {
+            "trade_filters": {
+              "filters": {
+                "price": {
+                  "option": "chaos_divine"
+                },
+                "collapse": {
+                  "option": "true"
+                }
+              }
+            },
+            "type_filters": {
+              "filters": {
+                "rarity": {
+                  "option": "nonunique"
+                }
+              }
+            },
+            "misc_filters": {
+              "filters": {
+                "corrupted": {
+                  "option": "false"
+                },
+                "fractured_item": {
+                  "option": "false"
+                },
+                "split": {
+                  "option": "false"
+                },
+                "mirrored": {
+                  "option": "false"
+                }
+              }
+            },
+            "map_filters": {
+              "filters": {
+                "map_tier": {
+                  "min": 14,
+                  "max": 14
+                },
+                "map_blighted": {
+                  "option": "true"
+                }
+              }
+            }
+          },
+          "type": {
+            "discriminator": "blighted",
+            "option": "26156"
+          }
+        },
+        "sort": {
+          "price": "asc"
+        }
+      }
+    }
+  },
+  {
+    "name": "map-blighted-rare-01",
+    "text": "物品種類: 地圖\n稀有度: 稀有\n汙濁方向\n凋落的 地圖（階級 14）\n--------\n地圖區域: 禁忌之森\n物品數量: +58% (augmented)\n物品稀有度: +33% (augmented)\n怪物群大小: +22% (augmented)\n--------\n物品等級: 83\n--------\n怪物等級：81\n--------\n{ 固定詞綴 }\n區域被毒菌滋長蔓延\n地圖物品數量詞綴同時以 20% 的值影響凋落保險箱\n最多可以抹油 3 次 — 無法使用的值\n此區域原生怪物被移除 — 無法使用的值\n--------\n{ 前綴 \"抗滲的\"(階層：1)— 物理,混沌,攻擊,異常狀態 }\n怪物有 50% 機率避免中毒、穿刺和流血\n{ 前綴 \"燃燒的\"(階層：1)— 傷害,物理,元素,火焰 }\n怪物造成 100(90-110)% 額外物理傷害視為火焰\n{ 前綴 \"霸主的\"(階層：1)— 攻擊,法術,速度 }\n傳奇頭目增加 25% 傷害\n傳奇頭目增加 30% 攻擊速度及施放速度\n{ 後綴 \"瘀血之\"(階層：1)— 生命,魔力,防禦,能量護盾 }\n玩家不能回復生命、魔力和能量護盾 — 無法使用的值\n--------\n透過個人的地圖裝置來使用這張地圖以前往這個階級或更低的該地圖。每張地圖只能被使用一次。\n",
+    "expected": {
+      "api": "trade",
+      "request": {
+        "query": {
+          "status": {
+            "option": "available"
+          },
+          "stats": [
+            {
+              "type": "and",
+              "filters": []
+            }
+          ],
+          "filters": {
+            "trade_filters": {
+              "filters": {
+                "price": {
+                  "option": "chaos_divine"
+                },
+                "collapse": {
+                  "option": "true"
+                }
+              }
+            },
+            "type_filters": {
+              "filters": {
+                "rarity": {
+                  "option": "nonunique"
+                }
+              }
+            },
+            "misc_filters": {
+              "filters": {
+                "corrupted": {
+                  "option": "false"
+                },
+                "fractured_item": {
+                  "option": "false"
+                },
+                "split": {
+                  "option": "false"
+                },
+                "mirrored": {
+                  "option": "false"
+                }
+              }
+            },
+            "map_filters": {
+              "filters": {
+                "map_tier": {
+                  "min": 14,
+                  "max": 14
+                },
+                "map_blighted": {
+                  "option": "true"
+                }
+              }
+            }
+          },
+          "type": {
+            "discriminator": "blighted",
+            "option": "26156"
+          }
+        },
+        "sort": {
+          "price": "asc"
+        }
+      }
+    }
+  },
+  {
+    "name": "map-rare-01",
+    "text": "物品種類: 地圖\n稀有度: 稀有\n死寂禮拜\n地圖（階級 16）\n--------\n物品數量: +84% (augmented)\n物品稀有度: +102% (augmented)\n怪物群大小: +62% (augmented)\n更多地圖: +35% (augmented)\n更多聖甲蟲: +53% (augmented)\n更多通貨: +47% (augmented)\n--------\n物品等級: 83\n--------\n怪物等級：83\n--------\n{ 固定詞綴 }\n區域受到開創者的記憶影響\n{ 固定詞綴 }\n區域受到開創者的記憶影響\n--------\n{ 前綴 \"易爆之\"(階層：1) }\n稀有怪物擁有核息\n{ 前綴 \"懲戒的\"(階層：1) }\n稀有怪物擁有會反射 1500 物理傷害的物理荊棘\n稀有怪物擁有會反射 2500 元素傷害的元素荊棘\n{ 前綴 \"放大的\"(階層：1) }\n增加怪物 100% 範圍效果\n怪物發射 2 額外投射物\n{ 後綴 \"珍藏之\"(階層：1) }\n釋界干擾玩家\n{ 後綴 \"耐久之\"(階層：1) }\n怪物耐力球上限 +1\n怪物擊中時獲得 1 顆耐力球\n{ 後綴 \"腐朽之\"(階層：1) }\n區域內含有不穩定的惡魔觸手\n--------\n透過個人的地圖裝置來使用這張地圖以前往這個階級或更低的該地圖。每張地圖只能被使用一次。\n",
+    "expected": {
+      "api": "trade",
+      "request": {
+        "query": {
+          "status": {
+            "option": "available"
+          },
+          "stats": [
+            {
+              "type": "and",
+              "filters": [
+                {
+                  "id": "pseudo.pseudo_map_more_map_drops",
+                  "value": {
+                    "min": 31
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "pseudo.pseudo_map_more_currency_drops",
+                  "value": {
+                    "min": 42
+                  },
+                  "disabled": false
+                },
+                {
+                  "id": "implicit.stat_2696470877",
+                  "value": {},
+                  "disabled": false
+                },
+                {
+                  "id": "explicit.stat_1706239920",
+                  "value": {
+                    "min": 100
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_3278889477",
+                  "value": {
+                    "min": 1500
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_3938822425",
+                  "value": {
+                    "min": 2500
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_1708461270",
+                  "value": {
+                    "min": 100
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_1309819744",
+                  "value": {
+                    "min": 2
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_1594156261",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_4067268731",
+                  "value": {
+                    "min": 1
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_1943574423",
+                  "value": {},
+                  "disabled": true
+                }
+              ]
+            },
+            {
+              "type": "count",
+              "value": {
+                "min": 1
+              },
+              "disabled": true,
+              "filters": [
+                {
+                  "id": "explicit.stat_687813731",
+                  "value": {
+                    "min": 100
+                  },
+                  "disabled": true
+                },
+                {
+                  "id": "explicit.stat_3707756896",
+                  "value": {
+                    "min": 100
+                  },
+                  "disabled": true
+                }
+              ]
+            }
+          ],
+          "filters": {
+            "trade_filters": {
+              "filters": {
+                "price": {
+                  "option": "chaos_divine"
+                },
+                "collapse": {
+                  "option": "true"
+                }
+              }
+            },
+            "type_filters": {
+              "filters": {
+                "rarity": {
+                  "option": "nonunique"
+                }
+              }
+            },
+            "misc_filters": {
+              "filters": {
+                "corrupted": {
+                  "option": "false"
+                },
+                "fractured_item": {
+                  "option": "false"
+                },
+                "split": {
+                  "option": "false"
+                },
+                "mirrored": {
+                  "option": "false"
+                }
+              }
+            },
+            "map_filters": {
+              "filters": {
+                "map_tier": {
+                  "min": 16,
+                  "max": 16
+                },
+                "map_blighted": {
+                  "option": "false"
+                },
+                "map_uberblighted": {
+                  "option": "false"
+                },
+                "map_iiq": {
+                  "min": 75
+                },
+                "map_packsize": {
+                  "min": 55
+                }
+              }
+            }
+          },
+          "type": {
+            "discriminator": "map",
+            "option": "地圖"
+          }
+        },
+        "sort": {
+          "price": "asc"
+        }
+      }
+    }
+  },
+  {
+    "name": "mercenary-warrant-01",
+    "text": "物品種類: 地圖碎片\n稀有度: 普通\n傭兵契約書\n--------\n維拉．猜疑者\n--------\n流派: 風暴之手\n傭兵等級: 83\n--------\n導電\n增加效果範圍(階層：2)\n高階更多持續時間(階層：3)\n--------\n咒符之力\n增加效果範圍(階層：2)\n高階更多持續時間(階層：3)\n--------\n電球\n高階多重投射物(階層：3)\n元素專注(階層：2)\n閃電穿透(階層：2)\n高階投射物加速(階層：3)\n--------\n高階風暴呼喚\n元素專注(階層：2)\n高階冷卻時間恢復(階層：3)\n低階秘能爆發(階層：1)\n感電機率(階層：2)\n高階閃電穿透(階層：3)\n--------\n閃電淨化\n--------\n雷霆\n--------\n右鍵點擊此物品以查看傭兵細節。\n可於個人的地圖裝置和地圖一起使用，使這位先前已對戰過的傭兵再次於區域內出現並再戰。\n",
+    "expected": {
+      "api": "trade",
+      "request": {
+        "query": {
+          "status": {
+            "option": "available"
+          },
+          "stats": [
+            {
+              "type": "and",
+              "filters": [
+                {
+                  "id": "mercenary.skill_41484",
+                  "value": {},
+                  "disabled": false
+                },
+                {
+                  "id": "mercenary.skill_33661",
+                  "value": {},
+                  "disabled": false
+                },
+                {
+                  "id": "mercenary.skill_63233",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.skill_38326",
+                  "value": {},
+                  "disabled": true
+                }
+              ]
+            },
+            {
+              "type": "mercenary",
+              "disabled": true,
+              "filters": [
+                {
+                  "id": "mercenary.skill_41484",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_26568",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_53342",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_19113",
+                  "value": {},
+                  "disabled": true
+                }
+              ]
+            },
+            {
+              "type": "mercenary",
+              "disabled": true,
+              "filters": [
+                {
+                  "id": "mercenary.skill_33661",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_26568",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_53342",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_19113",
+                  "value": {},
+                  "disabled": true
+                }
+              ]
+            },
+            {
+              "type": "mercenary",
+              "disabled": true,
+              "filters": [
+                {
+                  "id": "mercenary.skill_5893",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_49419",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_14517",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_37388",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_31600",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_41256",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_26815",
+                  "value": {},
+                  "disabled": true
+                }
+              ]
+            },
+            {
+              "type": "mercenary",
+              "disabled": true,
+              "filters": [
+                {
+                  "id": "mercenary.skill_3148",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_10608",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_26815",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_37388",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_31600",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_64846",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_38046",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_65120",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_1751",
+                  "value": {},
+                  "disabled": true
+                }
+              ]
+            }
+          ],
+          "filters": {
+            "trade_filters": {
+              "filters": {
+                "price": {
+                  "option": "chaos_divine"
+                },
+                "collapse": {
+                  "option": "true"
+                }
+              }
+            },
+            "misc_filters": {
+              "filters": {
+                "ilvl": {
+                  "min": 83
+                }
+              }
+            }
+          },
+          "type": {
+            "discriminator": "mercenary_warrant",
+            "option": "ElementalWitchLightning"
+          }
+        },
+        "sort": {
+          "price": "asc"
+        }
+      }
+    }
+  },
+  {
+    "name": "mercenary-warrant-02",
+    "text": "物品種類: 地圖碎片\n稀有度: 普通\n傭兵契約書\n--------\n黎榭爾．第五人\n--------\n流派: 動能師\n傭兵等級: 83\n--------\n元素要害\n增加效果範圍(階層：2)\n快速施放(階層：2)\n--------\n烈焰之牆\n快速施放(階層：2)\n高階效果範圍(階層：3)\n--------\n力量爆破．聚集\n穿透(階層：2)\n暴擊傷害(階層：2)\n高階分裂(階層：3)\n高階快速攻擊(階層：3)\n--------\n力量驟雨．衝擊\n暴擊率(階層：2)\n暴擊傷害(階層：2)\n快速攻擊(階層：2)\n元素攻擊傷害(階層：2)\n--------\n迅捷\n--------\n烈焰衝刺\n冷卻時間恢復(階層：2)\n快速施放(階層：2)\n--------\n右鍵點擊此物品以查看傭兵細節。\n可於個人的地圖裝置和地圖一起使用，使這位先前已對戰過的傭兵再次於區域內出現並再戰。\n",
+    "expected": {
+      "api": "trade",
+      "request": {
+        "query": {
+          "status": {
+            "option": "available"
+          },
+          "stats": [
+            {
+              "type": "and",
+              "filters": [
+                {
+                  "id": "mercenary.skill_5689",
+                  "value": {},
+                  "disabled": false
+                },
+                {
+                  "id": "mercenary.skill_57450",
+                  "value": {},
+                  "disabled": false
+                },
+                {
+                  "id": "mercenary.skill_52155",
+                  "value": {},
+                  "disabled": true
+                }
+              ]
+            },
+            {
+              "type": "mercenary",
+              "disabled": true,
+              "filters": [
+                {
+                  "id": "mercenary.skill_5689",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_53342",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_19113",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_38851",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_8607",
+                  "value": {},
+                  "disabled": true
+                }
+              ]
+            },
+            {
+              "type": "mercenary",
+              "disabled": true,
+              "filters": [
+                {
+                  "id": "mercenary.skill_57450",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_19113",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_38851",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_8607",
+                  "value": {},
+                  "disabled": true
+                }
+              ]
+            },
+            {
+              "type": "mercenary",
+              "disabled": true,
+              "filters": [
+                {
+                  "id": "mercenary.skill_16356",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_32052",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_50485",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_56267",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_27970",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_32189",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_55659",
+                  "value": {},
+                  "disabled": true
+                }
+              ]
+            },
+            {
+              "type": "mercenary",
+              "disabled": true,
+              "filters": [
+                {
+                  "id": "mercenary.skill_32089",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_61471",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_62220",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_32189",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_55659",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_987",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_50485",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_44886",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_28416",
+                  "value": {},
+                  "disabled": true
+                }
+              ]
+            },
+            {
+              "type": "mercenary",
+              "disabled": true,
+              "filters": [
+                {
+                  "id": "mercenary.skill_56180",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_48875",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_10608",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_38851",
+                  "value": {},
+                  "disabled": true
+                },
+                {
+                  "id": "mercenary.support_8607",
+                  "value": {},
+                  "disabled": true
+                }
+              ]
+            },
+            {
+              "type": "not",
+              "disabled": false,
+              "filters": [
+                {
+                  "id": "mercenary.skill_12583",
+                  "value": {},
+                  "disabled": false
+                }
+              ]
+            }
+          ],
+          "filters": {
+            "trade_filters": {
+              "filters": {
+                "price": {
+                  "option": "chaos_divine"
+                },
+                "collapse": {
+                  "option": "true"
+                }
+              }
+            },
+            "misc_filters": {
+              "filters": {
+                "ilvl": {
+                  "min": 83
+                }
+              }
+            }
+          },
+          "type": {
+            "discriminator": "mercenary_warrant",
+            "option": "MiscScionWandAttacks"
+          }
+        },
+        "sort": {
+          "price": "asc"
+        }
+      }
+    }
+  },
+  {
+    "name": "ultimatum-01",
+    "text": "物品種類: 其它\n稀有度: 通貨\n最後通牒雕刻\n--------\n挑戰: 存活\n區域等級: 83\n需求獻祭: 可鏡像、稀有物品\n獎勵: 物品和複製品\n--------\n極凍 III\n(許多冰凍的膿瘡會持續出現冰緩你，當你靠近時迅速爆炸)\n飛刃舞步 IV\n(更多刀刃持續出現並向你發射，擊中時造成腐化之血並留下一道鮮血地面)\n不幸運暴擊\n(你的暴擊率很不幸\n怪物減少承受 50% 來自暴擊的額外傷害)\n魔力消耗的閃電傷害\n(承受 1000% 魔力消耗的閃電傷害)\n奸詐光環\n(你影響友方的光環同時影響敵人)\n暫時失效\n(每 8 秒你和你的召喚物有 2 秒不會造成傷害)\n破碎盾牌\n(你無法格擋)\n致命怪物\n(怪物擊中必定暴擊)\n抗性怪物\n(怪物 +50% 全部抗性)\n輕巧怪物\n(怪物壓抑法術傷害和增加 500% 閃避值)\n增加 50% 怪物傷害\n200% 更多怪物生命\n--------\n可以使用於個人地圖裝置以開啟前往試煉大師地盤的傳送門，並完成他的挑戰。挑戰開始時傳送門就會關閉。在檢視你的輿圖時，右鍵點擊此物品以定位其所在。\n",
+    "expected": {
+      "api": "trade",
+      "request": {
+        "query": {
+          "status": {
+            "option": "available"
+          },
+          "stats": [
+            {
+              "type": "and",
+              "filters": []
+            }
+          ],
+          "filters": {
+            "trade_filters": {
+              "filters": {
+                "price": {
+                  "option": "chaos_divine"
+                },
+                "collapse": {
+                  "option": "true"
+                }
+              }
+            },
+            "map_filters": {
+              "filters": {
+                "area_level": {
+                  "min": 83
+                }
+              }
+            },
+            "ultimatum_filters": {
+              "filters": {
+                "ultimatum_challenge": {
+                  "option": "Survival"
+                },
+                "ultimatum_reward": {
+                  "option": "MirrorRare"
+                }
+              }
+            }
+          },
+          "type": "最後通牒雕刻"
+        },
+        "sort": {
+          "price": "asc"
+        }
+      }
+    }
+  }
+]

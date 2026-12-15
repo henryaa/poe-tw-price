@@ -17,12 +17,20 @@
 <symbol id="sliders" viewBox="0 0 24 24"><path d="M3 7h5m4 0h9M3 17h10m4 0h4"/><circle cx="10" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></symbol>
 <symbol id="chart" viewBox="0 0 24 24"><path d="M4 4v16h16M9 15v-3m5 3V5m5 10V9"/></symbol>
 <symbol id="downloadIcon" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+<symbol id="prefsIcon" viewBox="0 0 24 24"><path d="m9 3 1 2h4l1-2 4 3-1 2 2 3h2v4h-3l-1 2 1 2-4 2-1-2h-3l-1 2-4-2 1-2-1-2H2v-4h2l2-3-1-2Z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="stars" viewBox="0 0 24 24"><path d="m10 3 2 7 7 2-7 2-2 7-2-7-6-2 6-2Zm9 0v5m-2.5-2.5h5"/></symbol>
 </defs></svg>
+<div id="overlayBar" hidden>
+  <span id="overlayLabel">星衡 · 快速查價</span>
+  <span class="flex"><button id="pin" class="chip">鎖定</button><button class="chip" id="hide">收起　Esc</button></span>
+</div>
 <header><div class="bar">
   <div class="brand"><img src="mark.svg" width="44" height="44" alt=""><strong>星衡</strong><span>流亡黯道<br>台服查價器</span></div>
   <div class="tools">
     <div class="switch" role="group" aria-label="遊戲版本"><button id="poe2" aria-pressed="true">PoE 2</button><button id="poe1" aria-pressed="false">PoE 1</button></div>
     <select id="league" aria-label="台服聯盟"></select>
+    <button id="toolbox" class="miniBtn"><svg><use href="#stars"/></svg>工具</button>
+    <button id="prefs" class="miniBtn" title="設定" aria-label="設定"><svg><use href="#prefsIcon"/></svg></button>
     <button class="link" id="help" aria-label="使用說明">?</button>
   </div>
 </div></header>
@@ -31,6 +39,8 @@
   <span id="keys" hidden>遊戲內 <kbd>Ctrl</kbd> + <kbd>D</kbd> 查價　<kbd>Esc</kbd> 收起</span>
   <a id="download" href="https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-win-x64.zip"><svg><use href="#downloadIcon"/></svg>Windows 免安裝版</a>
 </div>
+<div id="hotWarning" role="status" hidden></div>
+<div id="updateBanner" class="flex" hidden><span id="updateTag"></span><button class="chip" id="showRelease">查看新版</button><button class="link" id="skipRelease">略過此版</button></div>
 <div id="customLine" hidden><label>自訂台服聯盟 <input id="custom" maxlength="60" placeholder="輸入交易站顯示的完整名稱"></label></div>
 <main>
 <section class="card entry">
@@ -42,12 +52,13 @@
   </div>
   <div id="error" role="alert" hidden></div>
   <div id="item" hidden>
-    <div class="itembar"><div><span id="kind"></span><strong id="name"></strong><small id="base"></small></div><button id="edit" class="link">編輯</button></div>
+    <div class="itembar"><div><span id="kind"></span><strong id="name"></strong><small id="base"></small></div><div id="itemButtons" class="flex"><button id="edit" class="link">編輯</button></div></div>
     <div id="notice"></div>
+    <div id="choice" class="pair"></div>
   </div>
   <div class="heading line"><h2><svg><use href="#sliders"/></svg>查價條件</h2><button id="reset" class="link">重設</button></div>
-  <div class="pair"><label>掛單狀態<select id="status"></select></label><label id="payLabel"><span>計價通貨</span><select id="currency"></select></label></div>
-  <div class="pair" id="extra"></div>
+  <div id="filtersLine" class="pair two"><label>掛單狀態<select id="status"></select></label><label id="payLabel"><span>計價通貨</span><select id="currency"></select></label><label>上架時間<select id="listed"></select></label></div>
+  <details id="advanced" hidden><summary>等級、品質與其他條件</summary><div class="pair" id="extra"></div></details>
   <div id="mods"></div>
   <div class="actions">
     <button id="price" class="primary" disabled><svg><use href="#lens"/></svg><span>查詢台服價格</span></button>
@@ -57,12 +68,55 @@
 </section>
 <section class="card result">
   <div class="heading"><h2><svg><use href="#chart"/></svg><span id="resultTitle">掛單行情</span></h2><small id="stamp"></small></div>
+  <div id="progress" role="status" hidden></div>
   <div id="output" aria-live="polite"></div>
 </section>
 </main>
 <footer><span>非官方工具，與 Grinding Gear Games 無關，亦未獲其背書。</span><a id="repo" href="https://github.com/henryaa/poe-tw-price">GitHub <svg><use href="#up"/></svg></a></footer>
 </div>
+<div id="toast" role="status" hidden></div>
+<aside id="peek" hidden></aside>
+<dialog id="detail"><div class="heading"><h2 id="detailPrice">物品明細</h2><button class="link" data-close>關閉</button></div><div id="detailBody"></div></dialog>
+<dialog id="preferences"><div class="heading"><h2>星衡設定</h2><button class="link" data-close>關閉</button></div>
+<div class="prefGroup">
+  <h3>查價與外觀</h3>
+  <div class="pair">
+    <label>預設詞綴容差<select id="optTolerance"></select></label>
+    <label>配色<select id="optTheme"><option value="night">星夜</option><option value="jade">碧淵</option><option value="iris">暮紫</option><option value="amber">暖砂</option></select></label>
+    <label>文字大小<select id="optFont"><option value="normal">標準</option><option value="large">大字</option><option value="xlarge">特大</option></select></label>
+    <label class="desktopOnly">懸浮面板透明度<select id="optOpacity"><option value="100">不透明</option><option value="95">95% 不透明</option><option value="90">90% 不透明</option><option value="80">80% 不透明</option></select></label>
+  </div>
+  <p>容差改動會套用至下一件物品。遊戲版本、聯盟與查價偏好只儲存在本機。</p>
+</div>
+<div class="prefGroup desktopOnly">
+  <h3>遊戲與熱鍵</h3>
+  <div class="pair">
+    <label>快速查價<select id="optQuick"></select></label>
+    <label>鎖定查價<select id="optLocked"></select></label>
+    <label>打開工具<select id="optMenu"></select></label>
+    <label>單次畫面辨識<select id="optScan"></select></label>
+  </div>
+  <div id="switches"></div>
+  <p>只在遊戲位於前景時註冊。手動按查價鍵會取代剪貼簿，二代採進階複製。畫面辨識只擷取這一次的遊戲視窗，絕不把截圖送到網路。</p>
+</div>
+<div class="prefGroup"><h3>星衡 v1.1.0 · 照影</h3>
+  <div class="flex"><button class="chip" id="updates">查看新版</button><button class="chip" id="report">回報問題</button><button class="chip" id="restore">還原預設設定</button></div>
+  <p id="updateStatus" role="status"></p>
+  <details id="logPanel"><summary>本次執行記錄</summary>
+    <p>僅保留本次開啟後最近 20 筆狀態，不記錄物品文字、帳號、截圖或書籤。回報時可自行附上。</p>
+    <pre id="logText"></pre>
+    <div class="flex"><button id="copyLog" class="chip">複製摘要</button><button id="clearLog" class="link">清除記錄</button></div>
+  </details>
+</div>
+</dialog>
+<dialog id="utility"><div class="heading"><h2><svg><use href="#stars"/></svg>星衡工具</h2><button class="link" data-close>關閉</button></div>
+<div id="utilityTabs" class="tabs"></div><div id="utilityBody"></div></dialog>
 <dialog id="guide"><div class="heading"><h2>使用星衡</h2><button class="link" id="close">關閉</button></div>
-<ol><li>先選擇遊戲和台服聯盟。若新聯盟尚未列出，可自訂完整名稱。</li><li>在遊戲中將游標移到物品上，按 Ctrl + C，回到這裡按 Ctrl + V。也可以直接輸入繁中名稱。</li><li>Windows 版在遊戲前景時可按 Ctrl + D。星衡會送出一次複製，讀取這次的物品文字。傳奇和通貨會直接查價，稀有裝備可先勾選詞綴。按 Esc 收起視窗。</li><li>網頁版會在新分頁開啟台服交易站。若網站要求登入，請在官方頁面操作。免安裝版可以直接查看匿名掛單。</li><li>掛單是賣方開價。以同一通貨比較，別把少數低價當成成交價。</li></ol>
-<p>只保留版本與聯盟偏好。物品在本機解析，只把查詢條件送往 pathofexile.tw。</p></dialog>
+<ol><li>先選擇遊戲與台服聯盟。新聯盟可自訂完整名稱。</li>
+<li>在遊戲裡把游標移到物品上，按 Ctrl + C，再到這裡按 Ctrl + V。二代可用 Ctrl + Alt + C 複製進階詞綴。</li>
+<li>Windows 版預設按 Ctrl + D 快查，按住 Ctrl 或移入浮窗可繼續操作。Ctrl + Alt + D 鎖定面板，Esc 收起。也可以在設定中改用獨立視窗。</li>
+<li>稀有裝備先核對勾選的合計數值。可切換「同類」與「底材」、修改上下限，或展開原始詞綴指定破裂、褻瀆等機制。變更容差或比對方式會重新計算條件。</li>
+<li>桌面版點擊掛單可看裝備。雙幣模式只篩選讀到的掛單，樣本有限。網頁版前往官方交易站查價，必要時需登入。</li>
+<li>工具列提供倉庫搜尋字串與書籤。桌面版可按 Shift + Space 開啟工具，按 Ctrl + Shift + R 在二代遊戲中做一次畫面辨識。</li></ol>
+<p>設定及手動儲存的書籤留在本機。物品在本機解析，查價只送出條件，價格為賣家開價。</p></dialog>
 </body></html>
