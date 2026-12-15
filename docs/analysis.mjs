@@ -69,7 +69,7 @@ export function analyze(text,market,{league='標準模式',tolerance=10,candidat
   }
   if(!clean.match(rarityLine))throw Error('找不到物品稀有度，請複製完整物品。')
   if(/^稀有度\s*[:：]\s*任務/m.test(clean))throw Error('任務物品無法查價。')
-  const input=clean.replace(/^(物品種類|稀有度|物品等級|堆疊數量)\s*[:：]\s*/gm,'$1: ')
+  const input=clean.replace(/^\{[^\n}]+\}$/gm,l=>l.replace(/(?:階級|階層)\s*[:：]\s*(\d+)/g,'階層：$1')).replace(/^(物品種類|稀有度|物品等級|堆疊數量)\s*[:：]\s*/gm,'$1: ')
   mod.setHostOptions?.({language:'cmn-Hant',uiLanguage:'cmn-Hant',searchStatRange:tolerance})
   let parsed=safelyParse(mod,input)
   if(game===2&&!input.includes('{')&&(!parsed.ok||!parsed.item.newMods?.length||parsed.unknownModifiers?.length)){
@@ -128,18 +128,7 @@ export function describeStat(stat){
   if((text.match(/#/g)||[]).length>1)return text+'（均值 '+v+'）'
   return text.replace('#',String(v)).replace(/\+-/g,'-')
 }
-export function statTiers(stat){
-  const labels=new Set()
-  for(const s of stat.sources||[]){
-    const info=s.modifier?.info
-    if(!info)continue
-    const list=info.tierCandidates?.length?info.tierCandidates:info.tier?[info.tier]:[]
-    if(!list.length)continue
-    const tier=list.map(n=>'T'+n).join('/')
-    labels.add((info.type==='desecrated'?'褻瀆 ':'')+(info.tierInferred?'推定 ':'')+tier)
-  }
-  return [...labels].join(' · ')
-}
+export {parsedGrades as statTiers} from './tiers.mjs'
 export function markStat(sheet,stat,mode) {
   if(!sheet.mod.mechanismOptions(stat,sheet.item).includes(mode))throw Error('這條詞綴無法切換到指定的機制。')
   sheet.mod.selectMechanism(allRows(sheet),stat,mode)

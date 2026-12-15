@@ -1,4 +1,6 @@
-import {ages,allRows,describeStat,markStat,mechanismNames,plan,presetLabels,statTiers} from './analysis.mjs'
+import {ages,allRows,describeStat,markStat,mechanismNames,plan,presetLabels} from './analysis.mjs'
+import {filterGrade} from './tiers.mjs'
+import {gradeTag} from './ui.mjs'
 import {money} from './core.mjs'
 import {$,button,choices,drop,error,labeled,node,native,store} from './ui.mjs'
 
@@ -24,7 +26,8 @@ export class FilterPanel {
     }
   }
 
-  mount(sheet,game){
+  mount(sheet,game,grades){
+    this.grades=grades
     this.sheet=sheet
     this.game=game
     this.edits={}
@@ -199,8 +202,8 @@ export class FilterPanel {
     ck.type='checkbox';ck.value=stat.tradeId?.[0]||''
     ck.onchange=()=>{stat.disabled=!ck.checked;this.sync();this.changed()}
     label.append(ck,node('span',title));box.append(label)
-    const sub=node('div','','modSub'),tier=['property','pseudo'].includes(stat.tag)?'':statTiers(stat)
-    if(tier)sub.append(node('span',tier,'tier'))
+    const sub=node('div','','modSub'),tier=simple?'':filterGrade(stat,sheet,this.grades)
+    if(tier)sub.append(gradeTag(tier))
     const options=simple?[]:sheet.mod.mechanismOptions(stat,sheet.item)
     let mech
     if(options.length>1){

@@ -208,6 +208,17 @@ namespace XingHeng {
                             Reply(new {type="toast",text="已複製到剪貼簿。"});
                         }
                         break;
+                    case "locate":
+                        id=Convert.ToInt32(m["id"]);
+                        Reply(await trade.Locate(id,(string)m["ticket"]));
+                        break;
+                    case "openLocated":
+                        id=Convert.ToInt32(m["id"]);
+                        var link=trade.Redeem((string)m["receipt"]);
+                        if(link==null)throw new InvalidOperationException("核價已逾時，請重新定位這筆掛單。");
+                        if(!isolated)Process.Start(new ProcessStartInfo(link){UseShellExecute=true});
+                        Reply(new {type="locationDone",id});
+                        break;
                     case "watchPage":MarketPage(m);break;
                     case "calculate":
                         if(selectedGame==2)await Calculate(m);
@@ -239,13 +250,14 @@ namespace XingHeng {
                 }
             }catch(Exception ex){
                 if(closed)return;
-                if(action=="price"||action=="more"){
+                if(action=="price"||action=="more"||action=="locate"||action=="openLocated"){
                     var delay=ex as TradeWait;
                     var detail=ex is InvalidOperationException||delay!=null?ex.Message:
                         ex is TaskCanceledException?"查詢逾時，請稍後重試。":
                         ex is HttpRequestException?"連線失敗，請確認網路或改用交易站。":
                         "無法讀取這筆報價，請檢查條件或改用交易站。";
-                    Reply(new {type="result",id,error=detail,retry=delay==null?0:delay.Seconds});
+                    if(action=="openLocated"&&!(ex is InvalidOperationException))detail="無法啟動預設瀏覽器，請檢查瀏覽器設定。";
+                    Reply(new {type=action=="locate"||action=="openLocated"?"located":"result",id,error=detail,retry=delay==null?0:delay.Seconds});
                 }else if(action=="update")Reply(new {type="update",error=true});
                 else if(action=="leagues")Reply(new {type="toast",text="聯盟暫時無法更新，目前使用內建清單。"});
                 else Reply(new {type="toast",text="操作未完成，請稍後再試。"});

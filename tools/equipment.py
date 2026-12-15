@@ -27,6 +27,77 @@ def archive(path,url,sha):
     return zipfile.ZipFile(path)
 
 
+def tier_pattern(line):
+    # 只推定數字結構明確的正數詞綴，固定值視為上下限相同。
+    bounds=[]
+    def number(m):
+        lo,hi,exact=m.groups()
+        bounds.extend([float(lo or exact),float(hi or exact)])
+        return '#'
+    if re.search(r'[-−]\d+(?:\.\d+)?(?![\d.)])',re.sub(r'\([\d.]+-[\d.]+\)','',line)):
+        return '',[]
+    txt=re.sub(r'\+?(?:\((\d+(?:\.\d+)?)-(\d+(?:\.\d+)?)\)|(\d+(?:\.\d+)?))',number,line)
+    if not bounds or len(bounds)>6 or re.search(r'[(){}]',txt):
+        return '',[]
+    return re.sub(r'\s+','',txt).lower(),[int(v) if v.is_integer() else v for v in bounds]
+
+
+def tier_tables(source,entries):
+    # 只取一般物品。先依底材標籤決定可出的整組階級，再對應物等。
+    mods=[]
+    used=set()
+    for line in source.splitlines():
+        found=re.search(r'type = "(Prefix|Suffix)", affix = "[^"]*", (.*?)statOrder = .*?level = (\d+), group = "([^"]+)", weightKey = \{([^}]+)\}, weightVal = \{([^}]+)\}',line)
+        if not found:
+            continue
+        kind,body,level,group,keys,values=found.groups()
+        weights=list(zip(re.findall(r'"([^"]+)"',keys),map(int,re.findall(r'\d+',values))))
+        used.update(k for k,_ in weights)
+        pats=[tier_pattern(s) for s in re.findall(r'"([^"]+)"',body)]
+        mods.append((kind[0],group,int(level),weights,pats))
+    tables=[]
+    rows=[]
+    indexes={}
+    types={}
+    for base in entries.values():
+        tags=frozenset(base.pop('_tags',[]))&used
+        if not tags or tags=={'default'}:
+            continue
+        if tags in types:
+            base['tierSet']=types[tags]
+            continue
+        family={}
+        hybrid={}
+        for kind,group,level,weights,pats in mods:
+            if not next((v for k,v in weights if k in tags),0):
+                continue
+            family.setdefault((kind,group),[]).append((level,pats))
+            if len(pats)>1:
+                for pat,_ in pats:
+                    if pat:
+                        hybrid.setdefault(pat,set()).update(other for other,_ in pats if other!=pat)
+        records=[]
+        for (kind,group),items in family.items():
+            if len({level for level,_ in items})!=len(items) or any(len(pats)!=1 for _,pats in items):
+                continue
+            for n,(level,pats) in enumerate(sorted(items,reverse=True),1):
+                pat,bounds=pats[0]
+                blocked=sorted(hybrid.get(pat,[]))
+                if not pat or '' in blocked:
+                    continue
+                key=(pat,kind+str(n),level,tuple(bounds),tuple(blocked))
+                if key not in indexes:
+                    indexes[key]=len(rows)
+                    rows.append(key)
+                records.append(indexes[key])
+        if records:
+            if records not in tables:
+                tables.append(records)
+            base['tierSet']=types[tags]=tables.index(records)
+    print(len(tables),'affix pools',len(rows),'tier rows')
+    return {'pools':tables,'rows':rows}
+
+
 def build(pob,app):
     names={}
     entries={}
@@ -49,6 +120,7 @@ def build(pob,app):
                 mods.setdefault(zh,set()).add(en)
     trees={}
     with archive(pob,POE,SHA) as z:
+        tier_source=z.read('Data/ModItem.lua').decode('utf-8')
         for path in sorted(z.namelist()):
             tree=re.fullmatch(r'TreeData/(\d+_\d+)/tree\.lua',path)
             if tree:
@@ -73,7 +145,8 @@ def build(pob,app):
                 kind=re.search(r'\btype = "([^"]+)"',block)
                 if not name or not kind:
                     continue
-                data={'type':kind[1]}
+                tags=re.search(r'\btags = \{([^}]+)\}',block)
+                data={'type':kind[1],'_tags':sorted(re.findall(r'(\w+) = true',tags[1])) if tags else []}
                 for which in re.findall(r'\n\s*(?:weapon|armour) = \{([^}]+)\}',block):
                     for key,v in re.findall(r'(\w+) = ([0-9.]+)',which):
                         if key in ('PhysicalMin','PhysicalMax','CritChanceBase','AttackRateBase','Armour','Evasion','EnergyShield','BlockChance','Ward','ReloadTimeBase','Spirit'):
@@ -82,7 +155,8 @@ def build(pob,app):
                     # 同名異版避免使用不確定的基底數字。
                     data={'type':kind[1],'ambiguous':True}
                 entries[name[1]]=data
-    table={'version':'0.26.0','names':names,'bases':entries,'trees':trees,'mods':{k:next(iter(v)) for k,v in mods.items() if len(v)==1}}
+    tiers=tier_tables(tier_source,entries)
+    table={'version':'0.26.0','tiers':tiers,'names':names,'bases':entries,'trees':trees,'mods':{k:next(iter(v)) for k,v in mods.items() if len(v)==1}}
     out=ROOT/'docs'/'data'/'equipment.json'
     out.write_bytes(json.dumps(table,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode('utf-8')+b'\n')
     print(len(entries),'bases',len(names),'names',len(table['mods']),'mods',out.stat().st_size,'bytes')

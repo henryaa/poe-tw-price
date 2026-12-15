@@ -1,5 +1,6 @@
 import {$,amount,button,drop,go,labeled,native,node,readSetting,send,showDialog,store,toast} from './ui.mjs'
-import {makeWatch,pushSample,restoreWatch,snapshot,watchCoins,watchJob,watchUnit} from './watch.mjs'
+import {locator} from './locator.mjs'
+import {makeWatch,matchingOffers,pushSample,restoreWatch,snapshot,watchCoins,watchJob,watchUnit} from './watch.mjs'
 
 const key='watches.v1'
 const shortTime=t=>new Date(t).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})
@@ -40,6 +41,7 @@ export class WatchPanel{
     this.serial=-1000001
     this.pages=new Map();this.notices=new Map()
     this.opened=new Set()
+    this.offers=new Map();this.expanded=new Set()
     $('watchlist').onclick=$('quickWatch').onclick=()=>this.show()
     $('follow').onclick=()=>this.start()
     $('watches').addEventListener('close',()=>{
@@ -131,6 +133,7 @@ export class WatchPanel{
     if(this.job?.key===k)this.job=null
     if(this.pages.has(k))send({action:'watchPage',key:k,mode:'stop'})
     this.pages.delete(k);this.notices.delete(k)
+    this.offers.delete(k);this.expanded.delete(k)
     this.badge()
   }
   page(msg){
@@ -176,6 +179,8 @@ export class WatchPanel{
       const controls=msg.retry?'請等 '+msg.retry+' 秒再試。':msg.error
       this.note(w.key,controls+' 上次紀錄已保留。');return
     }
+    const offers=matchingOffers(w,msg.rows||[],job.mode!=='sample')?.listings.filter(r=>r.item)||[]
+    this.offers.set(w.key,offers)
     const shot=snapshot(w,msg.rows||[],Date.now(),job.mode!=='sample')
     const updated={...w}
     const change=pushSample(updated,shot)
@@ -258,6 +263,25 @@ export class WatchPanel{
       },'chip bad'),button('取消',()=>this.render(),'link'))
     },'link')
     box.append(actions)
+    const offers=this.offers.get(w.key)
+    if(!w.paused&&offers?.length){
+      const group=node('details','','watchHistory watchOffers')
+      group.open=this.expanded.has(w.key)
+      group.ontoggle=()=>{if(group.isConnected){if(group.open)this.expanded.add(w.key);else this.expanded.delete(w.key)}}
+      const met=offers.filter(row=>row.price<=w.limit).length
+      group.append(node('summary','查看掛單與定位購買 · '+offers.length+' 件，預算內 '+met+' 件'))
+      for(const row of offers){
+        const line=node('div','','offerRow')
+        const show=button('',()=>this.results.showItem(row,w),'watchItem')
+        const title=[row.item.name||row.item.baseType,+row.item.ilvl?'物等 '+row.item.ilvl:''].filter(Boolean)
+        show.append(node('span',title.join(' · ')),node('b',price(row.price,w.coin),row.price<=w.limit?'good':''))
+        line.append(show)
+        const buy=locator(row.locate,true)
+        if(buy)line.append(buy)
+        group.append(line)
+      }
+      box.append(group)
+    }
     const extra=node('details','','watchHistory')
     extra.open=this.opened.has(w.key)
     extra.ontoggle=()=>{if(!extra.isConnected)return;if(extra.open)this.opened.add(w.key);else this.opened.delete(w.key)}

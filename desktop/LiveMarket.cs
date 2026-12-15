@@ -30,6 +30,10 @@ namespace XingHeng {
             var path=new Uri(url).AbsolutePath;
             return Regex.IsMatch(path,@"\A/(?:trade/search/|trade2/search/poe2/)[^/]+/[A-Za-z0-9_\-]{1,4096}(?:/live)?/?\z");
         }
+        internal static string SearchLink(int game,string league,string id){
+            var live=LiveLink(game,league,id);
+            return live==""?"":live.Substring(0,live.Length-5);
+        }
         internal static string LiveLink(int game,string league,string id){
             if((game!=1&&game!=2)||string.IsNullOrEmpty(id)||!Regex.IsMatch(id,@"\A[A-Za-z0-9_\-]{1,4096}\z"))return "";
             var url="https://pathofexile.tw/"+(game==1?"trade/search/":"trade2/search/poe2/")+Uri.EscapeDataString(league)+"/"+id+"/live";

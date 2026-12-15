@@ -1,6 +1,7 @@
 import {examples,leagues} from './core.mjs'
 import {analyze,openMarket} from './analysis.mjs'
 import {FilterPanel} from './filters.mjs'
+import {acceptLocation,cancelLocation} from './locator.mjs'
 import {Results,blank} from './results.mjs'
 import {preferences,showVersion,checkForNews} from './settings.mjs'
 import {WatchPanel} from './watch-ui.mjs'
@@ -45,9 +46,10 @@ function render(){
       sheet.bulk?'大宗掛單顯示買入一件所需的支付通貨。':sheet.simple&&!sheet.unique?'目前依物品全名查詢，貼上完整文字可比對詞綴。':''
   }
   utility.atlas.review()
-  gear.hint()
+  const activeGear=gear.item
+  gear.hint(activeGear)
   $('follow').hidden=!sheet||!!sheet.bulk
-  panel.mount(sheet,game)
+  panel.mount(sheet,game,activeGear?.grades)
   results.idle()
 }
 function parse(text,commit=true,opts={}){
@@ -84,6 +86,7 @@ async function switchGame(num){
   try{
     pending[num]??=openMarket(num)
     const loaded=await pending[num]
+    if(num===2)await gear.ready
     if(token!==loading)return false
     market=loaded
     record('PoE '+game+' · 繁中資料已載入')
@@ -116,6 +119,7 @@ function search(external=false){
 }
 let eventSerial=0
 async function onDesktop(msg){
+  if(msg.type==='located'||msg.type==='locationDone'){acceptLocation(msg);return}
   if(msg.type==='showWatches'){watch.show();return}
   if(msg.type==='watchPage'){watch.page(msg);return}
   if(msg.type==='result'&&msg.id<=-1000000){watch.accept(msg);return}
@@ -135,6 +139,7 @@ async function onDesktop(msg){
     $('pin').textContent=msg.locked?'解除鎖定':'鎖定'
     $('overlayLabel').textContent='星衡 · '+(msg.locked?'已鎖定':'快速查價')
     if(!msg.open){
+      cancelLocation()
       utility.reference.hide()
       for(const d of document.querySelectorAll('dialog[open]'))d.close()
       utility.cancel()

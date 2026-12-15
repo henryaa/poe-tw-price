@@ -1,4 +1,6 @@
-import {$,button,drop,labeled,native,node,readSetting,send,go,showDialog,store,toast} from './ui.mjs'
+import {$,button,drop,labeled,native,node,gradeTag,readSetting,send,go,showDialog,store,toast} from './ui.mjs'
+import {gradeGroups,rankNumbers} from './tiers.mjs'
+import {locator} from './locator.mjs'
 import {gemOptions,prepareBuild,engineSummary,officialPob} from './pob.mjs'
 import {RoleBook} from './role-ui.mjs'
 import {slotLabel,slotNames} from './profiles.mjs'
@@ -42,6 +44,27 @@ function table(rows,head='差額',scenario=false){
   }
   return box
 }
+function gradeDetails(item){
+  const rows=item?.grades
+  if(!Array.isArray(rows)||!rows.length)return null
+  const wrap=node('details','','gearGrades'),top=node('summary')
+  top.append(node('span','詞綴階級'))
+  const chips=node('span','','gradeStrip')
+  const assumed=rows.some(r=>r.label?.includes('推定'))
+  if(assumed)chips.append(node('small','含推定'))
+  const numbers=rankNumbers(rows.map(r=>r.label))
+  if(numbers.length)for(const n of numbers)chips.append(gradeTag(n))
+  else chips.append(node('small','階級未知'))
+  top.append(chips);wrap.append(top)
+  for(const line of gradeGroups(rows.slice(0,30))){
+    const row=node('div','','gradeLine')
+    row.append(gradeTag(line.label),node('span',line.text))
+    wrap.append(row)
+  }
+  if(assumed)wrap.append(node('small','推定值依 PoB 2 v0.26.0 的底材與詞綴範圍比對，請以進階說明為準。'))
+  if(rows.some(r=>r.label.includes('未知')))wrap.append(node('small',item.game===2?'若缺少階級，可在遊戲按 Ctrl + Alt + C 複製進階說明。':'若缺少階級，請貼上含「階層」的進階說明。'))
+  return wrap
+}
 function detailsOf(g){
   const box=node('details','','gearDetails')
   box.append(node('summary','已讀取數值與算式'))
@@ -62,6 +85,7 @@ export class GearPanel{
     this.state=state
     this.roles=new RoleBook(this)
     this.session=new Map()
+    this.locations=new WeakMap()
     this.forms=new Map()
     this.page='compare';this.slot=null;this.ticket=0;this.skills=new Map()
     this.ready=this.load()
@@ -119,11 +143,10 @@ export class GearPanel{
     }
     this.forms.delete(this.personal);this.draw();this.hint()
   }
-  hint(){
+  hint(item=this.item){
     const line=$('gearHint')
     line.hidden=true;line.replaceChildren()
     if(!this.db)return
-    const item=this.item
     if(!item||!Object.keys(item.stats).length)return
     const slot=chooseSlot(item,this.profile,this.lastGame===this.state().game?this.slot:null)
     const now=this.current(slot)
@@ -135,11 +158,14 @@ export class GearPanel{
       const chips=glance(now,item)
       if(chips)line.append(chips)
     }
+    const grades=gradeDetails(item)
+    if(grades)line.append(grades)
     line.hidden=false
   }
-  listing(item,price){
-    const {sheet,game}=this.state()
-    const g=gearFromListing(item,sheet,this.db)
+  listing(item,price,ticket,watch){
+    const {sheet,game,league}=this.state()
+    if(watch&&(game!==watch.game||league!==watch.league))return node('small','切換到 PoE '+watch.game+' 的「'+watch.league+'」即可與現裝比較。','watchedScope')
+    const g=gearFromListing(item,watch||sheet,this.db)
     if(!g||!Object.keys(g.stats).length)return null
     const slot=chooseSlot(g,this.profile,this.lastGame===game?this.slot:null)
     const baseline=this.current(slot)
@@ -147,7 +173,9 @@ export class GearPanel{
     if(quick)wrap.append(node('small','對照 '+slotLabel(slot)+' · '+baseline.name+(baseline.estimated?.length?'（含推估）':'')),quick)
     wrap.append(button('與現裝比較',()=>{
       $('detail').close()
-      this.open({...g,price})
+      const candidate={...g,price}
+      if(ticket)this.locations.set(candidate,ticket)
+      this.open(candidate)
     },'primary'))
     return wrap
   }
@@ -266,7 +294,12 @@ export class GearPanel{
       const rows=visibleStats.filter(([k])=>g.stats[k]).slice(0,3)
       const strip=node('div','','gearNumbers')
       for(const [k,label,unit] of rows)strip.append(node('span',label+' '+fmt(g.stats[k])+(unit||'')))
-      box.append(strip,detailsOf(g))
+      box.append(strip)
+      const grades=gradeDetails(g)
+      if(grades)box.append(grades)
+      box.append(detailsOf(g))
+      const buy=!current&&locator(this.locations.get(g))
+      if(buy)box.append(buy)
     }else{
       box.append(node('p',current?'尚未提供'+slotLabel(this.slot):'貼上要比較的物品'))
     }

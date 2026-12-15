@@ -21,7 +21,7 @@
 
 ## 《觀瀾》的角色與換裝驗算
 
-- 二代底材、插槽與天賦選項對照來自 [Path of Building Community PoE2 v0.26.0](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/tag/v0.26.0)。中英文名稱與詞綴對照來自上述 ExileAppraiser v0.6.9。重建腳本為 `tools/equipment.py`，不含私人配裝。
+- 二代底材、插槽、天賦選項及一般詞綴範圍對照來自 [Path of Building Community PoE2 v0.26.0](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/tag/v0.26.0)。中英文名稱與詞綴對照來自上述 ExileAppraiser v0.6.9。重建腳本為 `tools/equipment.py`，使用 `Data/ModItem.lua` 與底材標籤建立本機推定用的階級表，不含私人配裝。
 - 桌面程式內嵌該版本 [HeadlessWrapper.lua](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/v0.26.0/src/HeadlessWrapper.lua) 與 [_SimpleGraphic.def.lua](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/v0.26.0/src/_SimpleGraphic.def.lua)，另有星衡的 `Compute.lua` 呼叫與驗算邏輯。適用 [Path of Building 授權](licenses/path-of-building.MIT)。完整 PoB 引擎及其 DLL 由使用者提供官方原始 ZIP，未隨星衡散布。
 - 原始 ZIP 須為 `PathOfBuildingCommunity-PoE2-Portable.zip`，SHA-256 為 `4dfb354faa4be433d7de7b48478b406c591117d24daab57d10a6db9d0ff96358`。使用前核對來源與版本，啟用時僅擷取試算所需的檔案。
 - 面板試算參考 [一代護甲公式](https://github.com/PathOfBuildingCommunity/PathOfBuilding/blob/dev/src/Modules/CalcDefence.lua)、[二代物品數值計算](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/v0.26.0/src/Classes/Item.lua)、[二代護甲公式](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/v0.26.0/src/Modules/CalcDefence.lua)、[二代護甲參數](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/v0.26.0/src/Modules/Data.lua)與[最大抗性](https://poe2db.tw/tw/Maximum_Resistances)。基本護甲試算只考慮指定原始物理擊中，不含其他減免與轉傷。裝備每擊均傷乘攻速不含技能倍率、觸發或持續傷害。

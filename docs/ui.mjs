@@ -1,3 +1,4 @@
+import {gradeStyle} from './tiers.mjs'
 export const $=id=>document.getElementById(id)
 export const native=location.host==='xingheng.local'?window.chrome?.webview:null
 export const repo='https://github.com/henryaa/poe-tw-price'
@@ -26,6 +27,12 @@ export function node(tag,text='',cls=''){
   el.textContent=text
   if(cls)el.className=cls
   return el
+}
+export function gradeTag(label){
+  const tag=node('span',label,'tier '+gradeStyle(label))
+  if(label.includes('推定'))tag.title='由本機詞綴資料推定。請以遊戲進階說明為準。'
+  else if(label.includes('未知'))tag.title='未提供階級或有多種可能，請核對進階詞綴。'
+  return tag
 }
 export function button(text,fn,cls=''){
   const b=node('button',text,cls)

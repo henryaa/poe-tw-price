@@ -40,8 +40,11 @@ export function watchJob(w,capped=true){
   const url='https://pathofexile.tw/'+(game===2?'trade2/search/poe2/':'trade/search/')+encodeURIComponent(league)+'?q='+encodeURIComponent(JSON.stringify(body))
   return {game,league,op:'search',body,url}
 }
+export function matchingOffers(w,rows,capped=false){
+  return summarize(rows.filter(r=>r.currency===w.coin&&(!capped||r.amount/r.units<=w.limit)))[0]
+}
 export function snapshot(w,rows,at=Date.now(),capped=false){
-  const matches=summarize(rows.filter(r=>r.currency===w.coin&&(!capped||r.amount/r.units<=w.limit)))[0]
+  const matches=matchingOffers(w,rows,capped)
   return {at,min:matches?.min??null,median:matches?.median??null,count:matches?.listings.length||0,ceiling:capped?w.limit:null}
 }
 export function verdict(w,shot){

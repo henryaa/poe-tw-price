@@ -66,6 +66,33 @@ class WindowsChecks {
         Check((bool)Call(market,"SearchPage",targetUrl.Replace("/live","")),"保留交易站切換頁面後的通知");
         Check(!(bool)Call(market,"Allowed","https://example.org/trade/search/league/abc/live"),"拒絕外部即時搜尋網域");
         Check(!(bool)Call(market,"SearchPage","https://pathofexile.tw/login"),"登入頁不視為搜尋結果");
+        var trade=program.GetType("XingHeng.Trade");
+        var testJson=new System.Web.Script.Serialization.JavaScriptSerializer();
+        foreach(int version in new[]{1,2}){
+            var one=(string)Call(market,"SearchLink",version,"測試聯盟","Ab9-01_z");
+            Check((bool)Call(market,"SearchPage",one)&&!(bool)Call(market,"Allowed",one)&&one.EndsWith("/Ab9-01_z"),"定位只開啟一般台服搜尋 PoE "+version);
+            var body=(Map)testJson.DeserializeObject(@"{""query"":{""stats"":[],""filters"":{""trade_filters"":{""filters"":{""collapse"":{""option"":""true""}}}}}}");
+            Call(trade,"Narrow",body,version,"範例帳號","divine",1.5m,"藍玉戒指",82);
+            string narrowed=testJson.Serialize(body);
+            Check(narrowed.Contains("範例帳號")&&narrowed.Contains("藍玉戒指")&&!narrowed.Contains("collapse")&&
+                narrowed.Contains(version==1?"misc_filters":"type_filters")&&narrowed.Contains("\"min\":1.5")&&narrowed.Contains("\"max\":1.5"),"保留精確單價並依版本設定物等 PoE "+version);
+        }
+        Check((string)Call(market,"SearchLink",2,"範例","abc?x=3")==""&&(string)Call(market,"SearchLink",2,"範例","/login")=="","定位連結拒絕非搜尋識別碼");
+        var sourceMods=(Map)testJson.DeserializeObject(@"{""rarity"":""Rare"",""explicitMods"":[{""description"":""+8 力量"",""hash"":""stat.explicit.stat_10"",""domain"":""explicit""},{""description"":""+12% 冰冷抗性"",""hash"":""stat.explicit.stat_15"",""domain"":""explicit""},{""description"":""+6 智慧"",""hash"":""stat.explicit.stat_10"",""domain"":""explicit""},{""description"":""等級 9"",""hash"":""../outside"",""domain"":""explicit""},{""description"":""+1"",""hash"":""explicit.stat_1"",""domain"":""crafted""}]}");
+        var traits=(string[])Call(trade,"ListingAffixes",sourceMods);
+        Check(traits.SequenceEqual(new[]{"explicit.stat_10","explicit.stat_15"}),"同價同底材採用原件可辨識的不同詞綴");
+        var detailed=(Map)testJson.DeserializeObject(@"{""query"":{""stats"":[{""type"":""and"",""filters"":[{""id"":""explicit.stat_10"",""value"":{""min"":7}}]}]}}");
+        Call(trade,"WithAffixes",detailed,traits);
+        string ids=testJson.Serialize(detailed);
+        Check(ids.Contains("\"min\":7")&&ids.Contains("explicit.stat_15")&&ids.IndexOf("explicit.stat_10")==ids.LastIndexOf("explicit.stat_10"),"精確定位保留原本上下限並避免重複條件");
+        var listing=(Map)testJson.DeserializeObject(@"{""id"":""offer"",""item"":{""id"":""gear""},""listing"":{""account"":{""name"":""merchant""},""price"":{""currency"":""divine"",""amount"":1.5}}}");
+        Func<string,string,string,string,decimal,bool> same=(o,g,a,c,p)=>(bool)Call(trade,"SameListing",listing,o,g,a,c,p);
+        Check(same("offer","gear","merchant","divine",1.5m),"原裝備、原掛單和原價同時吻合");
+        Check(!same("offer2","gear","merchant","divine",1.5m)&&!same("offer","gear2","merchant","divine",1.5m),"同價不同件或不同單拒絕開啟");
+        Check(!same("offer","gear","merchant","divine",1.6m)&&!same("offer","gear","merchant","chaos",1.5m),"阻擋幣別或金額變更");
+        Check(!same("offer","gear","merchant2","divine",1.5m),"阻擋賣家不符");
+        listing.Remove("item");
+        Check(!same("offer","gear","merchant","divine",1.5m),"下架時不以其他物品替代");
         var game=program.GetType("XingHeng.GameTarget");
         Check((int)Call(game,"Detect","PathOfExile_x64Steam","Path of Exile")==1&&
               (int)Call(game,"Detect","PathOfExile","Path of Exile 2")==2&&

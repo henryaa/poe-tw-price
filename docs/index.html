@@ -57,6 +57,7 @@
     <div id="suggest"></div>
     <div class="examples"><span>試用範例</span><button>傳奇</button><button>稀有</button><button>通貨</button></div>
   </div>
+  <div class="entryFields">
   <div id="error" role="alert" hidden></div>
   <div id="item" hidden>
     <div class="itembar"><div><span id="kind"></span><strong id="name"></strong><small id="base"></small></div><div id="itemButtons" class="flex"><button id="edit" class="link">編輯</button></div></div>
@@ -69,6 +70,7 @@
   <div id="filtersLine" class="pair two"><label>掛單狀態<select id="status"></select></label><label id="payLabel"><span>計價通貨</span><select id="currency"></select></label><label>上架時間<select id="listed"></select></label></div>
   <details id="advanced" hidden><summary>等級、品質與其他條件</summary><div class="pair" id="extra"></div></details>
   <div id="mods"></div>
+  </div>
   <div class="actions">
     <button id="price" class="primary" disabled><svg><use href="#lens"/></svg><span>查詢台服價格</span></button>
     <button id="trade" class="secondary" hidden><svg><use href="#up"/></svg>交易站</button>
@@ -128,7 +130,9 @@
 <li>在遊戲裡把游標移到物品上，按 Ctrl + C，再到這裡按 Ctrl + V。二代可用 Ctrl + Alt + C 複製進階詞綴。</li>
 <li>Windows 版預設按 Ctrl + D 快查，按住 Ctrl 或移入浮窗可繼續操作。Ctrl + Alt + D 鎖定面板，Esc 收起。也可以在設定中改用獨立視窗。</li>
 <li>稀有裝備先核對勾選的合計數值。可切換「同類」與「底材」、修改上下限，或展開原始詞綴指定破裂、褻瀆等機制。變更容差或比對方式會重新計算條件。</li>
+<li>展開「詞綴階級」可看每條前後綴的 T 級。「推定」依本機資料估計，請核對遊戲進階說明。缺少資料時顯示「階級未知」。</li>
 <li>桌面版點擊掛單可看裝備。雙幣模式只篩選讀到的掛單，樣本有限。網頁版前往官方交易站查價，必要時需登入。</li>
+<li>Windows 版在掛單、換裝候選或追價清單按「定位購買」，會核對原掛單與價格，前往台服交易站。若同一賣家有多件符合，請核對原件的詞綴。購買由你在官網確認。</li>
 <li>按「換裝」貼上現裝與候選裝備，或從掛單明細比較。二代可在「靈鑑 · 角色紀錄」讀取裝備、技能與天賦。</li>
 <li>二代「編年史登入」會開啟外部網站。選「登入 台服 帳號」並匯入角色，完成後回到這裡重新讀取，或貼上新的 PoB 2 匯出碼。請核對來源時間。</li>
 <li>按「＋ 追價」，指定通貨和預算，再到「追價」啟動官方即時搜尋。需要登入並保留官方頁面，數值紀錄以按下查價或啟動當時為準。</li>

@@ -1,4 +1,5 @@
 // 加總物品固有數值與無條件詞綴。遊戲面板和查價範圍是兩組獨立資料。
+import {copiedGrades,listingGrades} from './tiers.mjs'
 import {slotNames} from './profiles.mjs'
 const types={頭部:'Helmet',頭盔:'Helmet',頭飾:'Helmet',頭冠:'Helmet',胸甲:'Body Armour',胸部護甲:'Body Armour',手套:'Gloves',鞋子:'Boots',靴子:'Boots',鞋靴:'Boots',
  戒指:'Ring',項鍊:'Amulet',護身符:'Amulet',腰帶:'Belt',盾牌:'Shield',盾:'Shield',箭袋:'Quiver',法器:'Focus',祭壇:'Focus',護符:'Charm',
@@ -297,6 +298,7 @@ export function gearFromText(input,game,db,slot='',hint=''){
   const start=pob?body.findIndex(l=>/^Implicits\s*:/i.test(l)):body.findIndex(l=>/^物品等級\s*[:：]/.test(l))
   const mods=body.slice(start+1).filter(l=>!props.used.has(l)&&!/^(?:-{3,}|\{[^}]*\}$|[\("（]|需求|備註|已汙染|已污染|已腐化|雙重|汙染|破裂之物|未鑑定|已複製|物品等級|插槽|物品種類|須要|Unique ID:|Item Level:|LevelReq:|Quality:|Sockets:|Implicits:|Rune:|Corrupted|Mirrored|Requires |Note:)/i.test(l))
   const gear=construct({name,base,slot,type,game,source:pob?'PoB 2':'物品文字',level,props,mods,db,pob,limited:start<0,rarity:r})
+  if(gear)gear.grades=copiedGrades({lines:body,mods,pob,rarity:r,game,db,base,level,translate:s=>englishLine(s,db)})
   if(gear&&pob&&game===2)gear.engineItem=lines.filter(l=>!/^(Unique ID|Note|Account|備註|帳號)\s*[:：]/i.test(l)).join('\n')
   return gear
 }
@@ -306,8 +308,10 @@ export function gearFromListing(item,sheet,db){
   const slotType=sheet.item?.category||sheet.category||''
   const props=splitProps(item.properties||[])
   const mods=(item.mods||[]).filter(m=>m.label!=='合計').flatMap(m=>m.text.split(/\r?\n/)).map(cleanLine)
-  return construct({name:item.name||item.baseType,base,slot:'',type:slotType,game:sheet.game,
+  const gear=construct({name:item.name||item.baseType,base,slot:'',type:slotType,game:sheet.game,
     source:'交易掛單',level:Number(item.ilvl)||0,props,mods,db,limited:!mods.length&&item.rarity!=='Normal',rarity:item.rarity})
+  if(gear)gear.grades=listingGrades(item)
+  return gear
 }
 
 const combatKeys=new Set(['dps','avg','physicalDps','elementalDps','chaosDps','aps'])

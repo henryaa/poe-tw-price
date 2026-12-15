@@ -26,7 +26,19 @@
 
 熱鍵只在偵測到遊戲前景視窗時啟用，可從設定變更或停用。辨識遊戲版本時會參考視窗標題，無法判斷時沿用手選版本。也可以關閉自動切換、直接查價或懸浮模式，改用獨立視窗。
 
-## v1.2.0《觀瀾》換裝驗算
+## v1.2.0《觀瀾》定位購買與詞綴階級
+
+**要買哪一件，直接從那一筆開啟。** Windows 版查價後可在列表按「定位 ↗」，點掛單看詞綴後按「定位購買 ↗」，或比完現裝從候選卡片開啟。追價清單按「查目前行情」後，展開「查看掛單與定位購買」也能挑選。
+
+- 星衡按原條件、賣家、幣別、單價、底材與物等縮小台服搜尋。稀有或魔法裝備還會帶入交易站提供的數字詞綴種類，再核對掛單編號、物品識別碼與最新標價。唯一吻合時，在預設瀏覽器打開該組官方結果。定位代號可用 15 分鐘。
+- 同一賣家有多件符合時，會顯示原掛單在這次查詢中的位置，按「開啟官網核對」才前往。下架、改價或找不到原件時會停止。登入或開啟頁面期間，排序和庫存仍可能改變，請在官網核對詞綴、價格與賣家再操作。星衡不代買、不傳送密語。
+- 網頁版將條件交給官方網站，請在官網挑選掛單。大宗交換不做單件定位。
+- **詞綴階級**可在查價條件、裝備的「詞綴階級」與換裝卡展開查看。Windows 掛單列表顯示該件裝備有哪些 T 級，詳細資料逐條顯示「前綴 T1」「後綴 T3」等標記。附帶兩個效果的同一條進階詞綴會合併顯示。
+- 優先使用遊戲進階說明、台服回傳的階級。二代一般物品文字與 PoB 裝備若缺少階級，會嘗試以 PoB 2 v0.26.0 的底材標籤、一般詞綴與數值範圍比對，標示「推定」。不同裝備可出的階級不同，物等只用來排除不可能的詞綴。資料不全或有多種可能便標示「階級未知」。固定、符文、合計等屬性不套一般前後綴階級。
+
+[掛單與定位畫面](https://github.com/henryaa/poe-tw-price/blob/main/preview/locate.png) · [手機版詞綴階級](https://github.com/henryaa/poe-tw-price/blob/main/preview/tiers.png)
+
+## 換裝驗算
 
 首次開啟採用「黯金」配色。已儲存舊配色的裝置可到設定切換。稀有、魔法、傳奇依物品類別顯色，增減有正負號與顏色。
 
@@ -85,7 +97,7 @@
 
 物品全文在本機解析。桌面熱鍵會替遊戲送出一次複製，取代原剪貼簿文字，僅在剪貼簿更新後讀取該次文字。畫面辨識依每次操作擷取一次，以記憶體處理，不寫入截圖檔或上傳。框選模式會先取一張靜態遊戲畫面，請注意其他重疊視窗。程式不讀取遊戲記憶體、不修改遊戲檔案、不自動交易或密語。
 
-一般交易查詢和聯盟清單使用 `pathofexile.tw`。桌面查價不需要登入、密碼或 POESESSID。台服交易網站的查詢介面可能變動，也可能要求驗證。可直接在官方網站操作。請勿把登入憑證交給第三方程式。
+一般交易查詢和聯盟清單使用 `pathofexile.tw`。定位時會以公開掛單的賣家帳號篩選同站結果，賣家與掛單識別碼只暫存在記憶體，不寫入追價、角色或操作紀錄。瀏覽器可能保留包含搜尋條件的網址。桌面查價不需要登入、密碼或 POESESSID。台服交易網站的查詢介面可能變動，也可能要求驗證。可直接在官方網站操作。請勿把登入憑證交給第三方程式。
 
 手動保存的裝備、角色快照、追價條件、價格樣本、速查圖、書籤和設定留在該裝置。桌面版和網頁版分開保存。請勿在共用裝置留下私人角色檔。編年史登入走外部瀏覽器，查詢公開角色才會把角色名傳給 `poe2db.tw`。監看窗使用獨立的 WebView2 瀏覽器設定檔 `%LOCALAPPDATA%\XingHeng\MarketProfile`，官方網站可能保留登入狀態。星衡不讀取登入 Cookie，也不會注入網頁操作。請在官方頁面登出。
 
@@ -97,7 +109,7 @@
 
 - 以 64 位元 Windows PowerShell 或 PowerShell 7 執行 `./build.ps1`。腳本取得並核對固定的 WebView2 SDK，使用 .NET Framework 編譯器與 Windows 系統 WinMD 建立 ZIP、安裝版。建置不會執行安裝。
 - 網頁使用 `docs/` 的靜態檔，執行 `python -m http.server 8080 --directory docs` 即可在本機開啟。
-- Node.js 22 以上可執行 `node --test tests/core.test.mjs tests/market.test.mjs tests/assist.test.mjs tests/atlas.test.mjs tests/gear.test.mjs tests/watch.test.mjs`。安裝 Playwright 並備妥 Edge 後可執行 `node tests/interface.cjs`、`node tests/tools.cjs`、`node tests/gear-ui.cjs`，預設只使用本機資源與測試資料。建置後執行 `./tests/windows.ps1` 會在 `build/` 的獨立目錄驗證安裝內容與捷徑。
+- Node.js 22 以上可執行 `node --test tests/core.test.mjs tests/market.test.mjs tests/assist.test.mjs tests/atlas.test.mjs tests/gear.test.mjs tests/watch.test.mjs tests/tiers.test.mjs`。安裝 Playwright 並備妥 Edge 後可執行 `node tests/interface.cjs`、`node tests/tools.cjs`、`node tests/gear-ui.cjs`，預設只使用本機資源與測試資料。建置後執行 `./tests/windows.ps1` 會在 `build/` 的獨立目錄驗證安裝內容與捷徑。
 - 已包含建置好的解析核心。若要重建，使用 Python 3.12 以上執行 `python tools/engine.py` 及 `python tools/catalog.py`，來源固定在 ExileAppraiser v0.6.9。`python tools/equipment.py` 可由固定版本的兩份公開封存檔重建二代底材與詞綴對照，會另行取得 PoB 2 的大型 ZIP。相關來源、修改及授權見 [NOTICE.md](NOTICE.md)。
 - 測試包含 29 件繁中台服查詢快照。查詢一致不表示所有物品或未來改版都有相同結果。Windows 實際遊戲熱鍵與實體手機操作仍待玩家驗證。
 

@@ -14,7 +14,7 @@ namespace XingHeng {
         internal readonly int Seconds;
         public TradeWait(int seconds):base("查詢間隔未到，請稍候。"){Seconds=seconds;}
     }
-    sealed class Trade : IDisposable {
+    sealed partial class Trade : IDisposable {
         const string Site = "https://pathofexile.tw/api/";
         readonly HttpClient http;
         readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 8000000 };
@@ -113,7 +113,7 @@ namespace XingHeng {
 
         // 分頁只攜帶隨機代號。查詢 ID、賣家以及未讀的掛單 ID 都留在記憶體中。
         sealed class Query {
-            public string Key=Guid.NewGuid().ToString("N"),Id,Live="";
+            public string Key=Guid.NewGuid().ToString("N"),Id,Live="",League,Body;
             public int Game,Total,Offset;
             public DateTime Expires=DateTime.UtcNow.AddMinutes(2);
             public List<string> Ids=new List<string>();
@@ -131,7 +131,7 @@ namespace XingHeng {
             }
         }
         readonly Dictionary<string,Query> sessions=new Dictionary<string,Query>();
-        public void Dispose(){http.Dispose();sessions.Clear();}
+        public void Dispose(){http.Dispose();sessions.Clear();targets.Clear();verified=null;}
         public int RetryDelay(string key) {
             try { Check("*");Check(key);return 0; }
             catch(TradeWait e){return e.Seconds;}
@@ -180,7 +180,7 @@ namespace XingHeng {
                     string type;
                     if(!kinds.TryGetValue(Text(record,"domain")+"Mods",out type))type=pair.Value;
                     var tiers=List(record,"mods").OfType<Map>().Select(m=>Text(m,"tier"))
-                        .Where(t=>Regex.IsMatch(t,@"^[A-Za-z]{0,3}[0-9]{1,3}$")).Distinct().Take(5).ToArray();
+                        .Where(t=>Regex.IsMatch(t,@"^[A-Za-z]{0,3}[0-9]{1,3}$")).Take(5).ToArray();
                     mods.Add(new {label=type,text=Clean(line),tier=string.Join("/",tiers)});
                 }
             }
@@ -206,7 +206,7 @@ namespace XingHeng {
                 var online=Part(acc,"online");
                 string state=listing.ContainsKey("fee")&&listing["fee"]!=null?"即時":
                     online==null?"離線":Text(online,"status")=="afk"?"暫離":"在線";
-                rows.Add(new {currency=Text(price,"currency"),amount=price["amount"],units=1,
+                rows.Add(new {currency=Text(price,"currency"),amount=price["amount"],units=1,locate=Remember(q,entry,ids),
                     seller=q.Seller(listing),indexed=Text(listing,"indexed"),state,item=Details(Part(entry,"item"))});
             }
             q.Rows.AddRange(rows);
@@ -240,7 +240,7 @@ namespace XingHeng {
                 if(query==null)throw new ArgumentException();
                 if(!bulk)Check("fetch");
                 var data=await Read(game,op,op+"/"+Uri.EscapeDataString(league),body);
-                var q=new Query{Game=game,Total=Convert.ToInt32(data["total"])};
+                var q=new Query{Game=game,Total=Convert.ToInt32(data["total"]),League=league,Body=body};
                 if(bulk){
                     var have=new HashSet<string>(List(query,"have").OfType<string>());
                     var want=List(query,"want").OfType<string>().Single();

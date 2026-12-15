@@ -29,13 +29,13 @@ $flags = @('/nologo','/target:winexe','/platform:x64','/optimize+','/codepage:65
 foreach ($meta in 'Foundation','Media','Globalization','Graphics','Storage') {
     $flags += "/r:$winmd\Windows.$meta.winmd"
 }
-foreach ($asset in 'index.html','style.css','theme.css','app.mjs','core.mjs','analysis.mjs','assist.mjs','atlas.mjs','atlas-ui.mjs','reference.mjs','profiles.mjs','pob.mjs','watch.mjs','watch-ui.mjs','equipment.mjs','role-ui.mjs','gear-ui.mjs','gear.css','ui.mjs','utilities.mjs','filters.mjs','results.mjs','settings.mjs','mark.svg','compass.svg','data/poe1.json','data/poe2.json','data/equipment.json','engine/poe1.mjs','engine/poe2.mjs','engine/poe1.pack','engine/poe2.pack') {
+foreach ($asset in 'index.html','style.css','theme.css','app.mjs','core.mjs','analysis.mjs','assist.mjs','atlas.mjs','atlas-ui.mjs','reference.mjs','profiles.mjs','pob.mjs','watch.mjs','watch-ui.mjs','locator.mjs','tiers.mjs','equipment.mjs','role-ui.mjs','gear-ui.mjs','gear.css','ui.mjs','utilities.mjs','filters.mjs','results.mjs','settings.mjs','mark.svg','compass.svg','data/poe1.json','data/poe2.json','data/equipment.json','engine/poe1.mjs','engine/poe2.mjs','engine/poe1.pack','engine/poe2.pack') {
     $flags += "/resource:$PSScriptRoot\docs\$($asset.Replace('/','\')),app.$($asset.Replace('/','.'))"
 }
 foreach ($script in 'HeadlessWrapper.lua','_SimpleGraphic.def.lua','Compute.lua') {
     $flags += "/resource:$PSScriptRoot\desktop\pob\$script,pob.$script"
 }
-& $compiler @flags "$PSScriptRoot\desktop\PoB.cs" "$PSScriptRoot\desktop\LiveMarket.cs" "$PSScriptRoot\desktop\Program.cs" "$PSScriptRoot\desktop\Trade.cs" "$PSScriptRoot\desktop\Profiles.cs" "$PSScriptRoot\desktop\Game.cs" "$PSScriptRoot\desktop\Overlay.cs" "$PSScriptRoot\desktop\Recognition.cs"
+& $compiler @flags "$PSScriptRoot\desktop\PoB.cs" "$PSScriptRoot\desktop\LiveMarket.cs" "$PSScriptRoot\desktop\Program.cs" "$PSScriptRoot\desktop\Trade.cs" "$PSScriptRoot\desktop\Location.cs" "$PSScriptRoot\desktop\Profiles.cs" "$PSScriptRoot\desktop\Game.cs" "$PSScriptRoot\desktop\Overlay.cs" "$PSScriptRoot\desktop\Recognition.cs"
 if ($LASTEXITCODE -ne 0) { throw 'Compilation failed' }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'licenses') -Destination $out -Recurse -Force
 foreach ($file in 'README.md','NOTICE.md','LICENSE') {

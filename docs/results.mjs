@@ -1,6 +1,8 @@
+import {listingGrade,rankNumbers} from './tiers.mjs'
+import {locator} from './locator.mjs'
 import {summarize,money} from './core.mjs'
 import {formatQueryBody,publicLink} from './analysis.mjs'
-import {$,amount,button,error,go,native,node,record,send,store,showDialog} from './ui.mjs'
+import {$,amount,button,error,go,gradeTag,native,node,record,send,store,showDialog,toast} from './ui.mjs'
 
 const coin=(key,db)=>money[key]||db?.currencies.get(key)||key
 const relativeTime=(t,now)=>{
@@ -59,7 +61,8 @@ function itemDetails(item){
   const mods=node('div','','detailMods')
   for(const mod of item.mods||[]){
     const line=node('div')
-    if(mod.label!=='一般'||mod.tier)line.append(node('small',[mod.label==='一般'?'':mod.label,mod.tier].filter(Boolean).join(' ')))
+    const rank=listingGrade(mod,item.rarity)
+    if(rank)line.append(gradeTag(rank))
     line.append(document.createTextNode(mod.text))
     mods.append(line)
   }
@@ -201,13 +204,15 @@ export class Results {
       this.waitFor(2,true)
     }
   }
-  showItem(row){
+  showItem(row,watch=null){
     closePreview()
     $('detailPrice').textContent=amount(row.price)+' '+coin(row.currency,this.getState().db)
-    const action=this.gear?.listing(row.item,$('detailPrice').textContent)
-    const follow=this.watch?.fromRow(row)
-    $('detailBody').replaceChildren(itemDetails(row.item),...[action,follow].filter(Boolean))
-    showDialog('detail')
+    const locate=locator(row.locate)
+    const action=this.gear?.listing(row.item,$('detailPrice').textContent,row.locate,watch)
+    const follow=watch?null:this.watch?.fromRow(row)
+    const where=watch?node('small','PoE '+watch.game+' · '+watch.league+' · '+watch.title,'watchedScope'):null
+    $('detailBody').replaceChildren(...[where,itemDetails(row.item),locate,action,follow].filter(Boolean))
+    showDialog('detail');$('detail').scrollTop=0
   }
   render(res,cached=false){
     this.res=res
@@ -270,19 +275,34 @@ export class Results {
         value.append(node('span',unit,'unit'))
         row.append(node('span',String(i+1).padStart(2,'0')),value)
         const info=sheet.bulk?r.amount+' 換 '+r.units+' · 庫存 '+r.stock:[r.state,relativeTime(r.indexed,res.time)].filter(Boolean).join(' · ')
-        row.append(node('span',info))
+        row.append(node('span',info,'offerState'))
         if(r.item){
+          row.classList.add('withItem')
+          const identity=node('span','','offerIdentity')
+          const name=r.item.name||r.item.baseType
+          identity.append(node('span',name,'offerTitle'))
+          const meta=node('span','','offerMeta')
+          if(+r.item.ilvl)meta.append(node('span','物等 '+r.item.ilvl))
+          const ranks=rankNumbers((r.item.mods||[]).map(m=>listingGrade(m,r.item.rarity)))
+          for(const n of ranks)meta.append(gradeTag(n))
+          if(meta.childElementCount)identity.append(meta)
+          row.append(identity)
           row.setAttribute('aria-label','查看 '+(r.item.name||r.item.baseType)+'，'+amount(r.price)+' '+unit)
           row.onmouseenter=()=>preview(r.item,row)
           row.onmouseleave=closePreview
           row.onblur=closePreview
           row.onclick=()=>self.showItem(r)
         }
-        table.append(row)
+        const buy=r.item&&locator(r.locate,true)
+        if(buy){
+          const group=node('div','','offerRow')
+          buy.querySelector('button').setAttribute('aria-label','定位購買 '+(r.item.name||r.item.baseType)+'，'+amount(r.price)+' '+unit)
+          group.append(row,buy);table.append(group)
+        }else table.append(row)
       }
       list.append(table,node('div','共 '+res.total+' 筆。前 '+res.sample+' 筆中有 '+listings.length+' 位賣家以'+unit+'標價，每人取最低單價。','note'))
       if(listings.length<3)list.append(node('div','樣本不足 3 位賣家，請謹慎估價。','warning'))
-      if(!sheet.bulk)list.append(node('div','點選掛單查看物品。開價不代表成交價。','note compact'))
+      if(!sheet.bulk)list.append(node('div','點選掛單查看裝備與詞綴。定位會核對原掛單，交易請在官網確認。','note compact'))
     }
   }
 }
