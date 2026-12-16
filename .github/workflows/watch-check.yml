@@ -42,6 +42,8 @@ jobs:
           if ($LASTEXITCODE -ne 0) { throw 'Playwright' }
           node tests/watch-live-ui.cjs
           if ($LASTEXITCODE -ne 0) { throw '介面驗證失敗' }
+          node tests/finder-ui.cjs
+          if ($LASTEXITCODE -ne 0) { throw '找裝備追價驗證失敗' }
           foreach ($width in @(390,1110)) {
             $shot = [System.IO.File]::ReadAllBytes("$PWD\build\watch-preview\$width.png")
             Write-Output ("PREVIEW" + $width + "=" + [Convert]::ToBase64String($shot))

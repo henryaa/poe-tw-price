@@ -256,6 +256,7 @@ export class WatchPanel{
         }
       }
       const controls=msg.retry?'請等 '+msg.retry+' 秒再試。':msg.error
+      if(sync)this.live.get(k).warning='同步未完成，保留上次掛單。'+controls
       this.note(k,controls+' 上次紀錄已保留。',sync);return
     }
     const capped=job.mode!=='sample',now=Date.now()
@@ -278,7 +279,7 @@ export class WatchPanel{
     if(!saved)tip+='　本次未儲存。'
     const summary=offers.length?'預算內 '+offers.length+' 位賣家 · 最低 '+price(offers[0].price,w.coin)+' · '+shortTime(now):
       '目前沒有符合預算及條件的掛單 · '+shortTime(now)
-    if(sync)send({action:'watchPage',mode:'summary',key:k,session:job.id,summary})
+    if(sync)send({action:'watchPage',mode:'summary',key:k,session:this.sessions.get(k),summary})
     if(launch||job.mode==='browser'){
       if(msg.live){
         if(launch){
@@ -298,7 +299,7 @@ export class WatchPanel{
     const name=row.item.name,base=row.item.base||row.item.baseType
     const title=[name,base!==name&&base,+row.item.ilvl?'物等 '+row.item.ilvl:''].filter(Boolean)
     const label=node('span',title.join(' · '))
-    if(row.change)label.prepend(node('em',row.change,'watchChange'))
+    if(row.change)label.prepend(node('em',row.change,'watchChange'+(row.change==='降價'?' reduced':'')))
     const seller=sellerBadge(row)
     if(seller)label.append(seller)
     show.append(label,node('b',price(row.price,w.coin),row.price<=w.limit?'good':''))
@@ -323,20 +324,21 @@ export class WatchPanel{
     const batch=this.live.get(w.key),offers=batch.offers
     const options=active.map(r=>[r.key,(this.notices.get(r.key)?.unread?'● ':'')+r.title+' · '+price(r.limit,r.coin)])
     const select=$('liveSelect')
-    if(select!==document.activeElement||!active.some(r=>r.key===select.value))choices(select,options,w.key)
+    if(select!==document.activeElement||select.value!==w.key||select.options.length!==active.length)choices(select,options,w.key)
     select.hidden=active.length<2
     $('liveBrief').textContent=w.title+'　'+(offers.length?'最低 '+price(offers[0].price,w.coin):'預算內 0 件')
     $('liveScope').textContent=scope(w)+' · ≤ '+price(w.limit,w.coin)
     const state=this.pages.get(w.key),pending=this.queue.has(w.key)||this.job?.key===w.key&&this.job.mode==='sync'
     const info=!state?'尚未連線':state==='error'||state==='site'?'已暫停同步，請回到原追價頁':
-      pending?'待同步':state==='opening'?'正在開啟官網':'等待官網新掛單'
+      pending?'待同步':batch.warning||(state==='opening'?'正在開啟官網':'等待官網新掛單')
     $('liveStatus').textContent=shortTime(batch.at)+' · '+offers.length+' 位賣家 · 單價由低至高 · '+info
     if(this.shown===batch)return
-    this.shown=batch
+    const position=this.shownKey===w.key?list.scrollTop:0
+    this.shown=batch;this.shownKey=w.key
     const children=offers.map(row=>this.offerRow(row,w))
     if(!children.length)children.push(node('small','目前沒有符合預算及條件的掛單。'))
     list.replaceChildren(...children)
-    list.scrollTop=0
+    list.scrollTop=position
   }
   render(){
     const y=$('watches').scrollTop

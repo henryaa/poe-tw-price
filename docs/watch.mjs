@@ -77,7 +77,7 @@ export function watchJob(w,capped=true){
 export function matchingOffers(w,rows,capped=false){
   const name=w.body.query.name
   const eligible=filterListings(w,rows).filter(r=>r.currency===w.coin&&(!capped||r.amount/r.units<=w.limit)&&
-    (!name||!r.item?.name||r.item.name===name))
+    (typeof name!=='string'||!name||!r.item?.name||r.item.name===name))
   // 單次查價的 seller 編號會重用。跨批只用桌面端在這次執行期間產生的匿名代號。
   return summarize(eligible.map(r=>r.watchId?{...r,seller:r.watchSeller||r.watchId}:r))[0]
 }
@@ -101,7 +101,7 @@ export function liveBatch(w,msg,previous,now=Date.now()){
       if(!row.watchId||!incoming.has(row.watchId))continue
       const old=seen.get(row.watchId)
       const prior=sellers.get(row.watchSeller||row.watchId)
-      if(old?.currency===row.currency&&row.price<old.amount/old.units||prior&&row.price<prior.price)row.change='降價'
+      if((old?.currency===row.currency&&row.price<old.amount/old.units)||(prior&&row.price<prior.price))row.change='降價'
       else if(!old&&!previous.keys.includes(row.watchId))row.change='新增'
     }
   }

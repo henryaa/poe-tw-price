@@ -333,8 +333,9 @@ namespace XingHeng {
             if(!Regex.IsMatch(key,@"\A[0-9a-f\-]{36}\z"))return;
             LiveMarket page;
             string summary=m.ContainsKey("summary")?m["summary"] as string:null;
+            int session=m.ContainsKey("session")?Convert.ToInt32(m["session"]):0;
             if(mode=="summary"){
-                if(markets.TryGetValue(key,out page))page.UpdateSummary(summary);
+                if(markets.TryGetValue(key,out page)&&page.Session==session)page.UpdateSummary(summary);
                 return;
             }
             if(markets.TryGetValue(key,out page)){
@@ -343,7 +344,6 @@ namespace XingHeng {
                 return;
             }
             if(mode!="open"){Reply(new{type="watchPage",key,state="closed"});return;}
-            int session=m.ContainsKey("session")?Convert.ToInt32(m["session"]):0;
             string url=(string)m["url"],title=(string)m["title"];
             if(title.Length>100||!LiveMarket.Allowed(url)||Regex.IsMatch(title,@"[\x00-\x1f]"))return;
             if(markets.Count>=6){Reply(new{type="watchPage",key,session,state="full"});return;}
@@ -359,6 +359,7 @@ namespace XingHeng {
                 markets.Remove(key);
                 if(!closed)Reply(new{type="watchPage",key,session,state="closed"});
             };
+            page.Session=session;
             page.UpdateSummary(summary);
             markets[key]=page;
             page.Show();
