@@ -29,9 +29,9 @@ jobs:
         run: |
           ./build.ps1
           $compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-          & $compiler /nologo /target:exe /platform:x64 /codepage:65001 /out:build/WatchSignals.exe tests/WatchSignals.cs
+          & $compiler /nologo /target:exe /platform:x64 /codepage:65001 "/out:$PWD\build\WatchSignals.exe" "$PWD\tests\WatchSignals.cs"
           if ($LASTEXITCODE -ne 0) { throw 'WatchSignals' }
-          ./build/WatchSignals.exe build/XingHeng/XingHeng.exe
+          & "$PWD\build\WatchSignals.exe" "$PWD\build\XingHeng\XingHeng.exe"
       - name: 測試追價清單及主畫面
         if: always()
         shell: pwsh

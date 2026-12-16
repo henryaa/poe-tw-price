@@ -16,7 +16,7 @@ async function exercise(browser){
   })
   const p=await ctx.newPage()
   p.setDefaultTimeout(5000)
-  p.on('pageerror',e=>report.push(e.message))
+  p.on('pageerror',e=>{report.push(e.message);console.error(e.message)})
   await p.addInitScript(()=>{
     const events=new EventTarget()
     window.outbound=[]
@@ -42,7 +42,7 @@ async function exercise(browser){
   await p.goto('https://xingheng.local/index.html',{waitUntil:'networkidle'})
   await click('#openFinder')
   await get('#findName').fill(base)
-  await get('#findChoices .findPick').filter({hasText:'底材 · '+base}).first().click()
+  await get('#findChoices').getByText(base,{exact:true}).first().click()
   await get('#findOptions').evaluate(el=>el.open=true)
   await get('#findRarity').selectOption('unique')
   await click('#price')
