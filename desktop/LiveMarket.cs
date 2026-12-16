@@ -8,12 +8,14 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 
 namespace XingHeng {
-    // 官方搜尋自身處理即時連線與登入。此視窗不注入腳本、不攔截網路或讀取 Cookie。
+    // 即時連線與登入由官網處理。僅判斷行情請求是否完成，不讀取標頭、內容、Cookie 或網頁文字。
     internal sealed class LiveMarket:Form {
         readonly WebView2 browser=new WebView2();
         readonly string home,profile;
         readonly Action<string> report;
-        readonly Label note=new Label();
+        readonly Label note=new Label{AutoEllipsis=true};
+        string headline="正在開啟…",summary="";
+        internal int Session {get;set;}
         DateTime last=DateTime.MinValue;
         bool silent;
         internal static bool Official(string url){
@@ -48,7 +50,7 @@ namespace XingHeng {
             BackColor=Color.FromArgb(22,20,17);ForeColor=Color.Wheat;
             Font=new Font("Microsoft JhengHei UI",9f);
             var top=new Panel{Dock=DockStyle.Top,Height=66,Padding=new Padding(10,6,8,5)};
-            var buttons=new FlowLayoutPanel{Dock=DockStyle.Right,Width=310,FlowDirection=FlowDirection.RightToLeft};
+            var buttons=new FlowLayoutPanel{Dock=DockStyle.Right,Width=365,FlowDirection=FlowDirection.RightToLeft,WrapContents=false};
             Action<string,Action> add=(label,run)=>{
                 var btn=new Button{Text=label,FlatStyle=FlatStyle.Flat,AutoSize=true,Padding=new Padding(4)};
                 btn.Click+=delegate{run();};buttons.Controls.Add(btn);
@@ -56,18 +58,36 @@ namespace XingHeng {
             add("停止追價",Close);
             add("瀏覽器開啟",()=>Process.Start(new ProcessStartInfo(home){UseShellExecute=true}));
             add("回到追價",()=>{if(browser.CoreWebView2!=null)browser.CoreWebView2.Navigate(home);});
-            note.Text="台服官方交易站　·　正在開啟…";note.Dock=DockStyle.Fill;note.TextAlign=ContentAlignment.MiddleLeft;
+            add("查看掛單",()=>report("view"));
+            note.Dock=DockStyle.Fill;note.TextAlign=ContentAlignment.MiddleLeft;
+            Message(headline);
             top.Controls.Add(note);top.Controls.Add(buttons);
             browser.Dock=DockStyle.Fill;browser.DefaultBackgroundColor=BackColor;
             Controls.Add(browser);Controls.Add(top);
             Shown+=async delegate{await Init();};
         }
         void Message(string label){
-            if(Valid())note.Text="台服官方交易站　·　"+label+"\r\n請在官網確認登入及即時搜尋，關閉本視窗即停止。";
+            headline=label;
+            if(Valid())note.Text="台服交易站　·　"+label+"\r\n"+summary;
+        }
+        internal void UpdateSummary(string value){
+            if(string.IsNullOrEmpty(value)||value.Length>160||Regex.IsMatch(value,@"[\x00-\x1f]"))return;
+            summary=value;
+            Message(headline);
         }
         bool Valid(){return !IsDisposed&&!Disposing;}
+        internal static bool SameWatch(string source,string target){
+            return Official(source)&&Allowed(target)&&
+                string.Equals(new Uri(source).AbsolutePath.TrimEnd('/'),new Uri(target).AbsolutePath,StringComparison.Ordinal);
+        }
+        internal static bool ListingUpdate(string source,string target,string request,int status){
+            if(status<200||status>=300||!SameWatch(source,target)||!Official(request))return false;
+            var path=new Uri(request).AbsolutePath;
+            var prefix=target.Contains("/trade2/search/")?"/api/trade2/fetch/":"/api/trade/fetch/";
+            return path.StartsWith(prefix,StringComparison.Ordinal)&&path.Length>prefix.Length;
+        }
         void Signal(string value){
-            if(!Valid()||browser.CoreWebView2==null||!SearchPage(browser.CoreWebView2.Source))return;
+            if(!Valid()||browser.CoreWebView2==null||!SameWatch(browser.CoreWebView2.Source,home))return;
             if((DateTime.UtcNow-last).TotalSeconds<3)return;
             last=DateTime.UtcNow;report(value);
         }
@@ -100,15 +120,25 @@ namespace XingHeng {
                 };
                 c.SourceChanged+=(s,a)=>{
                     if(!Valid())return;
-                    if(Official(c.Source))report(Allowed(c.Source)?"livePage":"site");
+                    if(Official(c.Source))report(SameWatch(c.Source,home)?"livePage":"site");
                 };
                 c.NavigationCompleted+=(s,a)=>{
                     if(!Valid())return;
                     if(!a.IsSuccess){Message("網頁無法開啟，可改用一般瀏覽器");report("error");return;}
-                    var live=Allowed(c.Source);
-                    Message(live?"已載入即時搜尋連結":"請確認目前的搜尋頁面");
+                    var live=SameWatch(c.Source,home);
+                    Message(live?"請保留線上搜尋，關窗即停止":"請按「回到追價」以恢復原條件同步");
                     report(live?"livePage":"site");
                 };
+                // 即使官網沒放音效，也能在同一個追價頁載入新掛單後通知主畫面。
+                // 只送出訊號，價格仍由星衡依自己的條件向市集查詢。
+                try{
+                    c.WebResourceResponseReceived+=(s,a)=>{
+                        if(!Valid())return;
+                        try{
+                            if(ListingUpdate(c.Source,home,a.Request.Uri,a.Response.StatusCode))report("listings");
+                        }catch(InvalidOperationException){}catch(System.Runtime.InteropServices.COMException){}
+                    };
+                }catch(NotImplementedException){}
                 try{
                     if(silent)c.IsMuted=true;
                     c.IsDocumentPlayingAudioChanged+=delegate{if(Valid()&&c.IsDocumentPlayingAudio)Signal("sound");};

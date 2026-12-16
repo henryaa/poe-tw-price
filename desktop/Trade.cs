@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Net;
 using System.Linq;
 using System.Net.Http;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -10,6 +11,9 @@ using System.Web.Script.Serialization;
 using Map = System.Collections.Generic.Dictionary<string, object>;
 
 namespace XingHeng {
+    sealed class SortRejected : InvalidOperationException {
+        internal SortRejected():base("交易站暫時不接受最新掛單排序。"){}
+    }
     sealed class TradeWait : Exception {
         internal readonly int Seconds;
         public TradeWait(int seconds):base("查詢間隔未到，請稍候。"){Seconds=seconds;}
@@ -19,6 +23,13 @@ namespace XingHeng {
         readonly HttpClient http;
         readonly JavaScriptSerializer json = new JavaScriptSerializer { MaxJsonLength = 8000000 };
         readonly Dictionary<string, DateTime> until = new Dictionary<string, DateTime>();
+        // 不同查詢的賣家索引會重用。只在記憶體內比對，用本次程式隨機金鑰隔離各次啟動。
+        readonly HMACSHA256 watchHash=new HMACSHA256();
+        string WatchKey(string kind,string value){
+            if(string.IsNullOrWhiteSpace(value))return "";
+            var bytes=watchHash.ComputeHash(Encoding.UTF8.GetBytes(kind+value));
+            return Convert.ToBase64String(bytes,0,16);
+        }
         bool busy;
         int extra;
         internal int ExtraWait{
@@ -31,7 +42,7 @@ namespace XingHeng {
                 AllowAutoRedirect = false, UseCookies = false,
                 AutomaticDecompression = DecompressionMethods.Deflate | DecompressionMethods.GZip
             }) { Timeout = TimeSpan.FromSeconds(18), MaxResponseContentBufferSize = 8000000 };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("PoETWPrice/1.6.4 (contact: https://github.com/henryaa/poe-tw-price)");
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("PoETWPrice/1.6.5 (contact: https://github.com/henryaa/poe-tw-price)");
             http.DefaultRequestHeaders.Accept.ParseAdd("application/json");
         }
 
@@ -73,7 +84,7 @@ namespace XingHeng {
             if(game!=1 && game!=2) throw new ArgumentException();
             return Site+(game==2?"trade2/":"trade/");
         }
-        async Task<Map> Read(int game,string key,string path,string body) {
+        async Task<Map> Read(int game,string key,string path,string body,bool latest=false) {
             Check("*");Check(key);
             Cooldown(key,key=="exchange"?4:key=="fetch"?1:2);
             using(var req=new HttpRequestMessage(body==null?HttpMethod.Get:HttpMethod.Post, Prefix(game)+path)) {
@@ -86,6 +97,7 @@ namespace XingHeng {
                         Cooldown("*",30);
                         throw new InvalidOperationException("台服暫時無法提供匿名報價。可按「交易站」至官方網頁查看或完成驗證。");
                     }
+                    if(latest&&code==400)throw new SortRejected();
                     if(code==400 || code==404)throw new InvalidOperationException("交易站不接受這組條件，請檢查聯盟、物品名稱與詞綴。");
                     if(!res.IsSuccessStatusCode || res.Content.Headers.ContentType==null ||
                             res.Content.Headers.ContentType.MediaType!="application/json")
@@ -121,6 +133,7 @@ namespace XingHeng {
         sealed class Query {
             public string Key=Guid.NewGuid().ToString("N"),Id,Live="",League,Body;
             public int Game,Total,Offset;
+            public bool Watching;
             public DateTime Expires=DateTime.UtcNow.AddMinutes(2);
             public List<string> Ids=new List<string>();
             public Dictionary<string,int> Sellers=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
@@ -154,10 +167,11 @@ namespace XingHeng {
             var badges=q.Game==2&&(displaySellers||self!="")&&(id>0||id<=-1000000)
                 ?q.Sellers.OrderBy(pair=>pair.Value).Select(pair=>SellerLabel(pair.Key,displaySellers,self)).ToArray():null;
             return new {type="result",id,total=q.Total,rows=q.Rows,sample=q.Offset,live=q.Live,badges,sellerRevision,
-                ticket=q.Offset<q.Ids.Count?q.Key:"",remaining=q.Ids.Count-q.Offset};
+                watchIds=q.Watching?q.Ids.Select(s=>WatchKey("id:",s)).ToArray():null,
+                ticket=!q.Watching&&q.Offset<q.Ids.Count?q.Key:"",remaining=q.Ids.Count-q.Offset};
         }
         readonly Dictionary<string,Query> sessions=new Dictionary<string,Query>();
-        public void Dispose(){http.Dispose();sessions.Clear();targets.Clear();verified=null;}
+        public void Dispose(){http.Dispose();watchHash.Dispose();sessions.Clear();targets.Clear();verified=null;}
         public int RetryDelay(string key) {
             try { Check("*");Check(key);return 0; }
             catch(TradeWait e){return e.Seconds;}
@@ -233,6 +247,9 @@ namespace XingHeng {
                 string state=listing.ContainsKey("fee")&&listing["fee"]!=null?"即時":
                     online==null?"離線":Text(online,"status")=="afk"?"暫離":"在線";
                 rows.Add(new {currency=Text(price,"currency"),amount=price["amount"],units=1,locate=Remember(q,entry,ids),
+                    watchId=q.Watching?WatchKey("id:",Text(entry,"id")):null,
+                    watchItem=q.Watching?WatchKey("item:",Text(Part(entry,"item"),"id")):null,
+                    watchSeller=q.Watching?WatchKey("seller:",Text(acc,"name").Trim().ToUpperInvariant()):null,
                     seller=q.Seller(listing),indexed=Text(listing,"indexed"),state,item=Details(Part(entry,"item"))});
             }
             q.Rows.AddRange(rows);
@@ -265,7 +282,8 @@ namespace XingHeng {
                 var query=Part(req,"query");
                 if(query==null)throw new ArgumentException();
                 if(!bulk)Check("fetch");
-                var data=await Read(game,op,op+"/"+Uri.EscapeDataString(league),body);
+                bool latest=!bulk&&id<=-1000000&&Text(Part(req,"sort"),"indexed")=="desc";
+                var data=await Read(game,op,op+"/"+Uri.EscapeDataString(league),body,latest);
                 var q=new Query{Game=game,Total=Convert.ToInt32(data["total"]),League=league,Body=body};
                 if(bulk){
                     var have=new HashSet<string>(List(query,"have").OfType<string>());
@@ -287,11 +305,12 @@ namespace XingHeng {
                     }else if(q.Total>0)throw new FormatException();
                 }else{
                     q.Ids=List(data,"result").Take(100).Select(SafeId).ToList();
-                    if(id<=-1000000)q.Live=LiveMarket.LiveLink(game,league,Text(data,"id"));
+                    q.Watching=id<=-1000000;
+                    if(q.Watching)q.Live=LiveMarket.LiveLink(game,league,Text(data,"id"));
                     if(q.Ids.Count>0){
                         q.Id=SafeId(data["id"]);
                         await LoadPage(q);
-                        if(q.Offset<q.Ids.Count){Prune();sessions.Add(q.Key,q);}
+                        if(!q.Watching&&q.Offset<q.Ids.Count){Prune();sessions.Add(q.Key,q);}
                     }
                 }
                 return Response(q,id);

@@ -2,7 +2,7 @@
 
 [下載 Windows 安裝版](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-Setup-x64.exe)　·　[免安裝 ZIP](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-win-x64.zip)　·　[手機與電腦網頁版](https://henryaa.github.io/poe-tw-price/)　·　[發行紀錄與校驗檔](https://github.com/henryaa/poe-tw-price/releases/latest)
 
-**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[離線 PDF，17 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.6.4/XingHeng-Manual-v1.6.4.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
+**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[v1.6.4 離線 PDF，17 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.6.4/XingHeng-Manual-v1.6.4.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
 
 第一次使用可從[第一件裝備查價](https://henryaa.github.io/poe-tw-price/manual/#price)開始。想買裝備時，可先[直接找裝備](https://henryaa.github.io/poe-tw-price/manual/#finder)，再看[詞綴 T 級](https://henryaa.github.io/poe-tw-price/manual/#tiers)、[定位購買](https://henryaa.github.io/poe-tw-price/manual/#buy)、[預算追價](https://henryaa.github.io/poe-tw-price/manual/#watch)和[換裝比較](https://henryaa.github.io/poe-tw-price/manual/#compare)。
 
@@ -11,6 +11,14 @@
 ![星衡桌面版 · 台服掛單比較](https://raw.githubusercontent.com/henryaa/poe-tw-price/main/preview/windows.png)
 
 上圖為 2026 年 12 月 16 日的掛單範例。價格隨時可能改變，請重新查詢。
+
+## v1.6.5《聽潮》追價同步
+
+[監看窗頂欄](preview/watch-monitor.png)　·　[主畫面示範](preview/watch-live.png)　·　[窄版示範](preview/watch-live-mobile.png)　·　示意掛單使用測試數據
+
+- 從傳奇掛單按「追蹤這件裝備的行情」，會帶入傳奇全名、底材、詞綴、聯盟與預算。舊卡若只有底材和傳奇稀有度，且標題與該底材的傳奇名稱完全相符，會自動補上名稱。舊樣本保留並標為「舊底材」。
+- Windows 按「開啟即時追價」先列出符合預算的現有掛單。監看窗上方顯示預算內的賣家數和最低價，按「查看掛單」回主畫面，官網的線上搜尋會繼續執行。
+- 在星衡監看窗登入並保持「線上搜尋」啟用。收到新掛單訊號時，主畫面與追價卡會同步更新，單價由低到高，同一賣家只列最低的一件。不同裝備分開切換，原本的查價結果會保留。
 
 ## v1.6.4《定瀾》祭祀重截與物品辨識
 
@@ -85,7 +93,7 @@ D、C、Ex 優先列最近完整小時，其餘有資料的通貨採近 24 小�
 ## 第一次使用
 
 1. Windows 10 或 11 x64 需有 .NET Framework 4.8 與 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。兩種下載檔都未簽章，建議先比對發行頁 `SHA256SUMS.txt`。
-2. 安裝版可選位置，會建立 `XingHeng\v1.6.4`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
+2. 安裝版可選位置，會建立 `XingHeng\v1.6.5`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
 3. 選好 PoE 1 或 PoE 2 及台服聯盟。桌面版會載入聯盟清單，失敗時使用內建清單。兩代分別保留聯盟偏好，網頁版可手動輸入新聯盟名稱。
 4. 將游標移到遊戲物品上按 **Ctrl + D**。若遊戲有不同執行權限或使用獨佔全螢幕，可改用視窗化，或在遊戲按 **Ctrl + C** 再回星衡按 **Ctrl + V**。二代建議用 **Ctrl + Alt + C** 複製進階說明。直接輸入繁中全名也能查價。
 
@@ -184,12 +192,12 @@ D、C、Ex 優先列最近完整小時，其餘有資料的通貨採近 24 小�
 
 ### 裝備追價
 
-1. 貼上物品並調整查價條件，按「＋ 追價」。Windows 也能從掛單明細帶入該筆底材與開價。稀有物品按條件比對同類掛單。
-2. 指定名稱、單一通貨和最高單價。可保存 40 組，分別調整、暫停或移除。一般行情和預算內的價格樣本有不同標記。每組保留最近 32 次手動查詢或開啟追價時取得的價格資料。
-3. **Windows** 可開啟個別監看窗，最多 6 個。登入台服官方交易站後，在官網確認即時搜尋已啟用並保持頁面開啟。若登入後沒有返回即時頁，按上方「回到追價」或選一般瀏覽器。監看窗的官網提示音或網站通知可在清單顯示提示，請查看原頁核對新掛單。
-4. **網頁版** 會把條件及價格上限帶往官方網站。登入並在該頁啟用即時搜尋。自行開啟的瀏覽器分頁須另外關閉。
+1. 貼上物品或在「找裝備」選好條件後按「＋ 追價」。要找指定傳奇，可直接選傳奇名稱或從該件掛單追價。追價標題可改名，真正搜尋的品名和底材列在標題下方。稀有、魔法裝備依底材與條件搜尋。
+2. 指定單一通貨與最高單價。最多保存 40 組，每組保留最近 32 筆行情樣本。「查目前行情」會暫時移除最高單價，主畫面的即時清單仍只列預算內掛單。
+3. **Windows** 可同時開啟 6 個星衡監看窗。在台服官網登入並確認按鈕顯示「停用線上搜尋」。官網即時頁等候新掛單，按「查看掛單」可回星衡看已讀取的價格和定位購買。切換搜尋或中斷登入時，按「回到追價」並重新確認連線。關閉監看窗或暫停該卡，星衡會停止同步。
+4. **網頁版和一般瀏覽器** 會把條件和價格上限帶往交易站，請在該頁啟用即時搜尋並保留分頁。外部瀏覽器無法把新單傳回星衡。
 
-即時報價由官方頁面提供。清單數字是查詢當下的樣本，按「查目前行情」可排除最高預算限制重查。星衡沒有在背景輪詢交易站，也不會自動購買或私訊。官方登入、連線或通知中斷時，無法保證即時提醒送達。官網追價和編年史角色匯入是不同的登入流程。
+星衡收到同一追價頁的掛單載入、官網通知或提示音訊號後，以原條件向市集重新查詢。若市集拒絕按時間排序，主畫面會標示「僅同步低價頁」。連續訊號會合併，查詢受市集頻率限制，沒有定時輪詢。開啟時先讀低價的一批，新單到達時讀最近的一批，每批最多 10 筆明細。快照只代表已讀取的樣本，短時間大量上架、斷線或限流都可能造成延遲或漏單。超過市集可核對範圍時，舊樣本最多沿用 15 分鐘，請在定位購買時再次確認。星衡不會自動購買或私訊。官網追價和編年史匯入是不同的登入流程。
 
 ## 查價重點
 
@@ -226,6 +234,8 @@ D、C、Ex 優先列最近完整小時，其餘有資料的通貨採近 24 小�
 移除時請先結束星衡，再移除對應版本的程式目錄及其捷徑。各版本共用的設定目錄含書籤，請按需要保留。
 
 ## 開發與驗證
+
+- 追價測試用 `node --test tests/watch.test.mjs`。安裝 Playwright 和 Edge 後執行 `node tests/watch-live-ui.cjs`，會以測試掛單驗證主畫面與追價卡，不使用正式交易帳號。`tests/WatchSignals.cs` 可用 .NET Framework 編譯，參照 System.Net.Http.dll、System.Web.Extensions.dll，傳入建置完成的 XingHeng.exe 路徑，檢查匿名查詢、追價訊號及定位代號。`tests/WatchWindow.cs` 使用隔離的 WebView2 目錄與記憶體回應來驗證靜音時的掛單載入訊號。
 
 - 用 `node tests/layout-ui.cjs` 驗證鎖定拖曳區、控制項排除和單列版面。`tests/OverlayChecks.cs` 在獨立的解壓縮副本執行，驗證 WinForms 與 WebView2 鎖定、移動及取消，無須啟動遊戲。
 

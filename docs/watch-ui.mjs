@@ -1,8 +1,8 @@
 import {sellerBadge} from './sellers.mjs'
-import {$,amount,button,conditionText,drop,go,labeled,native,node,readSetting,send,showDialog,store,toast} from './ui.mjs'
+import {$,amount,button,choices,conditionText,drop,go,labeled,native,node,readSetting,send,showDialog,store,toast} from './ui.mjs'
 import {locator} from './locator.mjs'
 import {listingRanges} from './equipment.mjs'
-import {makeWatch,matchingOffers,pushSample,restoreWatch,snapshot,watchCoins,watchJob,watchUnit} from './watch.mjs'
+import {liveBatch,makeWatch,matchingOffers,needsWatchName,pushSample,repairWatchName,restoreWatch,snapshot,watchCoins,watchJob,watchTarget,watchUnit} from './watch.mjs'
 
 const key='watches.v1'
 const shortTime=t=>new Date(t).toLocaleString('zh-TW',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',hour12:false})
@@ -37,14 +37,30 @@ export class WatchPanel{
     this.rows=Array.isArray(stored)?stored.slice(0,40).flatMap(row=>{try{return [restoreWatch(row)]}catch{return []}}):[]
     this.serial=-1000001
     this.pages=new Map();this.notices=new Map()
+    this.sessions=new Map();this.live=new Map()
+    this.queue=new Map();this.nextSync=0
+    this.selected=null
     this.opened=new Set()
     this.offers=new Map();this.expanded=new Set()
     $('watchlist').onclick=()=>this.show()
+    $('liveShow').onclick=()=>this.show()
+    $('liveSelect').onchange=()=>{this.selected=$('liveSelect').value;this.renderLive()}
     $('follow').onclick=()=>this.start()
     $('watches').addEventListener('close',()=>{
       if($('toast').closest('#watches'))document.body.append($('toast'))
     })
     this.badge()
+  }
+  async repair(loadCatalog){
+    if(!this.rows.some(needsWatchName))return
+    try{
+      const catalog=await loadCatalog()
+      const rows=this.rows.map(w=>repairWatchName(w,catalog))
+      if(rows.some((w,i)=>w!==this.rows[i])){
+        if(!this.write(rows))this.rows=rows
+        this.refreshView()
+      }
+    }catch{toast('暫時無法核對舊追價名稱，請確認搜尋條件。')}
   }
   badge(){
     const n=this.rows.length
@@ -67,8 +83,8 @@ export class WatchPanel{
   }
   start(row){
     try{
-      const query=this.query()
       const sheet=this.state().sheet
+      const query=watchTarget(row?this.results.query:this.query(),row?.item,sheet)
       const base=row?.item?.base||row?.item?.baseType
       const price=query.body.query.filters.trade_filters?.filters?.price
       const selected=sheet.finder?price?.option:$('currency').value
@@ -76,7 +92,7 @@ export class WatchPanel{
         watchCoins.includes(this.results.chosen)?this.results.chosen:query.game===1?'chaos':'divine'
       const candidate=row?.item?.name||sheet.name||sheet.base
       const summary=sheet.finder?sheet.summary:keptConditions()
-      const label=sheet.unique?sheet.name:row?candidate:sheet.base||candidate
+      const label=query.body.query.name||(row?candidate:sheet.base||candidate)
       this.edit({query,title:label,category:sheet.category,coin,limit:row?.price||(sheet.finder?price?.max:null)||'',summary,
         base:base||(!query.body.query.type?sheet.base:''),preferBase:!!row})
     }catch(e){toast(e.message)}
@@ -110,7 +126,7 @@ export class WatchPanel{
       }catch(e){warning.textContent=e.message}
     }
     buttons.append(button(prior?'儲存變更':'儲存追價',save,'primary'),button('返回清單',()=>this.show(),'secondary'))
-    this.host.replaceChildren(node('h3',prior?'調整追價':'新增追價'),labeled('追價名稱',name),group)
+    this.host.replaceChildren(node('h3',prior?'調整追價':'新增追價'),labeled('追價名稱（只改標題）',name),group)
     if(selectBase)this.host.append(labeled('搜尋範圍',pick))
     this.host.append(label,node('small','沿用查價頁已勾選的條件，固定單一通貨。稀有物品依條件追蹤，不綁定單一賣家。'),
       node('small',prior?'調整後請重新啟動官網即時搜尋。更換通貨會另計紀錄。':'先儲存，再從清單啟動即時搜尋。條件與價格歷史只留在此裝置。'),warning,buttons)
@@ -126,39 +142,82 @@ export class WatchPanel{
   refreshView(){
     if(this.view==='list'&&$('watches').open)this.render()
     this.badge()
+    this.renderLive()
   }
   note(k,text,unread=false){
     this.notices.set(k,{text,unread})
     this.refreshView()
   }
+  cancelSync(k){
+    this.queue.delete(k)
+    if(this.job?.key===k&&this.job.mode==='sync')this.job=null
+    this.schedule()
+  }
   stop(k){
     if(this.job?.key===k)this.job=null
+    this.cancelSync(k)
+    this.sessions.delete(k)
     if(this.pages.has(k))send({action:'watchPage',key:k,mode:'stop'})
-    this.pages.delete(k);this.notices.delete(k)
+    this.pages.delete(k);this.notices.delete(k);this.live.delete(k)
     this.offers.delete(k);this.expanded.delete(k)
-    this.badge()
+    this.badge();this.renderLive()
   }
   page(msg){
-    const {key:k,state}=msg
-    if(!this.rows.some(w=>w.key===k))return
-    if(state==='closed'){
-      this.pages.delete(k)
-      this.note(k,'即時視窗已關閉。');return
+    const {key:k,state,session}=msg
+    if(!this.sessions.has(k)||session!=null&&session!==this.sessions.get(k))return
+    if(state==='view'){
+      this.selected=k
+      if(this.view==='list'&&$('watches').open)$('watches').close()
+      this.notices.delete(k);this.refreshView()
+      $('livePrices').open=true
+      $('livePrices').scrollIntoView({block:'nearest'})
+      return
     }
-    if(state==='full'){this.note(k,'已開啟 6 個監看窗。請先關閉一個或使用一般瀏覽器。');return}
+    if(state==='closed'||state==='full'){
+      this.cancelSync(k)
+      this.sessions.delete(k);this.pages.delete(k);this.live.delete(k)
+      this.note(k,state==='closed'?'即時視窗已關閉。':'已開啟 6 個監看窗。請先關閉一個或使用一般瀏覽器。')
+      return
+    }
+    if(['notification','sound','listings'].includes(state)){
+      if(!['opening','livePage'].includes(this.pages.get(k)))return
+      // 同一件物品可能同時觸發取件、聲音和通知。合併待辦，查詢中收到下一批也只補一次。
+      if(!this.queue.has(k)){
+        this.queue.set(k,{due:Date.now()+1200,retried:false})
+        this.schedule()
+        this.note(k,'收到官網訊號，等待同步。',true)
+      }
+      return
+    }
+    if(!['opening','livePage','error','site'].includes(state))return
+    if(state==='site'||state==='error')this.cancelSync(k)
     this.pages.set(k,state)
-    if(state==='notification'||state==='sound'){
-      this.note(k,'官網即時頁有'+(state==='sound'?'提示音':'通知')+'　'+shortTime(Date.now())+'。請查看該頁確認。',true)
-    }else this.refreshView()
+    this.refreshView()
   }
-  request(w,mode){
+  // 只有開啟中的追價窗送來新訊號才排程，沒有固定輪詢。各窗共用一筆請求與交易站冷卻時間。
+  schedule(){
+    clearTimeout(this.timer)
+    if(this.job||!this.queue.size)return
+    const [key,task]=[...this.queue].sort((a,b)=>a[1].due-b[1].due)[0]
+    const delay=Math.max(0,task.due-Date.now(),this.nextSync-Date.now())
+    this.timer=setTimeout(()=>{
+      if(this.job||this.queue.get(key)!==task)return
+      const w=this.rows.find(row=>row.key===key)
+      if(!w||w.paused||!this.pages.has(key)){this.cancelSync(key);return}
+      if(this.results.pending?.active){task.due=Date.now()+1500;this.schedule();return}
+      this.queue.delete(key)
+      this.request(w,'sync',task.retried)
+    },delay)
+  }
+  request(w,mode,retried=false){
     if(w.paused)return
     if(this.pages.has(w.key)&&mode==='window'){
       send({action:'watchPage',key:w.key,mode:'show'})
+      this.selected=w.key
       this.notices.delete(w.key);this.refreshView();return
     }
-    const capped=mode!=='sample'
-    const query=watchJob(w,capped)
+    const sync=mode==='sync'
+    const query=watchJob(w,mode!=='sample')
     if(!native){
       if(query.url.length>18500){toast('查詢網址太長，請減少詞綴。');return}
       go(query.url)
@@ -166,42 +225,134 @@ export class WatchPanel{
       return
     }
     if(this.job){toast('上一筆追價查詢尚未完成。');return}
+    if(sync){
+      if(!this.sessions.has(w.key))return
+      if(!this.live.get(w.key).priceOnly)query.body.sort={indexed:'desc'}
+    }
     const id=--this.serial
-    this.job={key:w.key,id,mode,query}
-    this.note(w.key,'正在查詢台服…')
+    this.job={key:w.key,id,mode,query,retried}
+    this.nextSync=Math.max(this.nextSync,Date.now()+3000)
+    this.note(w.key,sync?'正在同步新掛單…':'正在查詢台服…',sync)
     send({action:'price',id,game:w.game,op:'search',league:w.league,body:JSON.stringify(query.body)})
   }
   accept(msg){
     const job=this.job
     if(!job||msg.id!==job.id)return
     this.job=null
+    try{this.receive(job,msg)}finally{this.schedule()}
+  }
+  receive(job,msg){
     const w=this.rows.find(w=>w.key===job.key)
-    if(!w||w.paused)return
+    const sync=job.mode==='sync',launch=job.mode==='window'
+    if(!w||w.paused||sync&&!this.sessions.has(w.key))return
+    const k=w.key
     if(msg.error){
+      if(sync&&msg.sortRejected&&job.query.body.sort.indexed&&!this.live.get(k).priceOnly){
+        // 開啟時同一條件已成功。若市集不支援時間排序，退回原來的低價排序，不放寬過濾條件。
+        this.live.get(k).priceOnly=true
+        this.queue.set(k,{due:this.nextSync,retried:job.retried})
+        this.note(k,'交易站未接受最新掛單排序，改為同步低價掛單。',true)
+        return
+      }
+      if(msg.retry>0){
+        this.nextSync=Math.max(this.nextSync,Date.now()+msg.retry*1000+300)
+        if(sync&&!job.retried&&msg.retry<=120){
+          this.queue.set(k,{due:this.nextSync,retried:true})
+          this.note(k,'市集要求等待，'+msg.retry+' 秒後重試。已保留掛單。',true)
+          return
+        }
+      }
       const controls=msg.retry?'請等 '+msg.retry+' 秒再試。':msg.error
-      this.note(w.key,controls+' 上次紀錄已保留。');return
+      if(sync)this.live.get(k).warning='同步未完成，保留上次掛單。'+controls
+      this.note(k,controls+' 上次紀錄已保留。',sync);return
     }
-    const offers=matchingOffers(w,msg.rows||[],job.mode!=='sample')?.listings.filter(r=>r.item)||[]
-    this.offers.set(w.key,offers)
-    const shot=snapshot(w,msg.rows||[],Date.now(),job.mode!=='sample')
+    const capped=job.mode!=='sample',now=Date.now()
+    const batch=launch||sync?liveBatch(w,msg,sync?this.live.get(k):null,now):null
+    if(batch){
+      batch.priceOnly=sync&&!!this.live.get(k)?.priceOnly
+      this.live.set(k,batch)
+      if(launch){this.selected=k;this.expanded.add(k);$('livePrices').open=true}
+    }
+    const rows=batch?.rows||msg.rows||[]
+    const offers=batch?.offers||matchingOffers(w,rows,capped)?.listings.filter(r=>r.item)||[]
+    this.offers.set(k,offers)
+    const shot=snapshot(w,rows,now,capped)
     const updated={...w}
     const change=pushSample(updated,shot)
-    const saved=this.write(this.rows.map(r=>r.key===w.key?updated:r))
-    let tip=change.label+(change.delta!=null&&change.delta!==0?'　較上次 '+(change.delta>0?'+':'')+price(change.delta,w.coin):'')
+    const saved=this.write(this.rows.map(r=>r.key===k?updated:r))
+    const fresh=offers.filter(r=>r.change==='新增').length
+    const lower=offers.filter(r=>r.change==='降價').length
+    let tip=sync?(fresh||lower?'新增 '+fresh+' 件，降價 '+lower+' 件。':'已同步掛單。'):change.label
+    if(change.delta!=null&&change.delta!==0)tip+='　較上次 '+(change.delta>0?'+':'')+price(change.delta,w.coin)
     if(!saved)tip+='　本次未儲存。'
-    if(job.mode==='window'||job.mode==='browser'){
+    const summary=offers.length?'預算內 '+offers.length+' 位賣家 · 最低 '+price(offers[0].price,w.coin)+' · '+shortTime(now):
+      '目前沒有符合預算及條件的掛單 · '+shortTime(now)
+    if(sync)send({action:'watchPage',mode:'summary',key:k,session:this.sessions.get(k),summary})
+    if(launch||job.mode==='browser'){
       if(msg.live){
-        if(job.mode==='window')send({action:'watchPage',mode:'open',key:w.key,title:w.title,url:msg.live})
-        else{go(msg.live);tip+='　請在瀏覽器確認是否已啟動。'}
+        if(launch){
+          this.pages.set(k,'opening');this.sessions.set(k,job.id)
+          this.note(k,tip,change.met||change.delta<0)
+          send({action:'watchPage',mode:'open',key:k,session:job.id,title:w.title,url:msg.live,summary})
+          return
+        }
+        go(msg.live);tip+='　請在瀏覽器確認是否已啟動。'
       }else tip+='　沒有取得即時連結，請用官網搜尋。'
     }
-    this.note(w.key,tip,change.met||change.delta<0)
+    this.note(k,tip,sync||change.met||change.delta<0)
+  }
+  offerRow(row,w){
+    const line=node('div','','offerRow')
+    const show=button('',()=>this.results.showItem(row,w),'watchItem')
+    const name=row.item.name,base=row.item.base||row.item.baseType
+    const title=[name,base!==name&&base,+row.item.ilvl?'物等 '+row.item.ilvl:''].filter(Boolean)
+    const label=node('span',title.join(' · '))
+    if(row.change)label.prepend(node('em',row.change,'watchChange'+(row.change==='降價'?' reduced':'')))
+    const seller=sellerBadge(row)
+    if(seller)label.append(seller)
+    show.append(label,node('b',price(row.price,w.coin),row.price<=w.limit?'good':''))
+    line.append(show)
+    const buy=locator(row.locate,true)
+    if(buy)line.append(buy)
+    return line
+  }
+  renderLive(){
+    const host=$('livePrices')
+    if(!native)return
+    const active=this.rows.filter(w=>!w.paused&&this.live.has(w.key))
+    const w=active.find(r=>r.key===this.selected)||active[0]
+    const list=$('liveRows')
+    host.hidden=!w
+    if(!w){
+      list.replaceChildren();this.shown=null;this.selected=null
+      $('liveSelect').replaceChildren()
+      return
+    }
+    this.selected=w.key
+    const batch=this.live.get(w.key),offers=batch.offers
+    const options=active.map(r=>[r.key,(this.notices.get(r.key)?.unread?'● ':'')+r.title+' · '+price(r.limit,r.coin)])
+    const select=$('liveSelect')
+    if(select!==document.activeElement||select.value!==w.key||select.options.length!==active.length)choices(select,options,w.key)
+    select.hidden=active.length<2
+    $('liveBrief').textContent=w.title+'　'+(offers.length?'最低 '+price(offers[0].price,w.coin):'預算內 0 件')
+    $('liveScope').textContent=scope(w)+' · ≤ '+price(w.limit,w.coin)
+    const state=this.pages.get(w.key),pending=this.queue.has(w.key)||this.job?.key===w.key&&this.job.mode==='sync'
+    const info=!state?'尚未連線':state==='error'||state==='site'?'已暫停同步，請回到原追價頁':
+      pending?'待同步':batch.warning||(state==='opening'?'正在開啟官網':batch.priceOnly?'僅同步低價頁':'等待官網新掛單')
+    $('liveStatus').textContent=shortTime(batch.at)+' · '+offers.length+' 位賣家 · 單價由低至高 · '+info
+    if(this.shown===batch)return
+    const position=this.shownKey===w.key?list.scrollTop:0
+    this.shown=batch;this.shownKey=w.key
+    const children=offers.map(row=>this.offerRow(row,w))
+    if(!children.length)children.push(node('small','目前沒有符合預算及條件的掛單。'))
+    list.replaceChildren(...children)
+    list.scrollTop=position
   }
   render(){
     const y=$('watches').scrollTop
     const info=node('div','','watchIntro')
     info.append(node('strong','已存 '+this.rows.length+' 組　·　單價到達預算即符合'),
-      node('small',native?'即時追價由台服官網接收新掛單。請在每個監看窗完成登入、確認即時搜尋已啟用並保留視窗。清單數值只在按下查價或啟動時更新。':'在台服官網登入後，請按該頁的即時搜尋並保留分頁。網頁版僅保存條件，由官方頁面顯示即時價格。'))
+      node('small',native?'開啟後先列出預算內的掛單。請在星衡監看窗登入、啟用線上搜尋並保持開啟。收到新掛單訊號後，主畫面和這裡會同步依單價排序。一般瀏覽器分頁不會回傳訊號。':'在台服官網登入後，請按該頁的即時搜尋並保留分頁。網頁版僅保存條件，由官方頁面顯示即時價格。'))
     const tools=node('div','','flex')
     if(this.state().sheet&&!this.state().sheet.bulk)tools.append(button('＋ 追蹤目前裝備',()=>this.start(),'chip'))
     if(this.rows.length)tools.append(button('暫停全部',()=>{
@@ -227,7 +378,7 @@ export class WatchPanel{
     const latest=w.history[0],notice=this.notices.get(w.key)
     if(w.paused)box.append(node('div','已暫停','wait'))
     else if(page){
-      const states={opening:'正在開啟官網…',livePage:'已開啟即時連結，請在官網確認啟用',site:'已開啟官網，請核對登入狀態',error:'官網頁面需要確認，請使用一般瀏覽器'}
+      const states={opening:'正在開啟官網…',livePage:'請保留官網即時搜尋視窗，新掛單會同步到主畫面',site:'已開啟官網，請核對登入狀態',error:'官網頁面需要確認，請使用一般瀏覽器'}
       box.append(node('div',states[page]||'請查看官網即時頁。','wait'))
     }
     if(latest){
@@ -272,20 +423,10 @@ export class WatchPanel{
       group.ontoggle=()=>{if(group.isConnected){if(group.open)this.expanded.add(w.key);else this.expanded.delete(w.key)}}
       const met=offers.filter(row=>row.price<=w.limit).length
       group.append(node('summary','查看掛單與定位購買 · '+offers.length+' 件，預算內 '+met+' 件'))
-      for(const row of offers){
-        const line=node('div','','offerRow')
-        const show=button('',()=>this.results.showItem(row,w),'watchItem')
-        const title=[row.item.name||row.item.baseType,+row.item.ilvl?'物等 '+row.item.ilvl:''].filter(Boolean)
-        show.append(node('span',title.join(' · ')),node('b',price(row.price,w.coin),row.price<=w.limit?'good':''))
-        const seller=sellerBadge(row)
-        if(seller)show.firstChild.append(seller)
-        line.append(show)
-        const buy=locator(row.locate,true)
-        if(buy)line.append(buy)
-        group.append(line)
-      }
+      for(const row of offers)group.append(this.offerRow(row,w))
       box.append(group)
     }
+    else if(!w.paused&&this.live.has(w.key))box.append(node('small','目前沒有符合預算及條件的掛單。'))
     const extra=node('details','','watchHistory')
     extra.open=this.opened.has(w.key)
     extra.ontoggle=()=>{if(!extra.isConnected)return;if(extra.open)this.opened.add(w.key);else this.opened.delete(w.key)}
@@ -298,7 +439,7 @@ export class WatchPanel{
     },'link'))
     for(const p of w.history){
       const line=node('div','','watchSnapshot')
-      line.append(node('small',shortTime(p.at)),node('span',p.ceiling==null?'行情':'上限 '+p.ceiling),node('span',p.min==null?'查無掛單':price(p.min,w.coin)+' · '+p.count+' 位'))
+      line.append(node('small',shortTime(p.at)),node('span',(p.baseOnly?'舊底材 · ':'')+(p.ceiling==null?'行情':'上限 '+p.ceiling)),node('span',p.min==null?'查無掛單':price(p.min,w.coin)+' · '+p.count+' 位'))
       extra.append(line)
     }
     box.append(extra)

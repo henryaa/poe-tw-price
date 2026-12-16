@@ -14,7 +14,7 @@ using Microsoft.Web.WebView2.WinForms;
 using Map = System.Collections.Generic.Dictionary<string, object>;
 
 [assembly: AssemblyTitle("星衡 · 流亡黯道台服查價器")]
-[assembly: AssemblyVersion("1.6.4.0")]
+[assembly: AssemblyVersion("1.6.5.0")]
 [assembly: AssemblyProduct("XingHeng")]
 [assembly: AssemblyCompany("henryaa")]
 
@@ -54,7 +54,7 @@ namespace XingHeng {
         // 隔離驗收時不用全域熱鍵、系統匣或其他應用程式的視窗。
         internal PanelWindow(string profilePath,bool isolated){
             profile=profilePath;this.isolated=isolated;
-            Text="星衡　·　定瀾　｜　流亡黯道台服查價器";
+            Text="星衡　·　聽潮　｜　流亡黯道台服查價器";
             Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
             BackColor=Color.FromArgb(16,15,13);
             StartPosition=FormStartPosition.CenterScreen;
@@ -190,7 +190,7 @@ namespace XingHeng {
         async Task CheckVersion(){
             using(var http=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false})){
                 http.Timeout=TimeSpan.FromSeconds(12);http.MaxResponseContentBufferSize=500000;
-                http.DefaultRequestHeaders.UserAgent.ParseAdd("XingHeng/1.6.4");
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("XingHeng/1.6.5");
                 var raw=await http.GetStringAsync("https://api.github.com/repos/henryaa/poe-tw-price/releases/latest");
                 var data=(Map)json.DeserializeObject(raw);
                 string tag=(string)data["tag_name"];
@@ -319,7 +319,7 @@ namespace XingHeng {
                         ex is HttpRequestException?"連線失敗，請確認網路或改用交易站。":
                         "無法讀取這筆報價，請檢查條件或改用交易站。";
                     if(action=="openLocated"&&!(ex is InvalidOperationException))detail="無法啟動預設瀏覽器，請檢查瀏覽器設定。";
-                    Reply(new {type=action=="locate"||action=="openLocated"?"located":"result",id,error=detail,retry=delay==null?0:delay.Seconds});
+                    Reply(new {type=action=="locate"||action=="openLocated"?"located":"result",id,error=detail,sortRejected=ex is SortRejected,retry=delay==null?0:delay.Seconds});
                 }else if(action=="update")Reply(new {type="update",error=true});
                 else if(action=="leagues")Reply(new {type="toast",text="聯盟暫時無法更新，目前使用內建清單。"});
                 else Reply(new {type="toast",text="操作未完成，請稍後再試。"});
@@ -332,6 +332,12 @@ namespace XingHeng {
             string key=(string)m["key"],mode=(string)m["mode"];
             if(!Regex.IsMatch(key,@"\A[0-9a-f\-]{36}\z"))return;
             LiveMarket page;
+            string summary=m.ContainsKey("summary")?m["summary"] as string:null;
+            int session=m.ContainsKey("session")?Convert.ToInt32(m["session"]):0;
+            if(mode=="summary"){
+                if(markets.TryGetValue(key,out page)&&page.Session==session)page.UpdateSummary(summary);
+                return;
+            }
             if(markets.TryGetValue(key,out page)){
                 if(mode=="stop")page.Close();
                 else page.ReturnToMarket();
@@ -340,21 +346,24 @@ namespace XingHeng {
             if(mode!="open"){Reply(new{type="watchPage",key,state="closed"});return;}
             string url=(string)m["url"],title=(string)m["title"];
             if(title.Length>100||!LiveMarket.Allowed(url)||Regex.IsMatch(title,@"[\x00-\x1f]"))return;
-            if(markets.Count>=6){Reply(new{type="watchPage",key,state="full"});return;}
+            if(markets.Count>=6){Reply(new{type="watchPage",key,session,state="full"});return;}
             var dir=Path.Combine(Path.GetDirectoryName(profile),"MarketProfile");
             page=new LiveMarket(dir,url,title,state=>{
                 if(closed)return;
-                Reply(new{type="watchPage",key,state});
+                if(state=="view")ShowMain();
+                Reply(new{type="watchPage",key,session,state});
                 if(!isolated&&tray.Visible&&state=="sound")tray.ShowBalloonTip(4000,"星衡 · "+title,"官網即時頁的提示音已響起，請開啟頁面確認掛單。",ToolTipIcon.Info);
             },isolated);
             if(isolated){page.ShowInTaskbar=false;page.Opacity=0;}
             page.FormClosed+=delegate{
                 markets.Remove(key);
-                if(!closed)Reply(new{type="watchPage",key,state="closed"});
+                if(!closed)Reply(new{type="watchPage",key,session,state="closed"});
             };
+            page.Session=session;
+            page.UpdateSummary(summary);
             markets[key]=page;
             page.Show();
-            Reply(new{type="watchPage",key,state="opening"});
+            Reply(new{type="watchPage",key,session,state="opening"});
         }
         async Task Calculate(Map m){
             int ticket=Convert.ToInt32(m["ticket"]);
