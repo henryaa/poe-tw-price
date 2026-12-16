@@ -35,7 +35,9 @@
 <symbol id="minIcon" viewBox="0 0 24 24"><path d="M4 17h16m-13-9 5 5 5-5"/></symbol>
 </defs></svg>
 <header><div class="bar">
-  <div class="brand" title="星衡 · 流亡黯道台服查價器"><img src="mark.svg" width="30" height="30" alt=""><strong>星衡</strong><span>台服</span></div>
+  <div class="brand" title="星衡 · 流亡黯道台服查價器"><img src="mark.svg" width="30" height="30" alt="" draggable="false"><strong>星衡</strong><span>台服</span>
+    <div id="overlayGrip"><svg viewBox="0 0 12 20" aria-hidden="true"><circle cx="3" cy="4" r="1.55"/><circle cx="9" cy="4" r="1.55"/><circle cx="3" cy="10" r="1.55"/><circle cx="9" cy="10" r="1.55"/><circle cx="3" cy="16" r="1.55"/><circle cx="9" cy="16" r="1.55"/></svg>拖曳</div>
+  </div>
   <div class="tools">
     <div class="switch" role="group" aria-label="遊戲版本"><button id="poe2" aria-pressed="true">PoE 2</button><button id="poe1" aria-pressed="false">PoE 1</button></div>
     <select id="league" aria-label="台服聯盟"></select>
@@ -216,7 +218,7 @@
   <div class="flex"><button class="chip" id="startSync">在瀏覽器調整 ↗</button><button class="link" id="stopSync" hidden>結束連線</button></div>
   <p id="syncState" role="status">目前未連線。</p>
 </div>
-<div class="prefGroup"><h3>星衡 v1.6.1 · 潮汐</h3>
+<div class="prefGroup"><h3>星衡 v1.6.2 · 流雲</h3>
   <div class="flex"><button class="chip" id="updates">查看新版</button><button class="chip" id="report">回報問題</button><button class="chip" id="restore">還原預設設定</button></div>
   <p id="updateStatus" role="status"></p>
   <details id="logPanel"><summary>本次執行記錄</summary>
@@ -296,12 +298,12 @@
 <dialog id="utility"><div class="heading"><h2><svg><use href="#stars"/></svg>星衡工具</h2><button class="link" data-close>關閉</button></div>
 <div id="utilityTabs" class="tabs"></div><div id="utilityBody"></div></dialog>
 <dialog id="guide"><div class="heading"><h2>使用星衡</h2><button class="link" id="close">關閉</button></div>
-<p class="manualLink"><a href="./manual/" target="_blank" rel="noopener">開啟圖解使用手冊 ↗</a>　<a href="https://github.com/henryaa/poe-tw-price/releases/download/v1.6.1/XingHeng-Manual-v1.6.1.pdf">下載 PDF</a></p>
+<p class="manualLink"><a href="./manual/" target="_blank" rel="noopener">開啟圖解使用手冊 ↗</a>　<a href="https://github.com/henryaa/poe-tw-price/releases/download/v1.6.2/XingHeng-Manual-v1.6.2.pdf">下載 PDF</a></p>
 <ol><li>先選擇遊戲與台服聯盟。新聯盟可自訂完整名稱。右上「更多」（⋯）可開啟工具箱、設定與使用說明。</li>
 <li>二代商店和祭祀可按「更多 → 整頁掃價」。Windows 在遊戲內按 Ctrl + Shift + G，只擷取一次，會換算 D、C、Ex，列出最低與最高掛價。手動框選可修正格線。底材報價不含隨機詞綴，請核對原件。網頁版可選截圖辨識，單件前往交易站查價。</li>
 <li>沒裝備可貼時，按「找裝備」。選部位，或輸入底材、傳奇名稱後從清單挑選。可選「跑速能盾鞋」試用，點常用條件或「＋ 自選詞綴」指定數值。填最高單價時也要選通貨，按「＋ 追價」可沿用這些條件。</li>
 <li>在遊戲裡把游標移到物品上，按 Ctrl + C，再到這裡按 Ctrl + V。二代可用 Ctrl + Alt + C 複製進階詞綴。</li>
-<li>Windows 版預設按 Ctrl + D 快查，按住 Ctrl 或移入浮窗可繼續操作。Ctrl + Alt + D 鎖定面板，Esc 收起。也可以在設定中改用獨立視窗。</li>
+<li>Windows 版預設按 Ctrl + D 快查，按住 Ctrl 或移入浮窗可繼續操作。按 Ctrl + Alt + D 或點「鎖定」，按住左上角「拖曳」或頂端空白處移動浮窗，放開定位。整頁掃價、裝備明細等視窗也能拖標題。Esc 收起。也可以在設定中改用獨立視窗。</li>
 <li>在「查價條件」按「調整」可切換同類或底材，設定容差、通貨、上架時間與物等。收合後仍會套用，詞綴勾選和上下限可直接修改。</li>
 <li>在「查價條件」按「＋ 自選詞綴」，搜尋原裝沒有的詞綴，可一次選多條。例如選一般混沌抗性、合計空前綴，加入後下限分別填 20 和 1。留白只要求有這條詞綴。追價會沿用勾選條件，換物品或重設會清除自選項目。</li>
 <li>展開「詞綴階級」可看每條前後綴的 T 級。「推定」依本機資料估計，請核對遊戲進階說明。缺少資料時顯示「階級未知」。</li>

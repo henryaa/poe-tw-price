@@ -41,6 +41,40 @@ body[data-theme=gilded] #morePanel{
 #itemBooks .bookButtons{justify-content:flex-start;gap:4px 14px;margin-top:3px}
 #itemBooks .bookButtons .link{font-size:13px;min-height:32px}
 
+/* 流雲。標誌和原有標題列可拖曳，不增加工具列高度。 */
+body.overlay>header .brand{user-select:none}
+#overlayGrip{display:none}
+body.canMoveOverlay :is(header,dialog[open] > .heading,dialog[open] > .boardHead){
+  user-select:none;touch-action:none;cursor:grab
+}
+body.canMoveOverlay header :is(.switch,.barActions,.tools,.brand){cursor:inherit}
+body.canMoveOverlay #morePanel{cursor:auto;user-select:text}
+body.canMoveOverlay :is(header,dialog[open] > .heading,dialog[open] > .boardHead) :is(button,a,select){cursor:pointer}
+body.canMoveOverlay.movingOverlay,body.canMoveOverlay.movingOverlay *{cursor:grabbing!important}
+body.canMoveOverlay .brand>span{display:none}
+body.canMoveOverlay #overlayGrip{
+  display:flex;align-items:center;gap:5px;font-size:13px;color:var(--gold);font-weight:500;
+  border-left:1px solid var(--border);padding-left:8px;line-height:1.2;white-space:nowrap
+}
+#overlayGrip svg{width:12px;height:19px;fill:currentColor;stroke:none}
+body.canMoveOverlay .brand:hover #overlayGrip{color:var(--paper)}
+body.canMoveOverlay dialog[open]>:is(.heading,.boardHead) h2::before{
+  content:"";width:11px;height:18px;flex:none;background:radial-gradient(circle,currentColor 1.25px,transparent 1.55px) 0 0/5.5px 6px;
+  opacity:.8
+}
+@media(max-width:900px){
+  body.canMoveOverlay #overlayGrip{padding:0;border:0;font-size:0;gap:0}
+}
+@media(max-width:525px){
+  body.canMoveOverlay .bar .brand{display:flex}
+  body.canMoveOverlay .brand>img,body.canMoveOverlay .brand>strong{display:none}
+  body.canMoveOverlay .bar .brand{min-width:24px;height:36px;justify-content:center}
+}
+@media(max-width:382px){
+  body.canMoveOverlay .bar .brand{min-width:14px}
+  body.canMoveOverlay dialog[open]>:is(.heading,.boardHead) h2::before{display:none}
+}
+
 /* 手機保留版本、聯盟、驗算、追價與更多，通知數量疊在鈴鐺角落。 */
 @media(max-width:900px){
  .bar{gap:10px}.brand span{display:none}

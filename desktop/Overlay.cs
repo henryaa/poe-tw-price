@@ -33,11 +33,47 @@ namespace XingHeng {
             int y=Math.Max(area.Top,Math.Min(area.Bottom-h,point.Y-(int)(110*scale)));
             return new Rectangle(x,y,w,h);
         }
+        // 只移動這次鎖定的本機浮窗。每個位移都從按下時的原點重算，避免相加造成漂移。
+        public int MoveSession {get;private set;}
+        Rectangle moveOrigin;
+        bool moving;
+        float scale=1;
+        internal static Rectangle StayVisible(Rectangle bounds,Rectangle work){
+            if(work.Width<=0||work.Height<=0)return bounds;
+            int w=Math.Min(bounds.Width,work.Width),h=Math.Min(bounds.Height,work.Height);
+            int x=Math.Max(work.Left,Math.Min(bounds.Left,work.Right-w));
+            int y=Math.Max(work.Top,Math.Min(bounds.Top,work.Bottom-h));
+            return new Rectangle(x,y,w,h);
+        }
+        internal static Rectangle Shift(Rectangle origin,int dx,int dy,float dpiScale){
+            return new Rectangle(origin.X+(int)Math.Round(dx*dpiScale),origin.Y+(int)Math.Round(dy*dpiScale),
+                origin.Width,origin.Height);
+        }
+        void EndMove(){
+            if(!moving)return;
+            moving=false;
+            // 放開時才收回工作區，拖過兩個螢幕的交界時不會卡住。
+            var bounds=Bounds;
+            Bounds=StayVisible(bounds,Screen.FromRectangle(bounds).WorkingArea);
+        }
+        internal void Drag(int session,string phase,int dx,int dy){
+            if(!Visible||!Locked||session!=MoveSession)return;
+            if(phase=="start"){
+                moveOrigin=Bounds;moving=true;
+                return;
+            }
+            if(!moving)return;
+            if(phase=="cancel"){EndMove();return;}
+            if(phase!="move"&&phase!="end")return;
+            if(dx< -131072||dx>131072||dy< -131072||dy>131072){EndMove();return;}
+            var next=Shift(moveOrigin,dx,dy,scale);
+            if(next.Location!=Location)Location=next.Location;
+            if(phase=="end")EndMove();
+        }
         public void Display(GameTarget source,Control ui,bool pin,int opacity){
             Source=source;
             var point=Cursor.Position;
             var area=Screen.FromPoint(point).WorkingArea;
-            float scale=1;
             using(var gfx=CreateGraphics())scale=Math.Max(1f,gfx.DpiX/96f);
             Bounds=Place(point,area,scale);
             Opacity=source==null?0:opacity/100d;
@@ -48,10 +84,12 @@ namespace XingHeng {
             timer.Start();
         }
         public void Reset(bool locked){
+            EndMove();MoveSession++;
             Locked=locked;entered=false;opened=left=DateTime.UtcNow;
         }
         public void Dismiss(){
             timer.Stop();
+            moving=false;Locked=false;MoveSession++;
             Hide();Source=null;
         }
         void Watch(){

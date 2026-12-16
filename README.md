@@ -2,7 +2,7 @@
 
 [下載 Windows 安裝版](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-Setup-x64.exe)　·　[免安裝 ZIP](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-win-x64.zip)　·　[手機與電腦網頁版](https://henryaa.github.io/poe-tw-price/)　·　[發行紀錄與校驗檔](https://github.com/henryaa/poe-tw-price/releases/latest)
 
-**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[離線 PDF，17 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.6.1/XingHeng-Manual-v1.6.1.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
+**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[離線 PDF，17 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.6.2/XingHeng-Manual-v1.6.2.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
 
 第一次使用可從[第一件裝備查價](https://henryaa.github.io/poe-tw-price/manual/#price)開始。想買裝備時，可先[直接找裝備](https://henryaa.github.io/poe-tw-price/manual/#finder)，再看[詞綴 T 級](https://henryaa.github.io/poe-tw-price/manual/#tiers)、[定位購買](https://henryaa.github.io/poe-tw-price/manual/#buy)、[預算追價](https://henryaa.github.io/poe-tw-price/manual/#watch)和[換裝比較](https://henryaa.github.io/poe-tw-price/manual/#compare)。
 
@@ -11,6 +11,15 @@
 ![星衡桌面版 · 台服掛單比較](https://raw.githubusercontent.com/henryaa/poe-tw-price/main/preview/windows.png)
 
 上圖為 2026 年 12 月 16 日的掛單範例。價格隨時可能改變，請重新查詢。
+
+## v1.6.2《流雲》鎖定後移動浮窗
+
+**Windows 版的 PoE 1、PoE 2 都能用。** 在遊戲裡把滑鼠移到物品上，按 **Ctrl + Alt + D** 鎖定浮窗。也可以先按 **Ctrl + D** 快查，再點右上角「鎖定」。
+
+- **移動**　按住左上角「拖曳」、星衡標誌或頂端空白處拉到想放的位置，放開左鍵即可。展開整頁掃價或物品明細時，可直接拖曳標題。按鈕、選單和輸入欄照常操作。
+- **收起**　點「解除鎖定」回到快速查價模式。按 Esc 會先關閉開著的選單或對話框，再按一次可收起浮窗。拖曳只影響這次顯示，下一次透過遊戲熱鍵開啟時仍會在游標附近定位。
+
+[桌機畫面](https://raw.githubusercontent.com/henryaa/poe-tw-price/main/preview/drag-windows.png)　·　[手機看拖曳步驟](https://raw.githubusercontent.com/henryaa/poe-tw-price/main/preview/drag-mobile.png)　·　[快速查價手冊](https://henryaa.github.io/poe-tw-price/manual/#price)
 
 ## v1.6.1《潮汐》祭祀與商店整頁掃價
 
@@ -53,14 +62,14 @@
 ## 第一次使用
 
 1. Windows 10 或 11 x64 需有 .NET Framework 4.8 與 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。兩種下載檔都未簽章，建議先比對發行頁 `SHA256SUMS.txt`。
-2. 安裝版可選位置，會建立 `XingHeng\v1.6.1`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
+2. 安裝版可選位置，會建立 `XingHeng\v1.6.2`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
 3. 選好 PoE 1 或 PoE 2 及台服聯盟。桌面版會載入聯盟清單，失敗時使用內建清單。兩代分別保留聯盟偏好，網頁版可手動輸入新聯盟名稱。
 4. 將游標移到遊戲物品上按 **Ctrl + D**。若遊戲有不同執行權限或使用獨佔全螢幕，可改用視窗化，或在遊戲按 **Ctrl + C** 再回星衡按 **Ctrl + V**。二代建議用 **Ctrl + Alt + C** 複製進階說明。直接輸入繁中全名也能查價。
 
 | 預設按鍵 | 用途 |
 |---|---|
 | Ctrl + D | 開啟快速查價。按住 Ctrl 或移進浮窗即可繼續操作，放開並移出後收起。 |
-| Ctrl + Alt + D | 鎖定查價面板，方便調整條件。面板上也能切換鎖定。 |
+| Ctrl + Alt + D | 鎖定查價面板。按住左上角「拖曳」移動，放開即可定位。 |
 | Shift + Space | 開啟工具，查找倉庫搜尋字串、書籤等。 |
 | Ctrl + Shift + G | 二代單次擷取商店或祭祀，整頁掃價與排序。 |
 | Ctrl + Shift + R | 二代單次畫面辨識。先在「更多 → 工具箱 → 畫面辨識」點「框選遊戲區域」，下次按鍵即可框選。 |
@@ -194,6 +203,8 @@
 移除時請先結束星衡，再移除對應版本的程式目錄及其捷徑。各版本共用的設定目錄含書籤，請按需要保留。
 
 ## 開發與驗證
+
+- 用 `node tests/layout-ui.cjs` 驗證鎖定拖曳區、控制項排除和單列版面。`tests/OverlayChecks.cs` 在獨立的解壓縮副本執行，驗證 WinForms 與 WebView2 鎖定、移動及取消，無須啟動遊戲。
 
 - 整頁掃價的特徵資料可依 [來源說明](NOTICE.md) 重建。用 `node --test tests/board.test.mjs` 與 `node tests/board-ui.cjs` 檢查格線、轉換、佇列及操作。介面測試可加 `--phone` 測試觸控。
 - 直接搜尋的裝備清單由 `python tools/finder.py` 依固定的繁中資料版本重建，保留同名傳奇的底材差異。可用 `node --test tests/finder.test.mjs` 和 `node tests/finder-ui.cjs` 檢查查詢、追價與介面。

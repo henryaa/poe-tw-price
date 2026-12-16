@@ -2,6 +2,7 @@ import {examples,leagues} from './core.mjs'
 import {analyze,openMarket} from './analysis.mjs'
 import {FilterPanel} from './filters.mjs'
 import {BoardPanel} from './board-ui.mjs'
+import {bindOverlayDrag} from './overlay-drag.mjs'
 import {Finder} from './finder-ui.mjs'
 import {acceptLocation,cancelLocation} from './locator.mjs'
 import {Results,blank} from './results.mjs'
@@ -15,6 +16,7 @@ import {Utilities} from './utilities.mjs'
 import {$,button,choices,error,go,native,node,record,repo,send,setText,showDialog,store,toast} from './ui.mjs'
 
 const prefs=preferences()
+const moveOverlay=native?bindOverlayDrag(send):null
 // 自訂聯盟或通知出現時，用它們的實際高度保留底部查價按鈕。
 new ResizeObserver(([entry])=>{
   entry.target.parentElement.style.setProperty('--extraTop',Math.ceil(entry.contentRect.height)+'px')
@@ -255,6 +257,7 @@ async function onDesktop(msg){
   if(msg.type==='overlay'){
     setNav(false)
     document.body.classList.toggle('overlay',msg.open)
+    moveOverlay?.(msg)
     $('overlayBar').hidden=!msg.open
     $('pin').querySelector('span').textContent=msg.locked?'解除鎖定':'鎖定'
     $('pin').setAttribute('aria-pressed',String(!!msg.locked))

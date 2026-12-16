@@ -14,7 +14,7 @@ using Microsoft.Web.WebView2.WinForms;
 using Map = System.Collections.Generic.Dictionary<string, object>;
 
 [assembly: AssemblyTitle("星衡 · 流亡黯道台服查價器")]
-[assembly: AssemblyVersion("1.6.1.0")]
+[assembly: AssemblyVersion("1.6.2.0")]
 [assembly: AssemblyProduct("XingHeng")]
 [assembly: AssemblyCompany("henryaa")]
 
@@ -53,7 +53,7 @@ namespace XingHeng {
         // 隔離驗收時不用全域熱鍵、系統匣或其他應用程式的視窗。
         internal PanelWindow(string profilePath,bool isolated){
             profile=profilePath;this.isolated=isolated;
-            Text="星衡　·　潮汐　｜　流亡黯道台服查價器";
+            Text="星衡　·　流雲　｜　流亡黯道台服查價器";
             Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
             BackColor=Color.FromArgb(16,15,13);
             StartPosition=FormStartPosition.CenterScreen;
@@ -142,7 +142,7 @@ namespace XingHeng {
             if(!isolated&&floating.Visible)floating.Opacity=options.Opacity/100d;
         }
         void OverlayStatus(){
-            Reply(new {type="overlay",open=floating.Visible,locked=floating.Locked});
+            Reply(new {type="overlay",open=floating.Visible,locked=floating.Locked,moveSession=floating.MoveSession});
         }
         internal void HideFloating(bool restoreGame){
             if(!floating.Visible)return;
@@ -180,7 +180,7 @@ namespace XingHeng {
         async Task CheckVersion(){
             using(var http=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false})){
                 http.Timeout=TimeSpan.FromSeconds(12);http.MaxResponseContentBufferSize=500000;
-                http.DefaultRequestHeaders.UserAgent.ParseAdd("XingHeng/1.6.1");
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("XingHeng/1.6.2");
                 var raw=await http.GetStringAsync("https://api.github.com/repos/henryaa/poe-tw-price/releases/latest");
                 var data=(Map)json.DeserializeObject(raw);
                 string tag=(string)data["tag_name"];
@@ -225,6 +225,11 @@ namespace XingHeng {
                     case "clearRegion":
                         previousRegion=Rectangle.Empty;regionNext=false;Reply(new{type="regionState",saved=false});break;
                     case "minimize":HidePanel();break;
+                    case "dragOverlay":
+                        if(!dialog&&m.ContainsKey("session")&&m["session"] is int&&m.ContainsKey("phase")&&m["phase"] is string&&
+                            m.ContainsKey("dx")&&m["dx"] is int&&m.ContainsKey("dy")&&m["dy"] is int)
+                            floating.Drag((int)m["session"],(string)m["phase"],(int)m["dx"],(int)m["dy"]);
+                        break;
                     case "pin":
                         if(floating.Visible){floating.Reset(!floating.Locked);OverlayStatus();}
                         break;
