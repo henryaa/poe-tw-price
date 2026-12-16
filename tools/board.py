@@ -48,7 +48,8 @@ def build(path,partial):
                 names.append(n)
     output=[[w,h,ns,v] for (w,h,v),ns in unique.items() if ns]
     payload={'v':1,'game':2,'rows':output}
-    path.write_text(json.dumps(payload,ensure_ascii=False,separators=(',',':'))+'\n','utf-8')
+    with path.open('w',encoding='utf-8',newline='\n') as out:
+        out.write(json.dumps(payload,ensure_ascii=False,separators=(',',':'))+'\n')
     print(len(output),'組外觀，',sum(len(row[2]) for row in output),'筆名稱，',sum(len(row[2])>1 for row in output),'組需要核對，',len(missing),'張未取得。')
 
 

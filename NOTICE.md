@@ -24,8 +24,8 @@
 
 ## 《攬星》的二代物品格辨識
 
-- `tools/board_icons.py` 依上述固定版本的二代繁中名稱、物品尺寸和台服交易資料列出的官方靜態縮圖，從 `web.poecdn.com` 讀取外觀。遊戲美術權利屬於 Grinding Gear Games。`tools/board.py` 計算亮度與色差向量，合併同圖的候選名稱，寫入 `docs/data/board.json`。這個索引與辨識演算法在本機執行，沒有捆綁原始縮圖或玩家畫面。
-- 重建時需要 Python 3、Pillow 與 NumPy。先執行 `python tools/board_icons.py build/ref` 核對來源數量，正式取圖時加上 `--fetch 1512`，逐筆限速快取並尊重來源暫停回應。再執行 `python tools/board.py build/ref`。只有重建資料時需要這些步驟。
+- `tools/board_icons.py` 依上述固定版本的二代繁中名稱、物品尺寸和台服交易資料列出的官方靜態縮圖，從 `web.poecdn.com` 讀取外觀。固定版缺少圖示的 62 款二代傳奇，在 `tools/board-extra.json` 列出對應的[編年史傳奇索引](https://poe2db.tw/tw/Unique_item)圖示路徑，只在離線重建特徵時讀取 `cdn.poe2db.tw`。遊戲美術權利屬於 Grinding Gear Games。`tools/board.py` 計算亮度與色差向量，合併同圖的候選名稱，寫入 `docs/data/board.json`。這個索引與辨識演算法在本機執行，沒有捆綁原始縮圖或玩家畫面。
+- 重建時需要 Python 3、Pillow 與 NumPy。先執行 `python tools/board_icons.py build/ref` 核對來源數量，正式取圖時加上 `--fetch 1574`，逐筆限速快取並尊重來源暫停回應。再執行 `python tools/board.py build/ref`。只有重建資料時需要這些步驟。
 - 驗證曾使用 [PoE2Pricer 公開祭祀範例](https://github.com/saxe78/poe2pricer/blob/1cfc78b83e3c87ee1a0c1176853866a1cd39f8bb/data/guide/ritual.png) 與 [POE2Fix 的商店操作示例](https://www.poe2fix.com/2026/12/poe-2-1-0-tips-before-you-play.html)。兩者只作格線及辨識檢查，皆未收錄於本專案。程式內的試用範例、預覽與手冊使用星衡自製的幾何符號及示意價格。
 
 ## 《潮汐》與《映月》的台服兌價

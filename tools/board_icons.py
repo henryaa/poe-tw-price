@@ -3,6 +3,7 @@ import base64
 import hashlib
 import http.client
 import json
+import re
 import sys
 import time
 from urllib.parse import urlsplit
@@ -11,7 +12,8 @@ from catalog import CACHE, ROOT, table, trade
 
 ASSETS = CACHE / 'board-icons'
 HOST = 'web.poecdn.com'
-USER_AGENT = 'XingHeng/1.6.0 (contact: https://github.com/henryaa/poe-tw-price)'
+EXTRA_HOST = 'cdn.poe2db.tw'
+USER_AGENT = 'XingHeng/1.6.4 (contact: https://github.com/henryaa/poe-tw-price)'
 
 
 def images():
@@ -34,7 +36,8 @@ def images():
             record['names'].append(name)
         record['order'] = min(order, record['order'])
 
-    for entry in table(2, 'items'):
+    items = table(2, 'items')
+    for entry in items:
         if entry['namespace'] not in ('UNIQUE','ITEM'):
             continue
         category = entry.get('craftable', {}).get('category')
@@ -46,31 +49,50 @@ def images():
     for entry in trade(2,'static'):
         if entry.get('image') and entry.get('text') and names.get(entry['text'],[''])[0]=='交換':
             include(entry['text'], entry['image'], order=1 if 'Omen' in entry['image'] else 4)
-    return sorted(records.values(),key=lambda i:(i['order'],i['path']))
+    # 固定資料中一部分傳奇只有名稱與尺寸，沒有可用的 icon。補上編年史對應的路徑。
+    # 只讀取已收錄的繁中名稱，來源清單不允許任意網址。
+    extra = json.loads((ROOT/'tools/board-extra.json').read_text('utf-8'))
+    pending = {r['name']:r for r in items if r.get('namespace')=='UNIQUE'
+               and r.get('name') in names and r.get('icon')=='%NOT_FOUND%'}
+    result = sorted(records.values(),key=lambda i:(i['order'],i['path']))
+    for name, path in extra.items():
+        if name not in pending or not re.fullmatch(r'[A-Za-z0-9_]+(?:/[A-Za-z0-9_]+)+',path):
+            raise ValueError('外觀補充來源不符：'+name)
+        row = pending[name]
+        result.append(dict(path='/image/Art/2DItems/'+path+'.webp', names=[name],
+                           w=row['w'], h=row['h'], host=EXTRA_HOST))
+    return result
 
 
 def asset(record):
-    return ASSETS / (hashlib.sha256(record['path'].encode()).hexdigest()[:24]+'.png')
+    ext = '.webp' if record.get('host')==EXTRA_HOST else '.png'
+    return ASSETS / (hashlib.sha256(record['path'].encode()).hexdigest()[:24]+ext)
 
 
 def fetch(rows,limit):
     ASSETS.mkdir(parents=True, exist_ok=True)
     jobs=[r for r in rows if not asset(r).exists()][:limit]
     print(len(rows), '種外觀，本次讀取', len(jobs),flush=True)
-    conn=http.client.HTTPSConnection(HOST,timeout=15)
+    conn=None
     errors=0
     for index, row in enumerate(jobs):
+        host = row.get('host',HOST)
+        if not conn or conn.host!=host:
+            if conn:
+                conn.close()
+            conn=http.client.HTTPSConnection(host,timeout=15)
         if index and index%75==0:
             print(index,len(jobs),errors,flush=True)
         for retry in range(2):
             time.sleep(.30)
             try:
-                conn.request('GET',row['path'],headers={'User-Agent':USER_AGENT,'Accept':'image/png'})
+                conn.request('GET',row['path'],headers={'User-Agent':USER_AGENT,'Accept':'image/webp' if host==EXTRA_HOST else 'image/png'})
                 resp=conn.getresponse()
                 raw=resp.read(500001)
                 if resp.status in (401,403,429,503):
                     raise SystemExit('靜態服務要求暫停，已停止。HTTP '+str(resp.status))
-                if resp.status==200 and raw.startswith(b'\x89PNG\r\n\x1a\n') and len(raw)<=500000:
+                ok = (raw.startswith(b'RIFF') and raw[8:12]==b'WEBP') if host==EXTRA_HOST else raw.startswith(b'\x89PNG\r\n\x1a\n')
+                if resp.status==200 and ok and len(raw)<=500000:
                     asset(row).write_bytes(raw)
                 else:
                     errors+=1
@@ -85,7 +107,8 @@ def fetch(rows,limit):
                     time.sleep(2)
         if errors>=18:
             raise SystemExit('來源多次失敗，已停止。')
-    conn.close()
+    if conn:
+        conn.close()
     print('完成',len(jobs)-errors,'略過',errors)
 
 

@@ -6,11 +6,11 @@ function valid(image){
 }
 
 // 累計橫、直兩方向的細金棕色邊線。多格物品會遮住部分分隔線，不能要求每一格都有框。
-function projections({width:w,height:h,data:a},left,right,gray){
+function projections({width:w,height:h,data:a},left,right,gray,top=0,bottom=h){
   const x=new Float32Array(w),y=new Float32Array(h)
   const gap=Math.max(2,Math.min(5,Math.round(h/340)))
   const dx=gap*4,dy=w*dx
-  for(let j=gap;j<h-gap;j++){
+  for(let j=Math.max(gap,top);j<Math.min(h-gap,bottom);j++){
     let i=j*w*4+left*4
     for(let k=left;k<right;k++,i+=4){
       const r=a[i],g=a[i+1],b=a[i+2]
@@ -70,7 +70,7 @@ function series(a,n,minP,maxP,span){
   return best
 }
 
-function edgeScore({width:w,height:h,data:a},grid,inspectBorder=false){
+function edgeScore({width:w,height:h,data:a},grid,inspectBorder=false,extent=false){
   const {x,y,cols,rows,dx,dy}=grid
   let score=0,count=0
   const d=Math.max(2,Math.round(dx*.055))
@@ -112,7 +112,84 @@ function edgeScore({width:w,height:h,data:a},grid,inspectBorder=false){
     result.borders=borders
     result.outside=[v(-1),v(cols+1),hline(-1),hline(rows+1)]
   }
+  if(extent){
+    // 最後一條橫線可能是按鈕的裝飾。確認縱線有穿過末列，且到框外便停止。
+    const strip=(pos,vertical)=>{
+      let sum=0
+      const end=vertical?cols:rows
+      for(let k=0;k<=end;k++)sum+=vertical?
+        line(x+dx*k,y+dy*pos,0,dy/7,7,4):line(x+dx*pos,y+dy*k,dx/7,0,7,w*4)
+      return sum/(end+1)
+    }
+    result.extensions=[strip(-1,false),strip(cols,false),strip(-1,true),strip(rows,true)]
+    result.stops=strip(0,true)+strip(rows-1,true)+strip(0,false)+strip(cols-1,false)-
+      result.extensions.reduce((sum,v)=>sum+v,0)
+  }
   return result
+}
+
+// 邊框內的線要延伸到兩端，框外則不應再有完整的一排。只取所有線的平均值時，
+// 一整欄裝備會比框外的風景還弱，壓縮後容易向右錯一至數欄。
+function boundaryFit(edges){
+  let contrast=0
+  for(let i=0;i<4;i++){
+    // 外側單獨的一條裝飾線不足以證明還有一欄，須同時有格線朝該方向延伸。
+    const beyond=Math.min(edges.outside[i],edges.extensions[i]*1.6)
+    contrast+=Math.max(0,edges.borders[i]-.12)-1.25*clamp(beyond-.15,0,.65)
+  }
+  return edges.alignment+.105*contrast+.1*edges.stops
+}
+
+// 只在手框附近找格線，兩端都限制在原位的五分之一格內，絕不跳到相鄰格。
+function fitAxis(profile,start,pitch,count,span){
+  const radius=Math.max(2,pitch*.2)
+  const peaks=[]
+  for(let k=0;k<=count;k++){
+    const center=start+k*pitch
+    let best=0,at=0
+    for(let i=Math.max(1,Math.ceil(center-radius));i<=Math.min(profile.length-2,center+radius);i++){
+      const value=profile[i]+.36*(profile[i-1]+profile[i+1])
+      if(value>best){at=i;best=value}
+    }
+    if(best>span*.07)peaks.push({k,at,weight:Math.min(1,best/(span*.45))})
+  }
+  // 避開價標、金框和道具邊緣。先找最多線支持的間距，再以內點微調。
+  let match=null,highest=0
+  for(const a of peaks)for(const b of peaks){
+    if(b.k-a.k<count*.45)continue
+    const step=(b.at-a.at)/(b.k-a.k),origin=a.at-a.k*step
+    if(Math.abs(origin-start)>radius||Math.abs(origin+count*step-start-count*pitch)>radius)continue
+    const aligned=peaks.filter(p=>Math.abs(p.at-origin-step*p.k)<=1.1)
+    const score=aligned.reduce((total,p)=>total+p.weight*(1-.4*Math.abs(p.at-origin-step*p.k)),0)
+    if(aligned.length>=Math.ceil(count*.5)&&score>highest){highest=score;match=aligned}
+  }
+  if(!match)return null
+  let w=0,x=0,y=0,xx=0,xy=0
+  for(const p of match){
+    w+=p.weight;x+=p.k*p.weight;y+=p.at*p.weight
+    xx+=p.k*p.k*p.weight;xy+=p.k*p.at*p.weight
+  }
+  const step=(w*xy-x*y)/(w*xx-x*x),origin=(y-step*x)/w
+  if(Math.abs(origin-start)>radius||Math.abs(origin+count*step-start-count*pitch)>radius)return null
+  return [origin,step]
+}
+function refineGrid(image,g,gray){
+  const {x,y,cols,rows,dx,dy}=g
+  const right=x+dx*cols,bottom=y+dy*rows
+  // 壓縮容易吃掉細線的顏色，微調格距時改看同一區域的亮度峰值。
+  const [px,py]=projections(image,Math.max(0,Math.floor(x-dx*.24)),Math.min(image.width,Math.ceil(right+dx*.24)),true,
+    Math.max(0,Math.floor(y-dy*.24)),Math.min(image.height,Math.ceil(bottom+dy*.24)))
+  const u=fitAxis(px,x,dx,cols,dy*rows),v=fitAxis(py,y,dy,rows,dx*cols)
+  if(!u||!v||Math.abs(u[1]-v[1])>Math.max(.8,dx*.015))return g
+  // 峰值取的是像素索引，Canvas 取樣則以像素中心為準。
+  const [start,top]=[Math.max(0,u[0]+.5),Math.max(0,v[0]+.5)]
+  const next={...g,x:start,y:top,dx:Math.min(u[1],(image.width-start)/cols),
+    dy:Math.min(v[1],(image.height-top)/rows),gray}
+  if(next.dx<16||next.dy<16)return g
+  const q=edgeScore(image,{...next,gray:true})
+  if(q.count<Math.ceil((rows+cols)*.56)||q.alignment<.21||q.alignment<edgeScore(image,{...g,gray:true}).alignment-.055)return g
+  if(g.manual)next.gray=q.alignment>edgeScore(image,{...next,gray:false}).alignment
+  return next
 }
 
 export function cropGrid(image,rect,cols=12,rows=10){
@@ -120,7 +197,8 @@ export function cropGrid(image,rect,cols=12,rows=10){
   const {x,y,w,h}=rect
   if(![x,y,w,h,cols,rows].every(Number.isFinite)||![cols,rows].every(n=>Number.isInteger(n)&&n>=1&&n<=16)||x<0||y<0||x+w>image.width+.5||y+h>image.height+.5||
       w/cols<16||h/rows<16||Math.abs((w/cols)/(h/rows)-1)>.13)throw Error('請沿完整物品格的外框框選，並確認欄數和列數。')
-  return {x,y,cols,rows,dx:w/cols,dy:h/rows,manual:true}
+  const grid={x,y,cols,rows,dx:w/cols,dy:h/rows,manual:true}
+  return cols===12&&[10,11,12].includes(rows)?refineGrid(image,grid,rows===11):grid
 }
 
 // 固定格子相對截圖的座標。只用四側短條比對邊框，格子內的物品可以全部變動。
@@ -151,10 +229,30 @@ function rim(image,g){
 export function rememberGrid(image,grid){
   valid(image)
   const g={...grid}
-  if(g.manual)g.gray=edgeScore(image,{...g,gray:true}).alignment>edgeScore(image,{...g,gray:false}).alignment
+  if(g.manual&&g.gray==null)g.gray=edgeScore(image,{...g,gray:true}).alignment>edgeScore(image,{...g,gray:false}).alignment
   const edges=edgeScore(image,g,true)
   return {width:image.width,height:image.height,grid:g,edges,rim:rim(image,g)}
 }
+// 同一頁會因燭火、場景動畫、JPEG 微小色差而逐幀不同。只接受外框已吻合，
+// 而且格內每個像素皆近似的畫面。數量、徽章或任何小圖示改動都需重新辨識。
+export function sameGridContent(a,b,g){
+  if(!a||!b||!g||a.width!==b.width||a.height!==b.height)return false
+  const x=Math.max(0,Math.round(g.x)),y=Math.max(0,Math.round(g.y))
+  const endX=Math.min(a.width,Math.round(g.x+g.cols*g.dx)),endY=Math.min(a.height,Math.round(g.y+g.rows*g.dy))
+  if(x>=endX||y>=endY)return false
+  const before=a.data,after=b.data
+  let changed=0
+  const limit=(endX-x)*(endY-y)*.03
+  for(let r=y;r<endY;r++){
+    const end=(r*a.width+endX)*4
+    for(let i=(r*a.width+x)*4;i<end;i+=4){
+      const diff=Math.max(Math.abs(before[i]-after[i]),Math.abs(before[i+1]-after[i+1]),Math.abs(before[i+2]-after[i+2]))
+      if(diff>8||diff>2&&++changed>limit)return false
+    }
+  }
+  return true
+}
+
 export function matchingGrid(image,frame){
   if(!frame||frame.width!==image.width||frame.height!==image.height)return null
   valid(image)
@@ -186,12 +284,20 @@ function findGrid(image,gray){
   if(maximum<16)return null
   const min=Math.max(16,maximum*.28)
   const windows=w>h*1.35?[[0,Math.floor(w*.64)],[0,w]]:[[0,w]]
-  let best=null
+  let best=null,rank=-Infinity
+  function consider(grid,projection){
+    const q=edgeScore(image,grid,true,true)
+    if(q.count<Math.ceil((grid.rows+columns)*.58)||q.alignment<.18)return
+    const bonus=.05*projection
+    const quality=boundaryFit(q)+bonus
+    if(quality>rank){rank=quality;best={...grid,score:q.alignment+bonus}}
+  }
   for(const [start,end] of windows){
     const [xs,ys]=projections(image,start,end,gray)
     const horizontal=series(xs,columns,min,maximum,h)
     if(!horizontal.length)continue
-    for(const rows of (gray ? [11] : [10,12])){
+    // 亮度能用來找淡掉的祭祀金線，不代表一定是十一列商店。
+    for(const rows of (gray ? [11,10,12] : [10,12])){
       const vertical=series(ys,rows,min,maximum,Math.min(end-start,h*1.15))
       const candidates=[]
       for(const cx of horizontal)for(const cy of vertical){
@@ -200,11 +306,16 @@ function findGrid(image,gray){
         candidates.push({grid,score:cx.score+cy.score-.15*Math.abs(cx.p-cy.p)})
       }
       candidates.sort((a,b)=>b.score-a.score)
-      for(const c of candidates.slice(0,34)){
-        const q=edgeScore(image,c.grid)
-        if(q.count<Math.ceil((rows+columns)*.58)||q.alignment<.18)continue
-        const score=q.alignment+.05*c.score+(rows===12 ? .022:0)
-        if(!best||score>best.score)best={...c.grid,score}
+      for(const c of candidates.slice(0,34))consider(c.grid,c.score)
+      if(candidates.length){
+        // 補查投影排名可能淘汰的整格位移。橫直各取相鄰的完整範圍。
+        const {grid,score}=candidates[0]
+        for(let i=-3;i<=3;i++)for(let j=-2;j<=2;j++){
+          if(!i&&!j)continue
+          const x=grid.x+i*grid.dx,y=grid.y+j*grid.dy
+          if(x<0||y<0||x+columns*grid.dx>w||y+rows*grid.dy>h)continue
+          consider({...grid,x,y},score)
+        }
       }
     }
     if(best?.score>.35)break
@@ -214,7 +325,7 @@ function findGrid(image,gray){
   best.y=clamp(best.y,0,h-1)
   best.dx=Math.min((w-best.x)/best.cols,best.dx)
   best.dy=Math.min((h-best.y)/best.rows,best.dy)
-  return best
+  return best.rows===11?best:refineGrid(image,best,gray)
 }
 
 export function detectGrid(image){
@@ -255,6 +366,21 @@ function vector(luma,colour,mask){
   for(let i=0;i<216;i++)v[i]*=i<pixels?l:k
   return v
 }
+// 祭祀保留中的物品有金框與右下徽章。只在確實看到徽章時減弱該角和外框，
+// 並把其餘未被遮住的下半部納入比對，其他格子仍使用原來的特徵。
+function markedMask(){
+  const mask=weights(1,1)
+  for(let y=1;y<11;y++)for(let x=1;x<11;x++){
+    let value=mask[y*size+x]
+    if(x>=7&&y>=7)value=.001
+    else if(y>=8)value=1
+    else if(x<=3&&y===4)value=.02
+    if(x===1||x===10||y===1||y===10)value*=.1
+    mask[y*size+x]=value
+  }
+  return mask
+}
+
 export function recognitionIndex(pack){
   if(pack.game!==2||pack.v!==1||!Array.isArray(pack.rows))throw Error('外觀資料版本不符。')
   const groups=new Map()
@@ -264,7 +390,12 @@ export function recognitionIndex(pack){
     if(!groups.has(key))groups.set(key,{w,h,mask:weights(w,h),entries:[]})
     const group=groups.get(key)
     const values=Int8Array.from(atob(code),v=>v.charCodeAt(0))
-    group.entries.push({names,feature:vector(values,values.subarray(pixels),group.mask)})
+    const add=g=>g.entries.push({names,feature:vector(values,values.subarray(pixels),g.mask)})
+    add(group)
+    if(w===1&&h===1){
+      group.marked??={w,h,mask:markedMask(),entries:[]}
+      add(group.marked)
+    }
   }
   return [...groups.values()]
 }
@@ -275,7 +406,7 @@ function cellsFor(image,grid){
   const {width,height,data}=image
   const w=cols*size,h=rows*size,stepX=dx/size,stepY=dy/size
   const plane=new Float32Array(w*h*3)
-  const tiles=Array.from({length:rows*cols},(_,i)=>({col:i%cols,row:i/cols|0,lit:0,blue:0,peak:0}))
+  const tiles=Array.from({length:rows*cols},(_,i)=>({col:i%cols,row:i/cols|0,lit:0,blue:0,peak:0,badge:0,gold:0}))
   for(let j=0;j<h;j++)for(let k=0;k<w;k++){
     const x1=clamp(Math.round(x+stepX*k),0,width-1),x2=clamp(Math.round(x+stepX*(k+1)),x1+1,width)
     const y1=clamp(Math.round(y+stepY*j),0,height-1),y2=clamp(Math.round(y+stepY*(j+1)),y1+1,height)
@@ -289,8 +420,11 @@ function cellsFor(image,grid){
     const p=(j*w+k)*3
     plane[p]=r*.39+g*.53+b*.08
     plane[p+1]=(r-b)*.5;plane[p+2]=g-(r+b)*.5
-    if(k%size>0&&k%size<11&&j%size>0&&j%size<11){
-      const t=tiles[(j/size|0)*cols+(k/size|0)]
+    const tx=k%size,ty=j%size,t=tiles[(j/size|0)*cols+(k/size|0)]
+    if(tx===0||tx===11||ty===0||ty===11){
+      if(r>b+18&&g>b+6&&r>=g&&r>40)t.gold++
+    }else{
+      if(tx>=8&&ty>=8&&r>b+22&&g>b+8&&r>=g&&plane[p]>80)t.badge++
       if(plane[p]>40)t.lit++
       if(g>r+14&&g>b+14&&g>20||b>r+13&&b>22||r>b+12&&r>28)t.blue++
       t.peak=Math.max(plane[p],t.peak)
@@ -340,7 +474,12 @@ export function identify(image,grid,index){
       const area=[]
       for(let j=0;j<h;j++)for(let k=0;k<w;k++)area.push(tiles[(row+j)*cols+col+k])
       if(area.some(x=>!x.on))continue
-      const result=bestMatches(sample(plane,stride,tile,group),group)
+      let result=bestMatches(sample(plane,stride,tile,group),group)
+      if(group.marked&&rows!==11&&tile.gold>=15&&tile.badge>=5){
+        const alt=bestMatches(sample(plane,stride,tile,group.marked),group.marked)
+        const agrees=alt.names.some(name=>result.names.includes(name))
+        if(alt.score>=.8&&alt.margin>=.07&&alt.score>result.score&&(agrees||result.score<.7&&alt.score-result.score>.14))result=alt
+      }
       if(w*h===1)tile.guess=result
       if(result.score<(w*h===1 ? .58:.65))continue
       candidates.push({tile,w,h,area,...result})
@@ -403,8 +542,8 @@ export function scanBoard(image,index,manual=null,previous=null){
   }
   attempt(base)
   if(reuse){
-    // 沿用框線，仍重新辨識每一格。內容不可靠時顯示框供使用者核對，不改搜尋其他格子。
-    if(!best||!reuse.manual&&best.items.length&&best.strong/best.items.length<.06)return null
+    // 框線吻合仍重新辨識內容，不以道具的辨識分數改動格距。
+    if(!best)return null
     best.reused=true
   }else if(!manual){
     if(base.score<.26)return null
@@ -416,16 +555,22 @@ export function scanBoard(image,index,manual=null,previous=null){
         attempt({...base,x:x+(dx-p)*cols*edge,y:y+(dy-p)*rows*edge,dx:p,dy:p})
       }
     }
-    if(base.gray&&best){
+    if(base.rows===11&&best){
       const g=best.grid
       for(const step of [-1,1]){
         const other={...g,y:g.y+step*g.dy}
         if(other.y>=0&&other.y+rows*other.dy<=image.height&&edgeScore(image,other).alignment>=base.score-.18)attempt(other,true)
       }
     }
-    if(!best||best.items.length>0&&(!best.strong||best.strong/best.items.length<.06))return null
   }
   if(!best)return null
+  if(!base.manual&&best.items.length&&best.strong/best.items.length<.06){
+    // 外觀尚未收錄，格線仍有可能完全清楚。保留位置供核對，不以弱候選自動查價。
+    const edges=edgeScore(image,best.grid,true,true)
+    if(edges.alignment<.34||edges.count<(base.cols+base.rows)*.7||edges.stops<.6)return null
+    for(const item of best.items){item.certain=false;item.name=''}
+    return best
+  }
   // 具有明顯間距、且在同一版面得到其他高相似度命中的重複圖示，才一併送查。
   const repeated=new Map()
   for(const r of best.items){

@@ -183,7 +183,7 @@ async function run(browser,native){
     await p.waitForFunction(()=>document.querySelector('#boardFrame').textContent==='原頁接續')
     assert.match(await $('[data-spot="A1"]').innerText(),/×7/)
     assert.equal(await countPrices(),calls)
-    // 只變動左上角，四個外框和格內物品不變，仍需重新辨識且維持框選。
+    // 只變動格子外的背景，沿用框線、已核對數量及既有查詢。
     await p.evaluate(async()=>{
       const file=document.querySelector('#boardFile')
       const bitmap=await createImageBitmap(window.testImage)
@@ -198,7 +198,8 @@ async function run(browser,native){
     })
     await p.waitForFunction(()=>document.querySelector('#boardFrame').textContent==='沿用原框')
     assert.equal(await $('.boardLine').count(),52)
-    assert.doesNotMatch(await $('[data-spot="A1"]').innerText(),/×7/)
+    assert.match(await $('[data-spot="A1"]').innerText(),/×7/)
+    assert.equal(await countPrices(),calls)
     await click('[data-spot="E1"]')
     const requests=await countPrices()
     await p.keyboard.press('Escape');await $('#boardSession').waitFor()

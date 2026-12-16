@@ -2,7 +2,7 @@
 
 [下載 Windows 安裝版](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-Setup-x64.exe)　·　[免安裝 ZIP](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-win-x64.zip)　·　[手機與電腦網頁版](https://henryaa.github.io/poe-tw-price/)　·　[發行紀錄與校驗檔](https://github.com/henryaa/poe-tw-price/releases/latest)
 
-**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[離線 PDF，17 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.6.3/XingHeng-Manual-v1.6.3.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
+**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[離線 PDF，17 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.6.4/XingHeng-Manual-v1.6.4.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
 
 第一次使用可從[第一件裝備查價](https://henryaa.github.io/poe-tw-price/manual/#price)開始。想買裝備時，可先[直接找裝備](https://henryaa.github.io/poe-tw-price/manual/#finder)，再看[詞綴 T 級](https://henryaa.github.io/poe-tw-price/manual/#tiers)、[定位購買](https://henryaa.github.io/poe-tw-price/manual/#buy)、[預算追價](https://henryaa.github.io/poe-tw-price/manual/#watch)和[換裝比較](https://henryaa.github.io/poe-tw-price/manual/#compare)。
 
@@ -11,6 +11,14 @@
 ![星衡桌面版 · 台服掛單比較](https://raw.githubusercontent.com/henryaa/poe-tw-price/main/preview/windows.png)
 
 上圖為 2026 年 12 月 16 日的掛單範例。價格隨時可能改變，請重新查詢。
+
+## v1.6.4《定瀾》祭祀重截與物品辨識
+
+- **同頁重截**　讓「恩賜之物」的完整格子入鏡，移開物品說明，按 `Ctrl + Shift + G`。星衡會比對四邊及格線終點。若只有背景光影改變，會沿用原框、已核對的數量、選取與查價進度。格內物品改變就重新辨識，畫面移位或改變尺寸則重新找框。
+- **手動校正**　按「重新框選」，沿物品區拖曳或依序點兩個對角。放開時會嘗試對齊附近格線。先檢查最外側四角，再按「辨識框選區」。常見祭祀為 12 欄 10 列，商店為 12 欄 11 列。
+- **跨格物品**　補上 62 款傳奇外觀，降低祭祀金框、保留徽章對辨識的影響。例如一面盾占 A9 到 B10，點其中任何一格都會選到同一件。遇到同圖多名或遮擋時，請按「核對／補詞綴」確認後再查。
+
+[整頁掃價說明](https://henryaa.github.io/poe-tw-price/manual/#board)　·　[網頁版試用](https://henryaa.github.io/poe-tw-price/#board)　·　[下載本版](https://github.com/henryaa/poe-tw-price/releases/tag/v1.6.4)
 
 ## v1.6.3《映月》查價接續、整頁對齊與通貨成交
 
@@ -77,7 +85,7 @@ D、C、Ex 優先列最近完整小時，其餘有資料的通貨採近 24 小�
 ## 第一次使用
 
 1. Windows 10 或 11 x64 需有 .NET Framework 4.8 與 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。兩種下載檔都未簽章，建議先比對發行頁 `SHA256SUMS.txt`。
-2. 安裝版可選位置，會建立 `XingHeng\v1.6.3`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
+2. 安裝版可選位置，會建立 `XingHeng\v1.6.4`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
 3. 選好 PoE 1 或 PoE 2 及台服聯盟。桌面版會載入聯盟清單，失敗時使用內建清單。兩代分別保留聯盟偏好，網頁版可手動輸入新聯盟名稱。
 4. 將游標移到遊戲物品上按 **Ctrl + D**。若遊戲有不同執行權限或使用獨佔全螢幕，可改用視窗化，或在遊戲按 **Ctrl + C** 再回星衡按 **Ctrl + V**。二代建議用 **Ctrl + Alt + C** 複製進階說明。直接輸入繁中全名也能查價。
 
@@ -221,7 +229,7 @@ D、C、Ex 優先列最近完整小時，其餘有資料的通貨採近 24 小�
 
 - 用 `node tests/layout-ui.cjs` 驗證鎖定拖曳區、控制項排除和單列版面。`tests/OverlayChecks.cs` 在獨立的解壓縮副本執行，驗證 WinForms 與 WebView2 鎖定、移動及取消，無須啟動遊戲。
 
-- 整頁掃價的特徵資料可依 [來源說明](NOTICE.md) 重建。用 `node --test tests/board.test.mjs` 與 `node tests/board-ui.cjs` 檢查格線、轉換、佇列及操作。介面測試可加 `--phone` 測試觸控。
+- 整頁掃價的特徵資料可依 [來源說明](NOTICE.md) 重建。用 `node --test tests/board.test.mjs tests/board-grid.test.mjs` 與 `node tests/board-ui.cjs` 檢查格線、轉換、佇列及操作。介面測試可加 `--phone` 測試觸控。
 - 直接搜尋的裝備清單由 `python tools/finder.py` 依固定的繁中資料版本重建，保留同名傳奇的底材差異。可用 `node --test tests/finder.test.mjs` 和 `node tests/finder-ui.cjs` 檢查查詢、追價與介面。
 
 - 以 64 位元 Windows PowerShell 或 PowerShell 7 執行 `./build.ps1`。腳本取得並核對固定的 WebView2 SDK，使用 .NET Framework 編譯器與 Windows 系統 WinMD 建立 ZIP、安裝版。建置不會執行安裝。

@@ -1,7 +1,7 @@
 import {$,button,choices,go,native,node,send,setText,showDialog,toast} from './ui.mjs'
 import {publicLink} from './analysis.mjs'
 import {exchangeLabel,exchangeNote,exchangeSource} from './exchange.mjs'
-import {cropGrid,matchingGrid,recognitionIndex,rememberGrid,scanBoard} from './board-vision.mjs'
+import {cropGrid,matchingGrid,recognitionIndex,rememberGrid,sameGridContent,scanBoard} from './board-vision.mjs'
 import {ScanQueue,measureCoins,spotName,priceItem,labelCoin,ratesFor,lineFor,rankings,rateBook,readPrices,shortCoin,equivalents,boardExtremes,uniqueTasks,validateQuantity} from './board.mjs'
 
 let templates
@@ -42,8 +42,11 @@ function sameImage(a,b){
 }
 function getPoint(canvas,e){
   const rect=canvas.getBoundingClientRect()
-  return {x:Math.round(Math.min(1,Math.max(0,(e.clientX-rect.x)/rect.width))*canvas.width),
-          y:Math.round(Math.min(1,Math.max(0,(e.clientY-rect.y)/rect.height))*canvas.height)}
+  // object-fit: contain 在窄窗會留邊，必須以實際圖像的原點和縮放比換算。
+  const scale=Math.min(rect.width/canvas.width,rect.height/canvas.height)
+  const left=rect.x+(rect.width-canvas.width*scale)/2,top=rect.y+(rect.height-canvas.height*scale)/2
+  return {x:Math.round(Math.max(0,Math.min(canvas.width,(e.clientX-left)/scale))),
+          y:Math.round(Math.max(0,Math.min(canvas.height,(e.clientY-top)/scale)))}
 }
 const bySpot=(a,b)=>a.row-b.row||a.col-b.col
 const countUnits=q=>q.count?q.count+' 位賣家'+(q.count<3?' · 樣本少':''):'計價基準'
@@ -210,12 +213,15 @@ export class BoardPanel {
       const pixels=source.getContext('2d').getImageData(0,0,source.width,source.height)
       const channel=capture?'game/'+(capture.width||w)+'/'+(capture.height||h):'file/'+w+'/'+h
       const previous=this.frame?.channel===channel?this.frame:null
-      // 同一張圖再按一次不清掉人工核對、匯率或正在等候的掛單。
-      if(previous&&this.channel===channel&&this.grid&&this.pixels&&sameImage(this.pixels,pixels)){
+      // 格內沒有改變時，保留手動核對、匯率、選取及查價佇列。場景動畫不會觸發重查。
+      const comparable=previous&&this.channel===channel&&this.grid&&this.pixels
+      const identical=comparable&&sameImage(this.pixels,pixels)
+      if(identical||comparable&&matchingGrid(pixels,previous)&&sameGridContent(this.pixels,pixels,this.grid)){
         this.loading=false
+        this.source=source;this.pixels=pixels
         $('boardBody').hidden=false
         this.notice('')
-        this.showFrame('原頁接續')
+        this.showFrame(identical?'原頁接續':'沿用原框')
         this.summary();this.update()
         return
       }
@@ -615,6 +621,14 @@ export class BoardPanel {
       this.rect={x:Math.min(a.x,pt.x),y:Math.min(a.y,pt.y),w:Math.abs(a.x-pt.x),h:Math.abs(a.y-pt.y)}
       this.drawCrop()
     }
+    const snap=()=>{
+      if(!this.rect||this.corner)return
+      try{
+        const g=cropGrid(this.pixels,this.rect,Number($('boardCols').value),Number($('boardRows').value))
+        this.rect={x:g.x,y:g.y,w:g.dx*g.cols,h:g.dy*g.rows,grid:g}
+        this.drawCrop()
+      }catch{ /* 尚未框完整時可繼續調整，按下辨識才顯示錯誤。 */ }
+    }
     canvas.onpointerdown=e=>{
       if(!e.isPrimary||e.button!==0)return
       const p=getPoint(canvas,e)
@@ -629,13 +643,18 @@ export class BoardPanel {
       select(getPoint(canvas,e))
       if(this.finish||this.rect.w>12&&this.rect.h>12)this.corner=null
       this.pointer=null
+      snap()
     }
     canvas.onpointercancel=()=>{this.pointer=null;this.corner=null}
-    $('boardCols').oninput=$('boardRows').oninput=()=>this.drawCrop()
+    $('boardCols').oninput=$('boardRows').oninput=()=>{
+      if(this.rect)delete this.rect.grid
+      this.drawCrop()
+    }
+    $('boardCols').onchange=$('boardRows').onchange=snap
     $('boardApply').onclick=()=>{
       try{
         if(!this.rect)throw Error('請先框選整個物品格。')
-        const grid=cropGrid(this.pixels,this.rect,Number($('boardCols').value),Number($('boardRows').value))
+        const grid=this.rect.grid||cropGrid(this.pixels,this.rect,Number($('boardCols').value),Number($('boardRows').value))
         this.detect(grid)
       }catch(e){this.notice(e.message)}
     }
@@ -651,7 +670,7 @@ export class BoardPanel {
     const g=suggested||this.grid
     if(g){
       $('boardCols').value=g.cols;$('boardRows').value=g.rows
-      this.rect={x:g.x,y:g.y,w:g.dx*g.cols,h:g.dy*g.rows}
+      this.rect={x:g.x,y:g.y,w:g.dx*g.cols,h:g.dy*g.rows,grid:{...g,manual:true}}
     }
     this.drawCrop()
     $('board').scrollTop=0
