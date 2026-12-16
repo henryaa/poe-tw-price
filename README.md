@@ -2,7 +2,7 @@
 
 [下載 Windows 安裝版](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-Setup-x64.exe)　·　[免安裝 ZIP](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-win-x64.zip)　·　[手機與電腦網頁版](https://henryaa.github.io/poe-tw-price/)　·　[發行紀錄與校驗檔](https://github.com/henryaa/poe-tw-price/releases/latest)
 
-**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[v1.6.4 離線 PDF，17 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.6.4/XingHeng-Manual-v1.6.4.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
+**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[v1.6.5 離線 PDF，17 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.6.5/XingHeng-Manual-v1.6.5.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
 
 第一次使用可從[第一件裝備查價](https://henryaa.github.io/poe-tw-price/manual/#price)開始。想買裝備時，可先[直接找裝備](https://henryaa.github.io/poe-tw-price/manual/#finder)，再看[詞綴 T 級](https://henryaa.github.io/poe-tw-price/manual/#tiers)、[定位購買](https://henryaa.github.io/poe-tw-price/manual/#buy)、[預算追價](https://henryaa.github.io/poe-tw-price/manual/#watch)和[換裝比較](https://henryaa.github.io/poe-tw-price/manual/#compare)。
 

@@ -1,0 +1,166 @@
+name: 星衡正式版封裝
+on:
+  push:
+    branches: ['check/watch-live-165']
+permissions:
+  contents: read
+jobs:
+  watch:
+    runs-on: windows-2025
+    if: github.repository == 'henryaa/poe-tw-price' && github.event.head_commit.message == '封裝聽潮 b2252924786314397d6513f0bfcd966f9dbe6ff7'
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: b2252924786314397d6513f0bfcd966f9dbe6ff7
+          persist-credentials: false
+      - name: 檢查追價模組及條件
+        shell: pwsh
+        run: |
+          if ((git rev-parse HEAD) -ne 'b2252924786314397d6513f0bfcd966f9dbe6ff7') { throw '來源版本不符' }
+          node --version
+          node --check docs/watch-ui.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'watch-ui' }
+          node --check docs/finder-ui.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'finder-ui' }
+          node --check docs/app.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'app' }
+          node --test tests/watch.test.mjs
+      - name: 建置 Windows 版並核對官方訊號來源
+        shell: pwsh
+        run: |
+          ./build.ps1
+          $compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+          & $compiler /nologo /target:exe /platform:x64 /codepage:65001 /r:System.Net.Http.dll /r:System.Web.Extensions.dll "/out:$PWD\build\WatchSignals.exe" "$PWD\tests\WatchSignals.cs"
+          if ($LASTEXITCODE -ne 0) { throw 'WatchSignals' }
+          & "$PWD\build\WatchSignals.exe" "$PWD\build\XingHeng\XingHeng.exe"
+          if ($LASTEXITCODE -ne 0) { throw '來源隔離驗證失敗' }
+      - name: 實測離線 WebView2 監看窗
+        env:
+          WATCH_PREVIEW: '1'
+        shell: pwsh
+        run: |
+          $compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+          $out = Join-Path $PWD 'build/XingHeng'
+          & $compiler /nologo /target:exe /platform:x64 /codepage:65001 "/out:$out\WatchWindow.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Net.Http.dll "/r:$out\Microsoft.Web.WebView2.Core.dll" "/r:$out\Microsoft.Web.WebView2.WinForms.dll" "$PWD\tests\WatchWindow.cs"
+          if ($LASTEXITCODE -ne 0) { throw 'WatchWindow' }
+          & "$out\WatchWindow.exe" "$PWD\build"
+          if ($LASTEXITCODE -ne 0) { throw 'WebView2' }
+      - name: 測試追價清單及主畫面
+        if: always()
+        shell: pwsh
+        env:
+          WATCH_PREVIEW: '1'
+        run: |
+          npm install --no-audit --no-fund --no-save --ignore-scripts playwright@1.66.0
+          if ($LASTEXITCODE -ne 0) { throw 'Playwright' }
+          node tests/watch-live-ui.cjs
+          if ($LASTEXITCODE -ne 0) { throw '介面驗證失敗' }
+          node tests/finder-ui.cjs
+          if ($LASTEXITCODE -ne 0) { throw '找裝備追價驗證失敗' }
+      - name: 列印並檢查 17 頁圖解手冊
+        shell: pwsh
+        run: |
+          @'
+          const {chromium}=require('playwright')
+          const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
+          const root=path.resolve('docs')
+          const base="https://henryaa.github.io/poe-tw-price/"
+          ;(async()=>{
+           const browser=await chromium.launch({channel:'msedge',headless:true,args:['--mute-audio']})
+           try{
+             const p=await browser.newPage({locale:'zh-TW',viewport:{width:850,height:1200},timezoneId:'Asia/Taipei',serviceWorkers:'block'})
+             const errors=[]
+             p.on('pageerror',e=>errors.push(e.message))
+             const types={html:'text/html',png:'image/png',js:'application/javascript',svg:'image/svg+xml',css:'text/css'}
+             await p.route('**/*',r=>{
+               const url=r.request().url()
+               if(!url.startsWith(base)||r.request().method()!=='GET')return r.abort()
+               const file=path.resolve(root,url.slice(base.length)+(url.endsWith('/')?'index.html':''))
+               if(!file.startsWith(root+path.sep)||!fs.existsSync(file))return r.abort()
+               return r.fulfill({body:fs.readFileSync(file),contentType:types[file.split('.').at(-1)]})
+             })
+             await p.emulateMedia({media:'print'})
+             await p.goto(base+'manual/',{waitUntil:'networkidle'})
+             await p.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].filter(i=>i.getAttribute('src')).map(i=>i.decode()))})
+             const summary=await p.evaluate(()=>[...document.querySelectorAll('section.sheet')].map(s=>({
+                 id:s.id,extra:s.scrollHeight-s.clientHeight,wide:s.scrollWidth-s.clientWidth,
+                 footer:s.querySelector('.pagefoot').innerText.trim().slice(-7),
+                 bottom:Math.round(s.getBoundingClientRect().bottom-s.querySelector('.pagefoot').getBoundingClientRect().bottom)
+             })))
+             console.log('SHEETS',JSON.stringify(summary))
+             assert.equal(summary.length,17)
+             assert.equal(summary[7].id,'watch')
+             assert.equal(await p.locator('#watch img[src="img/watch-live.png"]').count(),1)
+             assert.equal(await p.locator('a[href*="XingHeng-Manual-v1.6.5.pdf"]').count(),2)
+             assert.deepEqual(errors,[])
+             for(const id of ['watch','start']){
+               const shot=await p.locator('#'+id).screenshot({type:'jpeg',quality:65,animations:'disabled'})
+               console.log('MANUAL-'+id+'='+shot.toString('base64'))
+             }
+             assert.ok(summary.every(s=>s.extra<=2&&s.wide<=2&&s.bottom>=8),'手冊超出頁面')
+             await p.pdf({path:'build/XingHeng-Manual-v1.6.5.pdf',preferCSSPageSize:true,printBackground:true,format:'A4',outline:true,tagged:true})
+             await p.emulateMedia({media:'screen'})
+             await p.setViewportSize({width:390,height:844})
+             assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
+             await p.locator('#watch .tracking .zoom').click()
+             assert.ok(await p.locator('#viewer').isVisible())
+             assert.ok((await p.locator('#photo').getAttribute('src')).includes('watch-live.png'))
+             console.log('手冊 17 頁、追價示範、繁中圖片、下載連結、手機放大通過')
+           }finally{await browser.close()}
+          })().catch(e=>{console.error(e);process.exitCode=1})
+          '@ | Set-Content -Encoding utf8 -LiteralPath './print-manual.cjs'
+          node print-manual.cjs
+          if ($LASTEXITCODE -ne 0) { throw '排版驗證未通過' }
+          python -m pip install --disable-pip-version-check --quiet --no-deps --only-binary=:all: pypdf==7.4.0
+          if ($LASTEXITCODE -ne 0) { throw 'PDF verifier' }
+          @'
+          from pypdf import PdfReader
+          from pathlib import Path
+          path=Path("build/XingHeng-Manual-v1.6.5.pdf")
+          doc=PdfReader(path)
+          assert not doc.is_encrypted and len(doc.pages)==17,(len(doc.pages),doc.is_encrypted)
+          for i,p in enumerate(doc.pages,1):
+              text="".join((p.extract_text() or "").split())
+              assert "星衡" in text and "1.6.5" in text and len(text)>45,(i,len(text),text[:65],text[-55:])
+              assert 590 < float(p.mediabox.width)<600 and 836<float(p.mediabox.height)<847
+              if i==8:
+                  assert all(w in text for w in ["卡迪羅的詭計","灌注箭袋","查看掛單","即時追價"]),text[:240]
+          print("PDF_A4_PAGES",len(doc.pages),"SIZE",path.stat().st_size,"TEXT_CHECK_OK")
+          '@ | Set-Content -Encoding utf8 -LiteralPath './verify-manual.py'
+          python -X utf8 verify-manual.py
+      - name: 核對版本及封裝內容
+        shell: pwsh
+        run: |
+          $archive = Join-Path $PWD 'build/XingHeng-win-x64.zip'
+          $setup = Join-Path $PWD 'build/XingHeng-Setup-x64.exe'
+          $expanded = Join-Path $PWD 'build/verify-watch'
+          Expand-Archive -LiteralPath $archive -DestinationPath $expanded
+          $exe = Join-Path $expanded 'XingHeng.exe'
+          if ([Reflection.AssemblyName]::GetAssemblyName($exe).Version.ToString() -ne '1.6.5.0') { throw '程式版本不符' }
+          if ([Reflection.AssemblyName]::GetAssemblyName($setup).Version.ToString() -ne '1.6.5.0') { throw '安裝程式版本不符' }
+          if (Get-ChildItem -LiteralPath $expanded -Filter 'Watch*.exe' -Recurse) { throw '測試程式不應出現在套件中' }
+          $assembly = [Reflection.Assembly]::LoadFile($setup)
+          $package = $assembly.GetManifestResourceStream('XingHeng.package')
+          try {
+            if ((Get-FileHash -InputStream $package -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash) { throw '安裝包內容不同' }
+          } finally {
+            $package.Dispose()
+          }
+          $manual = Join-Path $PWD 'build/XingHeng-Manual-v1.6.5.pdf'
+          $lines = foreach ($file in @($archive, $setup, $manual)) {
+            (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash + '  ' + [IO.Path]::GetFileName($file)
+          }
+          $lines | Set-Content -LiteralPath "$PWD\build\SHA256SUMS.txt" -Encoding ascii
+          $lines
+      - name: 保存正式發行的四個檔案
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: XingHeng-v1.6.5-release-assets
+          retention-days: 90
+          if-no-files-found: error
+          path: |
+            build/XingHeng-win-x64.zip
+            build/XingHeng-Setup-x64.exe
+            build/SHA256SUMS.txt
+            build/XingHeng-Manual-v1.6.5.pdf
