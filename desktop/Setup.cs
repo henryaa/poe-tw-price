@@ -9,13 +9,13 @@ using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("星衡 · 安裝")]
-[assembly: AssemblyVersion("1.6.2.0")]
+[assembly: AssemblyVersion("1.6.3.0")]
 [assembly: AssemblyProduct("XingHeng Setup")]
 [assembly: AssemblyCompany("henryaa")]
 
 namespace XingHengSetup {
     static class Package {
-        internal const string Revision="1.6.2";
+        internal const string Revision="1.6.3";
         internal static string VersionPath(string root){
             return Path.GetFullPath(Path.Combine(root,"XingHeng","v"+Revision));
         }
@@ -102,7 +102,7 @@ namespace XingHengSetup {
             AutoScaleDimensions=new SizeF(96,96);
             FormBorderStyle=FormBorderStyle.FixedDialog;MinimizeBox=true;MaximizeBox=false;
             ClientSize=new Size(550,380);
-            var title=Line(new Label(),"星衡   ｜   流雲  v"+Package.Revision,26,22,500,40,Gold);
+            var title=Line(new Label(),"星衡   ｜   映月  v"+Package.Revision,26,22,500,40,Gold);
             title.Font=new Font(Font.FontFamily,18f,FontStyle.Bold);
             Line(new Label(),"流亡黯道一代、二代台服查價器。僅安裝在你選的位置。",28,75,492,28,ForeColor);
             Line(new Label(),"安裝位置",28,120,440,25,Gold);

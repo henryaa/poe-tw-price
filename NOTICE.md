@@ -28,9 +28,10 @@
 - 重建時需要 Python 3、Pillow 與 NumPy。先執行 `python tools/board_icons.py build/ref` 核對來源數量，正式取圖時加上 `--fetch 1512`，逐筆限速快取並尊重來源暫停回應。再執行 `python tools/board.py build/ref`。只有重建資料時需要這些步驟。
 - 驗證曾使用 [PoE2Pricer 公開祭祀範例](https://github.com/saxe78/poe2pricer/blob/1cfc78b83e3c87ee1a0c1176853866a1cd39f8bb/data/guide/ritual.png) 與 [POE2Fix 的商店操作示例](https://www.poe2fix.com/2026/12/poe-2-1-0-tips-before-you-play.html)。兩者只作格線及辨識檢查，皆未收錄於本專案。程式內的試用範例、預覽與手冊使用星衡自製的幾何符號及示意價格。
 
-## 《潮汐》的台服兌價
+## 《潮汐》與《映月》的台服兌價
 
-- Windows 版二代整頁掃價從 [台服交易站](https://pathofexile.tw/trade2/) 取得當前聯盟公開掛單，並為當季普通聯盟讀取[流亡 2 編年史台服通貨行情](https://poe2db.tw/tw/Economy_exalted)。僅使用已完結的分時數值，不執行網站指令碼。程式內的示範匯率與價格為教學用數字，未隨程式散布行情頁面或歷史圖表。
+- Windows 版二代查價從 [台服交易站](https://pathofexile.tw/trade2/) 取得當前聯盟公開掛單。當季普通聯盟另參考流亡 2 編年史的台服[崇高石](https://poe2db.tw/tw/Economy_exalted)和[神聖石](https://poe2db.tw/tw/Economy_divine)成交表。參考[編年史作者的資料說明](https://forum.gamer.com.tw/C.php?bsn=82273&snA=2985)和 [Grinding Gear Games 通貨交換文件](https://www.pathofexile.com/developer/docs/reference#currencyexchange)。
+- 讀取的數值用於核對已完成時段的兌價、24 小時交易對及成交量。只解析數字與交易對，不執行網站指令碼。程式內的試用價格與匯率屬教學範例，發行包不含網頁或歷史圖表。
 
 ## 桌面執行元件
 

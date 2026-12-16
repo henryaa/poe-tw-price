@@ -1,3 +1,28 @@
+/* 只在整頁掃價已收起、有內容可接續時出現。 */
+#boardSession{
+ display:flex;align-items:center;gap:12px;margin-bottom:var(--gapTop);padding:2px 12px;
+ background:var(--bar);border:1px solid var(--border);border-radius:4px;font-size:13px
+}
+#boardSession[hidden],#boardSession [hidden]{display:none}
+#boardSession .link{font-size:13px;padding:4px 0;color:var(--muted);white-space:nowrap}
+#boardSession .link:hover{color:var(--gold)}
+#boardResume{
+ display:flex;align-items:center;flex:1;min-width:0;gap:9px;color:var(--gold);font-size:14px;
+ background:none;border:0;padding:5px 0;text-align:left;min-height:32px
+}
+#boardResume svg{width:17px;height:17px;flex:none}
+#boardResume strong{white-space:nowrap}
+#boardBrief{color:var(--muted);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#boardResume:hover :is(span,strong){color:var(--paper)}
+#boardFrame{color:var(--gold);font-size:12px;margin-left:auto;white-space:nowrap}
+#board .boardHead button{flex:none}
+@media(max-width:480px){
+ #boardSession{gap:8px;padding-inline:7px}
+ #boardResume{gap:6px}
+ #boardResume svg,.boardJob{display:none}
+ #board .boardKicker{flex-wrap:wrap;gap:4px 7px}
+ #board .boardHead{column-gap:8px}
+}
 /* 潮汐。物品格與排行並排，工具留在更多選單。 */
 #board{
   width:min(1040px,97vw);max-width:none;max-height:96dvh;padding:17px 20px;
@@ -44,6 +69,10 @@
 .boardKey span:last-child{color:#f3b38a}
 #boardPicked{padding:9px 13px 11px;background:var(--field);border:1px solid var(--border);border-radius:4px;min-height:116px}
 #boardPicked .boardKicker{min-height:20px}
+#board .boardWhat .boardDeal,#board .dealDetail strong{color:var(--jade)}
+#board .dealDetail{margin-top:5px;display:flex;gap:0 8px;flex-wrap:wrap;align-items:baseline;font-size:13px}
+#board .dealDetail small{flex-basis:100%;margin-top:0}
+#board .dealDetail .link{margin-left:auto;font-size:12px;padding:0}
 #boardPicked p{margin:3px 0 6px;font-size:13px}
 #boardPicked small{display:block;margin-top:5px}
 .boardFilters{display:grid;grid-template-columns:1.28fr .75fr 1fr;gap:7px}

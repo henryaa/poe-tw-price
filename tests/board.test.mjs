@@ -4,7 +4,8 @@ import {readFile} from 'node:fs/promises'
 import {openMarket,publicLink} from '../docs/analysis.mjs'
 import {examples} from '../docs/core.mjs'
 import {priceItem,readPrices,conversion,rankings,currentRates,lineFor,uniqueTasks,validateQuantity,ScanQueue,maxAge,equivalents,rateBook,hourlyTask,ratesFor,boardExtremes} from '../docs/board.mjs'
-import {detectGrid,cropGrid,scanBoard,recognitionIndex,identify} from '../docs/board-vision.mjs'
+import {detectGrid,cropGrid,scanBoard,recognitionIndex,identify,matchingGrid,rememberGrid} from '../docs/board-vision.mjs'
+import {exchangeBook,exchangeQuote} from '../docs/exchange.mjs'
 
 const read=n=>readFile(new URL('../docs/'+n,import.meta.url))
 const market=await openMarket(2,read)
@@ -296,4 +297,75 @@ test('更新匯率只查兌價、不重查物品，等匯率完整才顯示結�
     const id=q.current.id
     q.stop();assert.equal(q.accept({id,...rates(888)}),false)
   }finally{q.stop()}
+})
+
+test('重截祭祀保留原框，換解析度、改位置、移動一整格時重新定位',()=>{
+  const build=(x,y,cols=12,rows=10)=>{
+    const w=920,h=710,pitch=36,data=new Uint8ClampedArray(w*h*4)
+    for(let j=0;j<=pitch*rows;j++)for(let i=0;i<=pitch*cols;i++){
+      if(i%pitch&&j%pitch)continue
+      data.set([104,88,52,255],4*((y+j)*w+x+i))
+    }
+    return {data,width:w,height:h}
+  }
+  const image=build(102,110),auto=detectGrid(image)
+  assert.equal(auto.rows,10)
+  for(const g of [auto,cropGrid(image,{x:102,y:110,w:432,h:360})]){
+    const frame=rememberGrid(image,g),fresh=build(102,110)
+    fresh.data.fill(255,4*(124*920+115),4*(124*920+128))
+    const next=matchingGrid(fresh,frame)
+    assert.deepEqual([next.x,next.y,next.dx,next.dy],[g.x,g.y,g.dx,g.dy])
+    assert.equal(matchingGrid({...fresh,width:901},frame),null)
+    assert.equal(matchingGrid(build(114,105),frame),null)
+    assert.equal(matchingGrid(build(138,110),frame),null)
+    assert.equal(matchingGrid(build(102,146),frame),null)
+    assert.equal(matchingGrid(build(102,110,12,12),frame),null)
+  }
+})
+test('新截圖遇到同一查詢時接手在途工作，不重送，跨聯盟的舊回應不混入',()=>{
+  let now=2000
+  const sent=[],q=new ScanQueue(m=>sent.push(m),()=>{},()=>now)
+  const work=ratesFor(league),other=ratesFor('另一聯盟')
+  try{
+    q.start(work)
+    const first=q.current
+    now+=400
+    q.start(ratesFor(league),0,false,false,true)
+    assert.equal(sent.length,1)
+    assert.equal(q.current.id,first.id)
+    assert.equal(q.current.expires,first.expires)
+    assert.equal(q.accept({id:first.id,rows:[offer(1,9)]}),true)
+    now+=5100;q.step()
+    const old=q.current.id
+    q.start(other,0,false,false,true)
+    assert.equal(q.accept({id:old,rows:[offer(1,99)]}),false)
+    assert.ok(!q.cache.has(other[0].key))
+  }finally{q.stop()}
+})
+test('交換成交按幣別與整疊數量換算，只影響指定排序，不產生最低或最高掛單',()=>{
+  const now=Date.now(),stamp=Math.floor(now/3600000)*3600000-3600000
+  const hourly=[{coin:'divine',time:stamp,volume:15000,price:100}]
+  const entry={tag:'omen-of-sinistral-exaltation',unit:'exalted',price:14,volume:700}
+  const exchange=exchangeBook({hourly,readAt:now,day:[entry,{...entry,unit:'divine',price:.12,volume:1}]})
+  const cache=new Map([[hourlyTask(league).key,{hourly,exchange}]])
+  const [d]=ratesFor(league)
+  cache.set(d.key,cached(140,'exalted',4))
+  assert.equal(rateBook(cache,league,{},now,true).rates.get('divine'),100)
+  assert.equal(rateBook(cache,league,{divine:123},now,true).rates.get('divine'),123)
+  assert.equal(exchangeQuote(exchange,'exalted',now).price,.01)
+  assert.equal(exchangeQuote(exchange,'divine',now).period,'hour')
+  assert.equal(exchangeQuote(exchange,'divine',now+4*3600000),null)
+  assert.equal(exchangeQuote(exchange,entry.tag,now+3600001),null)
+  assert.equal(exchangeQuote(exchange,entry.tag,now).price,14)
+  assert.equal(exchangeQuote(exchangeBook({day:[{...entry,volume:0}],readAt:now}),entry.tag),null)
+  const line=get('左旋提升之兆',1),other=get('獵首',0)
+  line.quantity=3
+  cache.set(other.task.key,cached(2,'divine'))
+  const sorted=rankings([line,other],cache,league,{mode:'exchange',unit:'exalted',total:true})
+  assert.equal(sorted[0].line,line)
+  assert.equal(sorted[0].quote,null)
+  assert.equal(sorted[0].exchange.value,42)
+  assert.equal(boardExtremes(sorted,'exalted').low.line,other)
+  assert.equal(rankings([line,other],cache,league)[0].line,other)
+  assert.equal(rankings([line],cache,'另一聯盟')[0].exchange,null)
 })

@@ -1,4 +1,5 @@
 import {sellerBadge} from './sellers.mjs'
+import {exchangeBook,exchangeLabel,exchangeNote,exchangeQuote,exchangeSource} from './exchange.mjs'
 import {listingBooks} from './library.mjs'
 import {listingGrade,rankNumbers} from './tiers.mjs'
 import {locator} from './locator.mjs'
@@ -104,6 +105,9 @@ export class Results {
   invalidate(){
     this.sequence++
     this.moreButton=null
+    this.currencyJob=null
+    $('exchangeValue').hidden=true;$('exchangeValue').replaceChildren()
+    this.caps=new Map();this.pageNotes=new Map();this.fill=null
     this.pending=null;this.res=null;this.query=null
     clearInterval(this.timer)
     this.timer=null
@@ -142,6 +146,11 @@ export class Results {
     const {game,league,op,coins}=query
     const body=JSON.stringify(formatQueryBody(query))
     this.key=JSON.stringify([game,league,op,body,coins])
+    if(game===2&&op==='exchange'&&query.body.query.want?.length===1){
+      const id=this.sequence
+      this.currencyJob={id,tag:query.body.query.want[0],league}
+      send({action:'exchangeValue',id,game,league})
+    }
     this.chosen=''
     this.retries=0
     this.autoPages=0
@@ -152,6 +161,101 @@ export class Results {
     if(innerWidth<=760)$('output').scrollIntoView({block:'start'})
     this.start({action:'price',game,league,op,body})
   }
+  exchangeValue(msg){
+    const job=this.currencyJob
+    if(!job||job.id!==msg.id||job.league!==msg.league||job.league!==this.getState().league)return
+    const deal=exchangeQuote(exchangeBook(msg),job.tag)
+    const panel=$('exchangeValue')
+    if(!deal)return
+    const sheet=this.getState().sheet
+    if(!sheet?.bulk||sheet.tag!==job.tag)return
+    const count=sheet.stack||1
+    const summary=node('div')
+    summary.append(node('strong','通貨交換 · 1 '+sheet.base+' ≈ '+exchangeLabel(deal)))
+    if(count>1)summary.append(node('span',count+' 件 ≈ '+exchangeLabel(deal,count)))
+    summary.append(button('台服來源 ↗',()=>go(exchangeSource(deal)),'link'))
+    panel.replaceChildren(summary,node('small',exchangeNote(deal)+' · 成交參考'))
+    panel.hidden=false
+  }
+  // 查詢站的一批是 10 個掛單 ID。使用者要的是目前幣別再多 10 位符合條件的賣家。
+  // 原結果是累積清單，最後一批沒顯示完的部分留給下一次，不再要求交易站重送。
+  shown(group){
+    return group?Math.min(group.listings.length,this.caps.get(group.currency)?.limit??Infinity):0
+  }
+  pageRows(group){
+    if(!group)return []
+    const cap=this.caps.get(group.currency)
+    if(!cap||group.listings.length<=cap.limit)return group.listings
+    // 交易站偶爾在下一批補回較便宜的掛單，仍須保留前一頁已經看過的賣家。
+    let left=cap.limit-group.listings.filter(r=>cap.previous.has(r.seller)).length
+    return group.listings.filter(r=>{
+      if(cap.previous.has(r.seller))return true
+      if(left<=0)return false
+      left--
+      return true
+    })
+  }
+  more(group){
+    if(this.pending||this.fill||!this.res)return
+    const previous=new Set(this.pageRows(group).map(r=>r.seller))
+    this.fill={currency:group?.currency||'',before:this.shown(group),previous,sample:this.res.sample,added:0,
+      scroll:$('output').querySelector('.list')?.scrollTop||0}
+    this.retries=0;this.autoPages=2
+    this.advance(this.res,true)
+  }
+  fillText(){
+    const f=this.fill
+    const unit=f.currency?coin(f.currency,this.getState().db):'符合條件'
+    return unit+' · 新增 '+f.added+' / 10 筆'
+  }
+  stopFill(reason){
+    const f=this.fill
+    if(!f)return
+    clearInterval(this.timer);this.timer=null
+    this.pageNotes.set(f.currency,this.fillText()+(reason?' · '+reason:''))
+    this.fill=null;this.pending=null
+    $('progress').hidden=true
+    $('price').disabled=false
+    this.render(this.res)
+  }
+  advance(res,initial=false){
+    const f=this.fill,groups=groupsFor(res,this.query)
+    if(!f.currency&&groups.length)f.currency=groups[0].currency
+    if(f.currency){
+      this.chosen=f.currency
+      this.caps.set(f.currency,{limit:f.before+10,previous:f.previous})
+      this.pageNotes.delete(f.currency)
+    }
+    const group=groups.find(g=>g.currency===f.currency)
+    f.added=Math.max(0,this.shown(group)-f.before)
+    const stalled=!initial&&res.sample<=f.sample
+    f.sample=res.sample
+    this.res=res
+    if(f.added>=10||f.stopping||!res.ticket||stalled||res.sample>=100){
+      const reason=f.added>=10?'':f.stopping?'已停止續讀':stalled?'未取得下一批':
+        res.total>res.sample?'已讀完交易站這次提供的 '+res.sample+' 筆':'已讀完全部掛單'
+      this.stopFill(reason)
+      return
+    }
+    const task={action:'more',ticket:res.ticket}
+    this.pending={...task,active:true,id:this.sequence}
+    this.render(res)
+    $('price').disabled=true
+    if(initial){
+      this.pending=null
+      this.start(task)
+    }else this.waitFor(1+this.getState().prefs.buffer)
+  }
+  fillProgress(){
+    const box=$('progress')
+    const stop=button('停止續讀',()=>{
+      if(!this.fill)return
+      this.fill.stopping=true
+      stop.disabled=true;stop.textContent='這批讀完即停'
+    },'link')
+    box.replaceChildren(node('span',this.fillText()+'　正在讀取掛單…'),stop)
+    box.hidden=false
+  }
   start(payload){
     if(this.pending?.active)return
     clearInterval(this.timer)
@@ -159,6 +263,7 @@ export class Results {
     $('price').disabled=true
     $('progress').hidden=true
     if(this.moreButton){this.moreButton.disabled=true;this.moreButton.textContent='載入中…'}
+    if(this.fill)this.fillProgress()
     const {active,...msg}=this.pending
     send(msg)
   }
@@ -167,17 +272,18 @@ export class Results {
     const end=Date.now()+seconds*1000
     const box=$('progress'),label=node('span')
     const stop=()=>{
+      if(this.fill){this.stopFill('已停止續讀');return}
       clearInterval(this.timer)
       this.invalidateWait()
       box.hidden=true
       if(!this.res)blank('已取消等待','需要時可以重新查詢。')
     }
-    box.replaceChildren(label,button('取消',stop,'link'))
+    box.replaceChildren(label,button(this.fill?'停止續讀':'取消',stop,'link'))
     box.hidden=false
     const tick=()=>{
       if(this.sequence!==id){clearInterval(this.timer);return}
       const left=Math.ceil((end-Date.now())/1000)
-      label.textContent=(auto?'正在補足雙幣樣本，':'交易站查詢間隔，')+left+' 秒後繼續'
+      label.textContent=(this.fill?this.fillText()+'　':auto?'正在補足雙幣樣本，':'交易站查詢間隔，')+Math.max(0,left)+' 秒後繼續'
       if(left<=0){
         clearInterval(this.timer)
         this.pending=null
@@ -195,7 +301,7 @@ export class Results {
   accept(msg){
     if(!this.pending||msg.id!==this.sequence||msg.id!==this.pending.id)return
     record('PoE '+this.query.game+' · '+(this.query.op==='exchange'?'交換':'裝備')+' · '+(msg.retry?'限流 '+msg.retry+' 秒':msg.error?'查詢失敗':'已讀 '+msg.sample+' 筆'))
-    if(msg.retry>0&&msg.retry<=30&&this.retries<1){
+    if(!this.fill?.stopping&&msg.retry>0&&msg.retry<=30&&this.retries<1){
       this.retries++
       this.waitFor(msg.retry);return
     }
@@ -203,6 +309,7 @@ export class Results {
     $('price').disabled=false
     if(msg.error){
       const text=msg.retry?'交易站有頻率限制，請等 '+msg.retry+' 秒再試。':msg.error
+      if(this.fill){this.stopFill(this.fill.stopping?'已停止續讀':text);return}
       if(this.res){
         if(this.moreButton){this.moreButton.disabled=false;this.moreButton.textContent='載入更多'}
         error(text)
@@ -212,6 +319,7 @@ export class Results {
     msg.time=this.res?.time||Date.now()
     if(this.cache.size>=35)this.cache.delete(this.cache.keys().next().value)
     this.cache.set(this.key,msg)
+    if(this.fill){this.retries=0;this.advance(msg);return}
     this.render(msg)
     const enough=groupsFor(msg,this.query).reduce((n,g)=>n+g.listings.length,0)>=5
     if(this.query.coins&&msg.ticket&&!enough&&this.autoPages<2){
@@ -241,7 +349,7 @@ export class Results {
     const groups=summarize(this.query.coins?checked.filter(r=>this.query.coins.includes(r.currency)):checked)
     const out=$('output')
     this.moreButton=null
-    $('progress').hidden=true
+    if(!this.pending)$('progress').hidden=true
     const self=this
     const toolbar=node('div','','resultBar')
     const tabs=node('div','','tabs'),list=node('div'),bottom=node('div','','resultFoot')
@@ -249,10 +357,14 @@ export class Results {
       this.grid=!this.grid;store('layout',this.grid?'grid':'list');this.render(res,cached)
     },'chip')
     const refresh=button('重查',()=>this.search(this.query,{force:true}),'chip')
+    refresh.disabled=!!this.fill
     if(groups.length){
       groups.forEach((g,i)=>{
-        const label=coin(g.currency,db)+' · '+g.listings.length
-        tabs.append(button(label,()=>{this.chosen=g.currency;pick(i)}))
+        const visible=this.shown(g)
+        const label=coin(g.currency,db)+' · '+visible+(visible<g.listings.length?'/'+g.listings.length:'')
+        const tab=button(label,()=>pick(i))
+        tab.disabled=!!this.fill&&g.currency!==this.fill.currency
+        tabs.append(tab)
       })
       toolbar.append(tabs,switchLayout,refresh)
       out.replaceChildren(node('div',scopeText(sheet)+'　·　'+this.query.league,'scopeResult'),toolbar,list)
@@ -272,17 +384,32 @@ export class Results {
       bottom.append(refresh)
     }
     $('stamp').textContent=(cached?'快取 · ':'')+new Date(res.time).toLocaleTimeString('zh-TW',{hour12:false})
-    if(res.ticket){
-      this.moreButton=button('再看 '+Math.min(10,res.remaining)+' 筆',()=>{
-        if(this.pending)return
-        this.retries=0;this.autoPages=2
-        this.start({action:'more',ticket:res.ticket})
-      },'chip')
-      bottom.append(node('span','已讀 '+res.sample+' / '+Math.min(res.total,100)+' 筆'),this.moreButton)
+    if(!groups.length)pageFooter(null)
+    function pageFooter(group){
+      const currency=group?.currency||''
+      const extra=(group?.listings.length||0)-self.shown(group)
+      const note=self.pageNotes.get(currency)
+      if(group)bottom.replaceChildren()
+      self.moreButton=null
+      const meta=node('div','','pageSummary')
+      if(note)meta.append(node('strong',note,'pageNote'))
+      if(note||res.ticket||extra>0)bottom.append(meta)
+      if(res.ticket||extra>0){
+        self.moreButton=button(self.fill?'補足中…':'再看 10 筆',()=>self.more(group),'chip')
+        self.moreButton.disabled=!!self.pending||!!self.fill
+        self.moreButton.title='依目前通貨和條件補足 10 位賣家，同一賣家只算一次。'
+        const raw=res.sample+(res.remaining??Math.max(0,Math.min(res.total,100)-res.sample))
+        meta.append(node('span','已讀 '+res.sample+' / '+raw+' 筆掛單'+(extra?' · 已備妥 '+extra+' 筆':'')))
+        bottom.append(self.moreButton)
+      }
+      if(bottom.childElementCount)out.append(bottom)
+      else bottom.remove()
     }
-    if(bottom.childElementCount)out.append(bottom)
     function pick(index){
-      const {currency,min,median,listings}=groups[index],unit=coin(currency,db)
+      const group=groups[index]
+      const {currency,min,median,listings}=group,unit=coin(currency,db)
+      self.chosen=currency
+      const visible=self.shown(group)
       for(const [i,tab] of [...tabs.children].entries())tab.setAttribute('aria-pressed',String(i===index))
       const metrics=node('div','','metrics')
       for(const [title,n] of [['樣本最低價',min],['樣本中位數',median]]){
@@ -291,8 +418,13 @@ export class Results {
       list.replaceChildren(metrics)
       if(sheet.bulk&&sheet.stack>1)list.append(node('div',sheet.stack+' 件按中位單價約 '+amount(sheet.stack*median)+' '+unit,'total'))
       const table=node('div','','list'+(self.grid?' grid':'')+(sheet.bulk?' bulk':''))
-      for(const [i,r] of listings.entries()){
+      const cap=self.caps.get(currency)
+      for(const [i,r] of self.pageRows(group).entries()){
         const row=node(r.item?'button':'div','','row')
+        if(cap&&!cap.previous.has(r.seller)){
+          row.classList.add('newOffer')
+          row.title='本次新增'
+        }
         const value=node('b',amount(r.price)+' ')
         value.append(node('span',unit,'unit'))
         row.append(node('span',String(i+1).padStart(2,'0')),value)
@@ -327,7 +459,14 @@ export class Results {
       }
       const report=skipped?'官網共 '+res.total+' 筆。已讀 '+res.sample+' 筆，略過 '+skipped+' 筆面板不符或無法核對的掛單。符合條件的 '+listings.length+' 位賣家以'+unit+'標價。':
         '共 '+res.total+' 筆。前 '+res.sample+' 筆中有 '+listings.length+' 位賣家以'+unit+'標價，每人取最低單價。'
-      list.append(table,node('div',report,'note'))
+      const shown=visible<listings.length?' 已顯示 '+visible+' 筆。':''
+      list.append(table,node('div',report+shown,'note'))
+      pageFooter(group)
+      if(self.fill)table.scrollTop=self.fill.scroll
+      else if(cap){
+        const added=table.querySelector('.newOffer')
+        if(added)table.scrollTop=Math.round(added.getBoundingClientRect().top-table.getBoundingClientRect().top)
+      }
       if(listings.length<3)list.append(node('div','樣本不足 3 位賣家，請謹慎估價。','warning'))
       if(!sheet.bulk)list.append(node('div','點選掛單查看裝備與詞綴。定位會核對原掛單，交易請在官網確認。','note compact'))
     }

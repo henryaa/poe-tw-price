@@ -4,6 +4,26 @@ body.overlay{--top:48px;--gapTop:9px}
 header{position:relative;z-index:40}
 .wrap{padding-top:var(--gapTop)}
 #topNotes{display:flow-root}
+#exchangeValue{
+ margin-top:10px;padding:9px 12px;background:var(--field);border-left:2px solid var(--jade);
+ font-size:14px;line-height:1.55;font-variant-numeric:tabular-nums
+}
+#exchangeValue>div{display:flex;align-items:baseline;gap:1px 10px;flex-wrap:wrap}
+#exchangeValue strong{color:var(--jade)}
+#exchangeValue .link{padding:0;margin-left:auto;color:var(--gold);font-size:12px}
+#exchangeValue small{display:block;margin-top:3px}
+#output .resultFoot{flex-wrap:wrap}
+.resultFoot .pageSummary{min-width:0;flex:1;display:grid;gap:3px;overflow-wrap:anywhere}
+.resultFoot .pageNote{color:var(--jade);font-weight:600}
+#output .newOffer>span:first-child{color:var(--gold);font-weight:700}
+#output .list:not(.grid) .newOffer{padding-left:7px;box-shadow:inset 2px 0 var(--gold)}
+#output .list.grid .newOffer{border-color:var(--gold)}
+@media(min-width:811px){
+ #output:has(.pageSummary) .list{max-height:clamp(130px,calc(100dvh - 495px - var(--extraTop,0px)),500px)}
+ body.overlay #output:has(.pageSummary) .list{max-height:clamp(130px,calc(100dvh - 456px - var(--extraTop,0px)),475px)}
+}
+#progress .link{white-space:nowrap}
+#output .resultBar .tabs button:disabled{cursor:wait;opacity:.66}
 .bar{min-height:var(--top);gap:16px}
 .brand{flex:none;gap:8px}
 .brand strong{font-size:22px;white-space:nowrap}
@@ -20,6 +40,19 @@ header{position:relative;z-index:40}
 }
 #watchlist{position:relative}
 #overlayBar{border-left:1px solid var(--border);margin-left:5px;padding-left:7px}
+#overlayBar #returnMain{color:var(--gold)}
+@media(max-width:970px){
+ #overlayBar #returnMain{padding-inline:8px}
+ #overlayBar #returnMain span{display:none}
+}
+@media(max-width:645px){
+ body.overlay .brand strong{display:none}
+ body.overlay .bar{gap:6px}
+}
+@media(max-width:850px){
+ body.overlay .barActions .miniBtn{padding-inline:8px}
+ body.overlay .barActions .miniBtn>span{display:none}
+}
 .moreWrap{position:relative}
 #navToggle{border:1px solid var(--border);color:var(--gold)}
 #morePanel{

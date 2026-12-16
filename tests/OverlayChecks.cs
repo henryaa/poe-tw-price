@@ -96,6 +96,43 @@ class OverlayChecks {
         }
         Check(true,"100% 到 200% 的位移與原始尺寸");
     }
+    static IntPtr Preview(){
+        return (IntPtr)app.GetType().GetField("mirror",Instance).GetValue(app);
+    }
+    static async Task Handoff(){
+        var fit=app.GetType().GetMethod("PreviewArea",Static);
+        foreach(var size in new[]{new Size(550,510),new Size(1110,815),new Size(1920,1080)}){
+            var rect=(Rectangle)fit.Invoke(null,new object[]{size,new Size(1000,715),36});
+            Check(rect.Top>=36&&rect.Bottom<=size.Height&&rect.Left>=0&&rect.Right<=size.Width&&
+                Math.Abs(rect.Height*1000d/715-rect.Width)<1.6,"主視窗等比例預覽 "+size);
+        }
+        Invoke(app,"ShowPanel",null,true);
+        await Wait("q('.overlay')&&q('#returnMain').offsetWidth>0","回主窗按鈕");
+        Check(Preview()!=IntPtr.Zero&&view.Parent==popup&&app.WindowState!=FormWindowState.Minimized,"主窗保留並建立動態預覽");
+        var current=(int)popup.GetType().GetProperty("MoveSession").GetValue(popup,null);
+        await Eval("window.chrome.webview.postMessage(JSON.stringify({action:'returnMain',session:"+(current-1)+"}))");
+        await Task.Delay(100);
+        Check(popup.Visible&&Preview()!=IntPtr.Zero,"不接受前一次回主窗操作");
+        await Eval("q('#navToggle').click();q('#openBoard').click();q('#boardTry').click();q('.boardLine[data-spot=D3]').click()");
+        await Wait("q('#boardPicked').innerText.includes('D3')","掃價選擇");
+        await Eval("q('#boardMain').click()");
+        await Wait("!q('.overlay')&&q('#board[open]')&&q('#boardPicked').innerText.includes('D3')","接續原頁");
+        Check(view.Parent==app&&!popup.Visible&&Preview()==IntPtr.Zero,"接回排序與原格並解除預覽");
+        await Eval("q('#boardExit').click()");
+        await Wait("!q('#board').open","離開示意");
+        app.WindowState=FormWindowState.Minimized;
+        Invoke(app,"ShowPanel",null,true);
+        await Wait("q('.overlay')&&q('#returnMain').offsetWidth>0","主窗最小化");
+        Check(Preview()==IntPtr.Zero&&app.WindowState==FormWindowState.Minimized,"最小化時保留背景狀態");
+        await Eval("q('#returnMain').click()");
+        await Wait("!q('.overlay')","從浮窗叫回主視窗");
+        Check(view.Parent==app&&!popup.Visible&&app.WindowState==FormWindowState.Normal,"主窗按需恢復");
+        Invoke(app,"ShowPanel",null,true);
+        await Wait("q('.overlay')","模擬誤關");
+        popup.Close();
+        await Wait("!q('.overlay')","誤關浮窗");
+        Check(!popup.IsDisposed&&!popup.Visible&&view.Parent==app&&Preview()==IntPtr.Zero,"誤關浮窗時保留同一個瀏覽控制項");
+    }
     static async Task Run(){
         await Wait("document.querySelector('#input:enabled')&&document.querySelector('#league').value","載入");
         await Eval("window.q=s=>document.querySelector(s);q('.examples button:nth-of-type(2)').click()");
@@ -143,6 +180,8 @@ class OverlayChecks {
         await Eval("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");
         await Wait("!q('.overlay')&&!q('.canMoveOverlay')","Esc");
         Check(!popup.Visible,"Esc 收起浮窗");
+        await Handoff();
+        Check(item==await Eval("q('#name').innerText"),"切換主窗、最小化及誤關仍保留物品");
     }
     [STAThread] static void Main(string[] args){
         dir=Path.GetFullPath(args[0]);

@@ -38,6 +38,20 @@ class BoardRatesChecks {
         Check(read(s,now.AddHours(5))=="[]","拒絕過期數據");
         Check(read(s+chart("混沌石",1),now)=="[]","遇到重複來源不覆蓋");
         Check(read(header+".setOption({bad});",now)=="[]","拒絕損壞的圖表");
+        var day=trade.GetMethod("ParseExchangeDay",flags);
+        Func<string,string> quotes=h=>json.Serialize(day.Invoke(null,new object[]{h,"exalted",now}));
+        string title=header+hours[1]+"<table><th>24h Value</th><th>24h volume traded</th>";
+        Func<string,string,string,string,string> pair=(p,left,q,right)=>"<tr><td>"+p+" <a href=\"Economy_"+left+"\">通貨</a>"+
+            " <i class=\"fa-solid fa-left-right text-muted\"></i> "+q+" <a href=\"Economy_"+right+"\">通貨</a></td>"+
+            "<td><div class=\"text-end\">1,234 <a href=\"Economy_exalted\"></a></div></td></tr>";
+        string one=pair("1","omen-of-sinistral-exaltation","17.2","exalted"),many=pair("10","aug","1","exalted");
+        string source=title+one+many+"</table>";
+        var decoded=quotes(source);
+        Check(decoded.Contains("\"price\":17.2")&&decoded.Contains("\"price\":0.1")&&decoded.Contains("\"volume\":1234"),"成交兩側數量及千分位");
+        Check(quotes(title+pair("1","exalted","5","aug")+"</table>").Contains("\"price\":0.2"),"反向交易對");
+        Check(quotes(source.Replace("TW Realm","US Realm"))=="[]"&&quotes(source.Replace(hours[1],hours[0]))=="[]","略過異服及過期表格");
+        Check(quotes(title+one+one+"</table>")=="[]"&&quotes(source.Replace("1,234 ","0 "))=="[]","重複或無量不猜測");
+        Check(quotes(title+pair("1","divine","2","chaos")+"</table>")=="[]","沒有指定計價幣不套用成交價");
         if(args.Length>1){
             var data=read(File.ReadAllText(args[1]),args.Length==3?DateTimeOffset.Parse(args[2]):DateTimeOffset.UtcNow);
             Console.WriteLine(data);

@@ -17,6 +17,7 @@ import {$,button,choices,error,go,native,node,record,repo,send,setText,showDialo
 
 const prefs=preferences()
 const moveOverlay=native?bindOverlayDrag(send):null
+let overlaySession=null
 // 自訂聯盟或通知出現時，用它們的實際高度保留底部查價按鈕。
 new ResizeObserver(([entry])=>{
   entry.target.parentElement.style.setProperty('--extraTop',Math.ceil(entry.contentRect.height)+'px')
@@ -173,6 +174,7 @@ async function switchGame(num){
   const token=++loading
   utility.reference.hide()
   if(num!==game)gear.roles.resetWatch()
+  board.clear()
   journey.changeGame(num)
   game=num;$('openBoard').hidden=$('dbLogin').hidden=game!==2;store('game',num);market=null;sheet=null;currentText=''
   if(native)send({action:'setGame',game:num})
@@ -251,6 +253,7 @@ async function onDesktop(msg){
     else results.accept(msg)
     return
   }
+  if(msg.type==='exchangeValue'){results.exchangeValue(msg);return}
   if(msg.type==='update'){showVersion(msg);return}
   if(msg.type==='toast'){toast(msg.text);return}
   if(msg.type==='hotkeys'){if(msg.warning)record('熱鍵已占用');setText($('hotWarning'),msg.warning);return}
@@ -258,16 +261,16 @@ async function onDesktop(msg){
     setNav(false)
     document.body.classList.toggle('overlay',msg.open)
     moveOverlay?.(msg)
-    $('overlayBar').hidden=!msg.open
+    overlaySession=msg.open?msg.moveSession:null
+    $('overlayBar').hidden=$('boardMain').hidden=!msg.open
     $('pin').querySelector('span').textContent=msg.locked?'解除鎖定':'鎖定'
     $('pin').setAttribute('aria-pressed',String(!!msg.locked))
     $('pin').title=msg.locked?'解除鎖定':'鎖定浮窗'
     if(!msg.open){
+      // 控制項只換了上層視窗。保留同一個請求序號、對話框與掃價進度。
+      // 定位是另開官網的動作，收起後仍要取消未完成的定位。
       cancelLocation()
       utility.reference.hide()
-      for(const d of document.querySelectorAll('dialog[open]'))d.close()
-      utility.cancel()
-      if(results.pending?.active)results.idle()
     }
     return
   }
@@ -275,11 +278,15 @@ async function onDesktop(msg){
     live[msg.game]=msg.list
     if(game===msg.game&&$('league').value!=='*'){
       const old=league();setLeagues()
-      if(old!==league()){gear.hint();results.idle()}
+      if(old!==league()){board.clear();gear.hint();results.idle()}
     }
     return
   }
   if(!['item','menu','ocr','ocrError','boardImage'].includes(msg.type))return
+  if(msg.type==='item'&&!msg.text&&(currentText.trim()||finder.visible||$('board').open)){
+    toast('未複製到新物品，目前仍顯示上一筆查價。')
+    return
+  }
   const serial=++eventSerial
   if((msg.game===1||msg.game===2)&&prefs.autoGame&&msg.game!==game){
     if(!await switchGame(msg.game))return
@@ -293,6 +300,11 @@ async function onDesktop(msg){
   if(msg.type==='boardImage'){board.open(msg);return}
   if(msg.type==='menu'){utility.open(game===2?'quick':'search');return}
   if(msg.type==='ocr'||msg.type==='ocrError'){record(msg.type==='ocr'?'已取得本機辨識結果':'本機辨識失敗');utility.scan(msg);return}
+  if(msg.text&&msg.text===currentText&&sheet&&!finder.visible&&!editing&&
+    (results.pending||results.res&&Date.now()-results.res.time<30000)){
+    toast(results.pending?'正在查詢同一件物品，已接回原進度。':'已保留同一件物品的條件與掛單。可按「重查」更新。')
+    return
+  }
   parse(msg.text||'')
   if(!msg.text)error('未複製到物品。請確認游標位置及遊戲權限，或手動貼上。')
   if(prefs.instant&&sheet?.known&&!sheet.unid&&!sheet.limited&&(sheet.unique||sheet.bulk||sheet.gem))search()
@@ -312,6 +324,9 @@ if(native){
 $('dbLogin').onclick=()=>{if(game===2)gear.roles.login()}
 $('pin').onclick=()=>send({action:'pin'})
 $('hide').onclick=()=>send({action:'minimize'})
+$('returnMain').onclick=$('boardMain').onclick=()=>{
+  if(Number.isInteger(overlaySession))send({action:'returnMain',session:overlaySession})
+}
 $('toolbox').onclick=()=>utility.open()
 $('help').onclick=()=>showDialog('guide')
 $('close').onclick=()=>$('guide').close()
@@ -342,6 +357,7 @@ for(const num of [1,2])$('poe'+num).onclick=async()=>{
   if(await switchGame(num)&&serial===eventSerial&&keepFinder&&!currentText)$('openFinder').click()
 }
 $('league').onchange=()=>{
+  board.clear()
   $('league').title=$('league').selectedOptions[0]?.textContent||'台服聯盟'
   const custom=$('league').value==='*'
   $('customLine').hidden=!custom
@@ -350,7 +366,7 @@ $('league').onchange=()=>{
   gear.hint()
   results.idle()
 }
-$('custom').oninput=()=>{userLeagues[game]=league();store('league'+game,league());gear.hint();results.idle()}
+$('custom').oninput=()=>{board.clear();userLeagues[game]=league();store('league'+game,league());gear.hint();results.idle()}
 await switchGame(game)
 if(native){send({action:'ready',options:prefs});checkForNews(prefs)}
 else if(market&&game===2&&location.hash==='#board')board.open()

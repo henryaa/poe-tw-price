@@ -31,14 +31,14 @@ namespace XingHeng {
         }
         async Task CaptureBoard(GameTarget target,bool needClear){
             if(card!=null)card.Suspended=true;
-            if(needClear)await Task.Delay(75);
+            if(needClear)await Task.Delay(100);
             if(closed||!target.Active())return;
             Rectangle area;
             using(var image=target.Grab(out area)){
                 string data=await Task.Run(()=>BoardImage(image));
                 if(closed||!target.Active()||target.Area()!=area)return;
                 ShowPanel(target,true);
-                Reply(new {type="boardImage",game=2,data});
+                Reply(new {type="boardImage",game=2,data,width=area.Width,height=area.Height});
             }
         }
     }

@@ -70,7 +70,7 @@ function series(a,n,minP,maxP,span){
   return best
 }
 
-function edgeScore({width:w,height:h,data:a},grid){
+function edgeScore({width:w,height:h,data:a},grid,inspectBorder=false){
   const {x,y,cols,rows,dx,dy}=grid
   let score=0,count=0
   const d=Math.max(2,Math.round(dx*.055))
@@ -94,10 +94,25 @@ function edgeScore({width:w,height:h,data:a},grid){
     }
     score+=Math.min(best,.82)
     if(best>.12)count++
+    return best
   }
-  for(let c=0;c<=cols;c++)line(x+dx*c,y,0,dy/7,rows*7,4)
-  for(let r=0;r<=rows;r++)line(x,y+dy*r,dx/7,0,cols*7,w*4)
-  return {alignment:score/(cols+rows+2),count}
+  const borders=[]
+  const v=c=>line(x+dx*c,y,0,dy/7,rows*7,4)
+  const hline=r=>line(x,y+dy*r,dx/7,0,cols*7,w*4)
+  for(let c=0;c<=cols;c++){
+    const strength=v(c)
+    if(c===0||c===cols)borders.push(strength)
+  }
+  for(let r=0;r<=rows;r++){
+    const strength=hline(r)
+    if(r===0||r===rows)borders.push(strength)
+  }
+  const result={alignment:score/(cols+rows+2),count}
+  if(inspectBorder){
+    result.borders=borders
+    result.outside=[v(-1),v(cols+1),hline(-1),hline(rows+1)]
+  }
+  return result
 }
 
 export function cropGrid(image,rect,cols=12,rows=10){
@@ -106,6 +121,61 @@ export function cropGrid(image,rect,cols=12,rows=10){
   if(![x,y,w,h,cols,rows].every(Number.isFinite)||![cols,rows].every(n=>Number.isInteger(n)&&n>=1&&n<=16)||x<0||y<0||x+w>image.width+.5||y+h>image.height+.5||
       w/cols<16||h/rows<16||Math.abs((w/cols)/(h/rows)-1)>.13)throw Error('請沿完整物品格的外框框選，並確認欄數和列數。')
   return {x,y,cols,rows,dx:w/cols,dy:h/rows,manual:true}
+}
+
+// 固定格子相對截圖的座標。只用四側短條比對邊框，格子內的物品可以全部變動。
+// 不把下一張圖的微小估算差加回原框，連續多次也不會慢慢漂移。
+function rim(image,g){
+  const {width,height,data}=image
+  const {x,y,dx,dy,cols,rows}=g
+  const sides=[]
+  for(let side=0;side<4;side++){
+    const vertical=side<2,far=side%2
+    const edge=vertical?x+far*dx*cols:y+far*dy*rows
+    const out=far?1:-1
+    const values=[]
+    for(const shift of [-.02,0,.04,.1,.19,.28]){
+      const pos=Math.round(edge+out*shift*(vertical?dx:dy))
+      if(pos<0||pos>=(vertical?width:height))continue
+      for(let i=0;i<48;i++){
+        const px=vertical?pos:clamp(Math.floor(x+(i+.5)*dx*cols/48),0,width-1)
+        const py=vertical?clamp(Math.floor(y+(i+.5)*dy*rows/48),0,height-1):pos
+        const j=(py*width+px)*4
+        values.push(Math.round((data[j]+2*data[j+1]+data[j+2])/4))
+      }
+    }
+    sides.push(values)
+  }
+  return sides
+}
+export function rememberGrid(image,grid){
+  valid(image)
+  const g={...grid}
+  if(g.manual)g.gray=edgeScore(image,{...g,gray:true}).alignment>edgeScore(image,{...g,gray:false}).alignment
+  const edges=edgeScore(image,g,true)
+  return {width:image.width,height:image.height,grid:g,edges,rim:rim(image,g)}
+}
+export function matchingGrid(image,frame){
+  if(!frame||frame.width!==image.width||frame.height!==image.height)return null
+  valid(image)
+  const {grid:g,edges:before}=frame
+  const after=edgeScore(image,g,true)
+  // 即使背景全黑，整格平移也會少一條原本的外框，或在外側多出完整分隔線。
+  if(before.borders.some((edge,i)=>edge>.27&&after.borders[i]<edge*.28)||
+     before.outside.some((edge,i)=>edge<.13&&after.outside[i]>.43))return null
+  const sides=rim(image,g).map((values,i)=>{
+    const old=frame.rim[i]
+    if(!values.length||values.length!==old.length)return 0
+    return values.filter((v,j)=>Math.abs(v-old[j])<=10).length/values.length
+  })
+  // 只看內部格線無法分辨整整偏一欄或一列，還要核對各邊的外框。
+  // 手動框選可能沒有清楚的格線，這時要求外框比對更嚴格。
+  const exact=sides.every(s=>s>=.94)
+  const aligned=after.alignment>=Math.max(.14,before.alignment*.56)&&
+    after.count>=Math.max(4,before.count*.56)
+  if(!aligned&&(!exact||!g.manual&&before.alignment>=.14))return null
+  if(!exact&&(Math.min(...sides)<.36||sides.filter(s=>s>=.63).length<3))return null
+  return {...g}
 }
 
 // 祭祀用金棕色格線。商店的細灰線需要另外比對兩側的亮度差。
@@ -314,8 +384,9 @@ export function identify(image,grid,index){
 }
 
 // 由同一張圖的前景反查格距，避免裝備外框或其他工具的價標導致首欄偏移。
-export function scanBoard(image,index,manual=null){
-  const base=manual||detectGrid(image)
+export function scanBoard(image,index,manual=null,previous=null){
+  const reuse=manual?null:matchingGrid(image,previous)
+  const base=manual||reuse||detectGrid(image)
   if(!base)return null
   let best=null
   const seen=new Set()
@@ -331,7 +402,11 @@ export function scanBoard(image,index,manual=null){
     if(!best||best.score<score)best={grid:g,items,score,strong}
   }
   attempt(base)
-  if(!manual){
+  if(reuse){
+    // 沿用框線，仍重新辨識每一格。內容不可靠時顯示框供使用者核對，不改搜尋其他格子。
+    if(!best||!reuse.manual&&best.items.length&&best.strong/best.items.length<.06)return null
+    best.reused=true
+  }else if(!manual){
     if(base.score<.26)return null
     const {x,y,dx,dy,cols,rows}=base
     const d=dx-dy

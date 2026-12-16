@@ -17,7 +17,6 @@ namespace XingHeng {
         string boardLeague="";
         DateTime leagueUntil, nextBoardRead;
         string lastBoardLeague="";
-        object[] lastHours=new object[0];
 
         internal static string Season(string[] ids){
             var names=new HashSet<string>(ids,StringComparer.Ordinal);
@@ -75,38 +74,113 @@ namespace XingHeng {
             }
             return output.ToArray();
         }
-        public async Task<object> BoardRates(int id,string league){
-            if(id> -500000||id<=-1000000||string.IsNullOrWhiteSpace(league)||league.Length>60)throw new ArgumentException();
-            var now=DateTime.UtcNow;
-            if(now>=leagueUntil){
-                try {await Leagues(2);}
-                catch(Exception){return new {type="result",id,hourly=new object[0]};}
+        // 每筆 24 小時資料必須有完整交易對與成交量的幣別。兩側數量都讀，不能假設左邊永遠是 1。
+        internal static object[] ParseExchangeDay(string html,string unit,DateTimeOffset now){
+            if(unit!="divine"&&unit!="exalted"||string.IsNullOrEmpty(html)||html.Length>1800000)return new object[0];
+            string wiki=unit=="divine"?"Divine_Orb":"Exalted_Orb";
+            if(!html.Contains(">TW Realm Economy</a>")||!html.Contains("href=\""+wiki+"\""))return new object[0];
+            // 只有同頁的分時圖確實更新到最近兩個完整小時，才接受它的日統計。
+            if(!new[]{1,2}.Any(n=>html.Contains(now.ToOffset(Taiwan).AddHours(-n).ToString("yyyy-MM-dd HH':00:00 GMT+8'",CultureInfo.InvariantCulture))))return new object[0];
+            int start=html.LastIndexOf("<th>24h Value</th><th>24h volume traded</th>",StringComparison.Ordinal);
+            if(start<0)return new object[0];
+            int end=html.IndexOf("</table>",start,StringComparison.Ordinal);
+            if(end<=start)return new object[0];
+            const string quantity=@"([0-9]{1,9}(?:\.[0-9]{1,10})?)\s+<a href=""Economy_([a-z0-9][a-z0-9_-]{0,109})"">(?:<img [^>]{1,1500}>)?[^<]{0,140}</a>";
+            const string separator=@"\s*<i class=""fa-solid fa-left-right text-muted""></i>\s*";
+            const string volume=@"</td><td><div class=""text-end"">([0-9]{1,3}(?:,[0-9]{3})*|[0-9]{1,15})\s+<a href=""Economy_([a-z0-9-]+)"">";
+            var pattern=new Regex(@"<tr><td>"+quantity+separator+quantity+volume,RegexOptions.CultureInvariant,TimeSpan.FromMilliseconds(300));
+            var rows=new Dictionary<string,object>();
+            var seen=new HashSet<string>();
+            foreach(Match match in pattern.Matches(html.Substring(start,end-start))){
+                var g=match.Groups;
+                string first=g[2].Value,second=g[4].Value;
+                if(first==second||first!=unit&&second!=unit||g[6].Value!=unit)continue;
+                double a,b,vol;
+                if(!Numeric(g[1].Value,out a)||!Numeric(g[3].Value,out b)||!Numeric(g[5].Value.Replace(",",""),out vol))continue;
+                string tag=first==unit?second:first;
+                double price=first==unit?a/b:b/a;
+                if(price<.000001||price>1e9||vol>1e15)continue;
+                if(!seen.Add(tag)){rows.Remove(tag);continue;}
+                rows.Add(tag,new {tag,unit,price,volume=vol});
             }
-            if(league!=boardLeague)return new {type="result",id,hourly=new object[0]};
-            if(now<nextBoardRead)return new {type="result",id,hourly=lastBoardLeague==league?lastHours:new object[0]};
-            nextBoardRead=now.AddSeconds(30);
-            object[] hours=new object[0];
-            try {
-                using(var req=new HttpRequestMessage(HttpMethod.Get,ExchangePage)){
-                    req.Headers.Accept.ParseAdd("text/html");
-                    using(var limit=new System.Threading.CancellationTokenSource(8500))
-                    using(var response=await http.SendAsync(req,limit.Token)){
-                        if(response.IsSuccessStatusCode&&response.Content.Headers.ContentType!=null&&
-                            response.Content.Headers.ContentType.MediaType=="text/html"&&
-                            response.Content.Headers.ContentLength.GetValueOrDefault()<=1800000){
-                            string html=await response.Content.ReadAsStringAsync();
-                            hours=ParseBoardHours(html,DateTimeOffset.UtcNow);
-                        }else{
-                            int retry;
-                            if(int.TryParse(Header(response,"Retry-After"),out retry)&&retry>0)
-                                nextBoardRead=now.AddSeconds(Math.Max(30,retry));
-                            else if((int)response.StatusCode==429)nextBoardRead=now.AddMinutes(5);
-                        }
-                    }
+            return rows.Values.Take(1200).ToArray();
+        }
+        // 掃價與單件查詢共用兩份固定的公開表。請求不含物品、截圖、角色名或帳號。
+        sealed class ExchangeBook {
+            internal object[] Hours=new object[0],Day=new object[0];
+            internal long ReadAt;
+        }
+        ExchangeBook lastBook=new ExchangeBook();
+        Task<ExchangeBook> reading;
+        async Task<string> MarketPage(string url){
+            using(var req=new HttpRequestMessage(HttpMethod.Get,url)){
+                req.Headers.Accept.ParseAdd("text/html");
+                using(var limit=new System.Threading.CancellationTokenSource(6800))
+                using(var response=await http.SendAsync(req,limit.Token)){
+                    if(response.IsSuccessStatusCode&&response.Content.Headers.ContentType!=null&&
+                        response.Content.Headers.ContentType.MediaType=="text/html"&&
+                        response.Content.Headers.ContentLength.GetValueOrDefault()<=1800000)
+                        return await response.Content.ReadAsStringAsync();
+                    int retry;
+                    if(int.TryParse(Header(response,"Retry-After"),out retry)&&retry>0)
+                        nextBoardRead=DateTime.UtcNow.AddSeconds(Math.Max(30,retry));
+                    else if((int)response.StatusCode==429)nextBoardRead=DateTime.UtcNow.AddMinutes(5);
+                }
+            }
+            return "";
+        }
+        async Task<ExchangeBook> LoadMarket(){
+            var book=new ExchangeBook();
+            try{
+                var raw=await MarketPage(ExchangePage);
+                var now=DateTimeOffset.UtcNow;
+                book.Hours=ParseBoardHours(raw,now);
+                book.Day=ParseExchangeDay(raw,"exalted",now);
+                book.ReadAt=now.ToUnixTimeMilliseconds();
+                if(book.Day.Length>0){
+                    // 有些高價通貨只有神聖石成交。第二份表失敗時保留已取得的資料。
+                    var high=await MarketPage("https://poe2db.tw/tw/Economy_divine");
+                    book.Day=book.Day.Concat(ParseExchangeDay(high,"divine",DateTimeOffset.UtcNow)).ToArray();
                 }
             }catch(HttpRequestException){}catch(TaskCanceledException){}catch(RegexMatchTimeoutException){}
-            lastHours=hours;lastBoardLeague=league;
-            return new {type="result",id,hourly=hours};
+            if(book.Day.Length>0&&nextBoardRead<=DateTime.UtcNow.AddSeconds(30)){
+                var now=DateTime.UtcNow;
+                var nextHour=now.Date.AddHours(now.Hour+1);
+                nextBoardRead=now.AddMinutes(5)<nextHour?now.AddMinutes(5):nextHour;
+            }
+            return book;
+        }
+        async Task<ExchangeBook> Market(string league){
+            if(string.IsNullOrWhiteSpace(league)||league.Length>60)return new ExchangeBook();
+            if(DateTime.UtcNow>=leagueUntil){
+                try {await Leagues(2);}
+                catch(Exception){return new ExchangeBook();}
+            }
+            if(league!=boardLeague)return new ExchangeBook();
+            if(reading!=null){
+                if(lastBoardLeague!=league)return new ExchangeBook();
+                var pending=await reading;
+                return league==boardLeague?pending:new ExchangeBook();
+            }
+            if(DateTime.UtcNow<nextBoardRead)return lastBoardLeague==league?lastBook:new ExchangeBook();
+            nextBoardRead=DateTime.UtcNow.AddSeconds(30);
+            lastBoardLeague=league;
+            try{
+                reading=LoadMarket();
+                lastBook=await reading;
+                if(boardLeague!=league)lastBook=new ExchangeBook();
+                return lastBook;
+            }finally{reading=null;}
+        }
+        public async Task<object> BoardRates(int id,string league){
+            if(id> -500000||id<=-1000000)throw new ArgumentException();
+            var data=await Market(league);
+            return new {type="result",id,hourly=data.Hours,day=data.Day,readAt=data.ReadAt};
+        }
+        public async Task<object> ExchangeValue(int id,string league){
+            if(id<1)throw new ArgumentException();
+            var data=await Market(league);
+            return new {type="exchangeValue",id,league,hourly=data.Hours,day=data.Day,readAt=data.ReadAt};
         }
     }
 }

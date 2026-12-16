@@ -1,6 +1,7 @@
 import {$,button,choices,go,native,node,send,setText,showDialog,toast} from './ui.mjs'
 import {publicLink} from './analysis.mjs'
-import {cropGrid,recognitionIndex,scanBoard} from './board-vision.mjs'
+import {exchangeLabel,exchangeNote,exchangeSource} from './exchange.mjs'
+import {cropGrid,matchingGrid,recognitionIndex,rememberGrid,scanBoard} from './board-vision.mjs'
 import {ScanQueue,measureCoins,spotName,priceItem,labelCoin,ratesFor,lineFor,rankings,rateBook,readPrices,shortCoin,equivalents,boardExtremes,uniqueTasks,validateQuantity} from './board.mjs'
 
 let templates
@@ -29,8 +30,15 @@ async function snapshot(file){
     const ctx=canvas.getContext('2d',{willReadFrequently:true})
     ctx.imageSmoothingQuality='high'
     ctx.drawImage(bitmap,0,0,canvas.width,canvas.height)
-    return canvas
+    return {canvas,w,h}
   }finally{bitmap.close()}
+}
+function sameImage(a,b){
+  if(a.width!==b.width||a.height!==b.height)return false
+  const old=new Uint32Array(a.data.buffer,a.data.byteOffset,a.data.byteLength/4)
+  const fresh=new Uint32Array(b.data.buffer,b.data.byteOffset,b.data.byteLength/4)
+  for(let i=0;i<old.length;i++)if(old[i]!==fresh[i])return false
+  return true
 }
 function getPoint(canvas,e){
   const rect=canvas.getBoundingClientRect()
@@ -62,9 +70,13 @@ export class BoardPanel {
     $('openBoard').onclick=()=>this.open()
     $('board').onclose=()=>{
       if($('board').open)return
-      this.reset()
+      if(this.example||!this.source&&!this.loading)this.reset()
+      this.summary()
       if(!native&&location.hash==='#board')history.replaceState(history.state,'',location.pathname+location.search)
     }
+    $('boardResume').onclick=()=>this.open()
+    $('boardDiscard').onclick=()=>this.clear()
+    $('boardPause').onclick=()=>{if(this.queue.running){this.queue.stop('已暫停');this.update()}}
     $('boardChoose').onclick=()=>$('boardFile').click()
     $('boardFile').onchange=()=>{
       const f=$('boardFile').files[0];$('boardFile').value=''
@@ -126,9 +138,13 @@ export class BoardPanel {
     }
     this.bindCrop()
   }
-  reset(){
+  reset(carry=false){
     this.epoch++
-    this.queue.stop()
+    this.loading=false;this.channel=null
+    if(!carry)this.queue.stop()
+    this.results=[];this.ranks=null;this.corner=null;this.rect=null;this.pointer=null
+    this.rates=null;this.sources=null;this.layout=null
+    this.showFrame('')
     this.source=null;this.pixels=null;this.grid=null;this.lines=[]
     this.selection=null;this.editing=null;this.example=false;this.demoCache=null
     this.manual={};this.followTop=true
@@ -141,52 +157,98 @@ export class BoardPanel {
     $('boardText').value=''
     for(const id of ['boardRange','boardList','boardPicked','boardMatches','boardChoices'])$(id).replaceChildren()
     for(const c of [$('boardCrop'),$('boardMap')])c.width=c.height=1
+    this.summary()
   }
   get cache(){return this.example?this.demoCache:this.queue.cache}
   notice(text){setText($('boardNotice'),text)}
+  clear(){
+    this.frame=null
+    this.reset()
+    if($('boardFix').open)$('boardFix').close()
+    if($('board').open)$('board').close()
+  }
+  summary(){
+    const saved=!this.example&&(this.loading||!!this.source)
+    $('boardExit').textContent=saved?'收起':'關閉'
+    $('boardExit').title=saved?'保留這頁與進度，稍後可按「回到掃價」':''
+    $('boardSession').hidden=!saved||$('board').open
+    $('boardPause').hidden=!this.queue.running
+    if($('boardSession').hidden)return
+    const q=this.queue
+    $('boardBrief').textContent=this.loading?'辨識中…':!$('boardCropBox').hidden?'等待框選':
+      (this.lines.length+' 個位置　'+(q.running?(q.total-q.remaining)+' / '+q.total:q.message))
+    if(!this.loading&&q.running)$('boardBrief').append(node('span','　'+q.message,'boardJob'))
+  }
   open(msg){
     const {game,market,league,prefs}=this.state()
     if(game!==2||!market){toast('整頁掃價請先選擇 PoE 2。');return}
     try{ratesFor(league)}catch(e){toast(e.message);return}
-    this.reset()
+    if(this.market!==market||this.league!==league)this.clear()
     this.market=market;this.league=league
     $('boardLeague').textContent='PoE 2 · '+league
     $('boardHow').textContent=native?
       (prefs.board?'在商店或祭祀畫面按 '+prefs.board+'。':'整頁熱鍵已停用，可到設定重新指定。')+'也能選擇或貼上截圖。辨識後會依序查詢台服掛單。':
       '選擇或貼上 PoE 2 商店、祭祀截圖。網頁版能辨識位置並逐件前往交易站，整頁自動取價請用 Windows 版。'
     showDialog('board')
-    $('board').scrollTop=0
+    this.summary()
+    if(!this.source)$('board').scrollTop=0
     if(msg?.error)this.notice(msg.error)
     else if(msg?.data){
-      try{this.load(decode(msg.data))}catch(e){this.notice(e.message)}
-    }
+      try{this.load(decode(msg.data),msg)}catch(e){this.notice(e.message)}
+    }else if(!this.loading&&this.grid)this.update()
   }
-  async load(file){
-    this.reset()
-    const ticket=this.epoch
+  async load(file,capture=null){
+    const ticket=++this.epoch
+    this.loading=true
     this.notice('正在本機辨識物品格…')
     $('boardTry').disabled=true
+    $('boardBody').hidden=$('boardIntro').hidden=$('boardCropBox').hidden=true
+    this.summary()
     try{
-      const [source,index]=await Promise.all([snapshot(file),library()])
-      if(ticket!==this.epoch||!$('board').open)return
-      this.source=source
-      this.pixels=source.getContext('2d').getImageData(0,0,source.width,source.height)
-      this.index=index
-      this.detect()
+      const [{canvas:source,w,h},index]=await Promise.all([snapshot(file),library()])
+      if(ticket!==this.epoch)return
+      const pixels=source.getContext('2d').getImageData(0,0,source.width,source.height)
+      const channel=capture?'game/'+(capture.width||w)+'/'+(capture.height||h):'file/'+w+'/'+h
+      const previous=this.frame?.channel===channel?this.frame:null
+      // 同一張圖再按一次不清掉人工核對、匯率或正在等候的掛單。
+      if(previous&&this.channel===channel&&this.grid&&this.pixels&&sameImage(this.pixels,pixels)){
+        this.loading=false
+        $('boardBody').hidden=false
+        this.notice('')
+        this.showFrame('原頁接續')
+        this.summary();this.update()
+        return
+      }
+      const result=scanBoard(pixels,index,null,previous)
+      this.reset(!!result?.items.length)
+      this.channel=channel;this.source=source;this.pixels=pixels;this.index=index
+      this.detect(null,result,previous)
     }catch(e){
       if(ticket!==this.epoch)return
-      this.notice(e.message||'無法辨識，請換用完整的物品格畫面。')
+      this.loading=false
+      $('boardBody').hidden=!this.grid
+      $('boardCropBox').hidden=!!this.grid||!this.source
+      $('boardIntro').hidden=!!this.source||!!this.grid
+      this.notice((e.message||'無法辨識，請換用完整的物品格畫面。')+(this.source?' 仍保留上一張。':''))
       $('boardTry').disabled=false
+      this.summary()
+      if(this.grid)this.update()
     }
   }
-  detect(manual){
-    const result=scanBoard(this.pixels,this.index,manual)
+  showFrame(label){
+    setText($('boardFrame'),label)
+  }
+  detect(manual,result=scanBoard(this.pixels,this.index,manual),previous=null){
     if(!result||!result.items.length){
+      const suggested=manual||result?.grid||matchingGrid(this.pixels,previous)
       this.notice(result?'框內沒有可辨識的物品。':'沒有找到可靠的格線。請框選物品格，確認欄數與列數。')
-      this.crop()
+      this.crop(suggested)
+      this.summary()
       return
     }
     this.grid=result.grid
+    if(!result.reused)this.frame={...rememberGrid(this.pixels,this.grid),channel:this.channel}
+    this.showFrame(manual?'手動框選':result.reused?'沿用原框':previous?'重新定位':'自動定位')
     this.lines=result.items.map(hit=>lineFor(hit,this.market,this.league))
     this.selection=null;this.followTop=true
     this.notice('')
@@ -214,8 +276,11 @@ export class BoardPanel {
     $('boardIntro').hidden=$('boardCropBox').hidden=true
     $('boardBody').hidden=false
     $('boardReframe').hidden=this.example
+    $('byExchange').hidden=!native||this.example
+    if($('byExchange').hidden&&$('boardSort').value==='exchange')$('boardSort').value='desc'
     $('boardRun').hidden=!native||this.example
     $('boardList').scrollTop=0;$('board').scrollTop=0
+    this.summary()
     if(native&&!this.example)this.run()
     else this.update()
   }
@@ -224,7 +289,7 @@ export class BoardPanel {
     if(!this.league||this.league!==this.state().league||this.market!==this.state().market){
       this.queue.stop('聯盟已變動，請重新掃描。');this.update();return
     }
-    this.queue.start(uniqueTasks(this.lines,this.league),this.state().prefs.buffer,force,keep)
+    this.queue.start(uniqueTasks(this.lines,this.league),this.state().prefs.buffer,force,keep,true)
   }
   select(line,scroll=false){
     this.followTop=false
@@ -314,12 +379,13 @@ export class BoardPanel {
     return table
   }
   update(tick=false){
+    this.summary()
     if(!$('board').open||$('boardBody').hidden||!this.grid)return
     if(tick){$('boardStatus').textContent=(this.queue.total-this.queue.remaining)+' / '+this.queue.total+'　'+this.queue.message;return}
     const {cache,league,manual,lines,queue}=this
     const total=$('boardScope').value==='total',mode=$('boardSort').value,unit=$('boardUnit').value
     const pending=!!(native&&!this.example&&queue.pendingRates)
-    const {rates,sources}=rateBook(cache,league,manual)
+    const {rates,sources}=rateBook(cache,league,manual,Date.now(),mode==='exchange')
     this.rates=rates;this.sources=sources
     this.results=rankings(lines,cache,league,{total,unit,mode,rates,pending})
     const offered=this.results.filter(r=>r.quote).length,unknown=lines.filter(l=>!l.task).length
@@ -338,6 +404,11 @@ export class BoardPanel {
     }
     $('boardFoot').textContent=this.example?'試用資料並非當前市價。選擇截圖即可辨識自己的物品頁。':native?
       '依首批有效掛單換算高低價，非成交價。中位數每位賣家只計最低價。'+(total?'整疊依核對數量計算。':'單件價不含金幣或貢品。'):'Windows 版可自動查整頁掛單並排序。圖示只能辨識外觀，請核對原件。'
+    if(mode==='exchange'&&!pending){
+      $('boardFoot').textContent=(this.results.some(r=>r.exchange)?
+        '通貨按交換成交參考排序，匯率優先採用分時成交。':'此頁暫無台服通貨成交參考。')+
+        '高低價只計掛單。其他項目依最高掛價排列。'
+    }
     const list=$('boardList'),pos=list.scrollTop
     const focus=list.contains(document.activeElement)?document.activeElement.dataset.spot:null
     const active=this.results.find(r=>r.line===this.selection)
@@ -346,26 +417,27 @@ export class BoardPanel {
     let rank=0,last=''
     const nodes=[]
     for(const r of this.results){
-      const {line:l,quote:q,entry}=r
-      const section=mode==='position'?'原始位置':!native&&!this.example?l.task?'已辨識':'待核對':
+      const {line:l,quote:q,entry,exchange}=r
+      const byDeal=mode==='exchange'&&exchange
+      const section=byDeal?'交換成交 · '+shortCoin(exchange.unit):mode==='position'?'原始位置':!native&&!this.example?l.task?'已辨識':'待核對':
         heading[r.group]+([1,3].includes(r.group)?' · '+labelCoin(q.unit,this.market.db):'')
       if(section!==last){
         const group=node('h4','','boardGroup')
         group.append(node('span',section))
-        if((native||this.example)&&(r.group<=3||mode==='position')){
-          group.append(node('span','最低價','min'),node('span','最高價','max'))
+        if((native||this.example)&&(r.group<=3||mode==='position'||byDeal)){
+          group.append(node('span',byDeal?'最低掛價':'最低價','min'),node('span',byDeal?'最高掛價':'最高價','max'))
         }
         nodes.push(group);last=section;rank=0
       }
       const b=button('',()=>this.select(l),'boardLine')
       b.dataset.spot=l.at;b.setAttribute('aria-pressed',String(this.selection===l))
       const place=node('span',l.at,'boardPlace')
-      if(q&&mode!=='position'){
+      if((q||byDeal)&&mode!=='position'){
         rank++
-        if(rank<=3&&r.group<=1){
+        if(rank<=3&&(mode==='exchange'?byDeal:r.group<=1)){
           this.ranks.set(l.at,rank)
           b.classList.add('topRank')
-          place.title=labelCoin(q.unit,this.market.db)+'組第 '+rank+' 名'
+          place.title=labelCoin(byDeal?exchange.unit:q.unit,this.market.db)+'組第 '+rank+' 名'
         }
       }
       const description=node('span','','boardWhat')
@@ -376,6 +448,12 @@ export class BoardPanel {
         l.suggestions.length>1&&!l.name?'候選 '+l.suggestions.length+' 項':''
       description.append(node('small',[l.type,mode==='median'&&q?'中位 '+number(q.amount)+' '+shortCoin(q.unit):sample,
         q?.others.length?'另有未換算':''].filter(Boolean).join(' · ')))
+      if(exchange){
+        const tag=exchange.deal.period==='hour'?'分時成交':'24h 成交'
+        const value=node('small',tag+' ≈ '+number(exchange.value)+' '+shortCoin(exchange.unit),'boardDeal')
+        value.title=exchangeNote(exchange.deal)
+        description.append(value)
+      }
       b.append(place,description)
       if(q&&(native||this.example)){
         b.append(this.valueCell(q,'min'),this.valueCell(q,'max'))
@@ -396,7 +474,7 @@ export class BoardPanel {
     const box=$('boardPicked')
     box.replaceChildren()
     if(!l)return
-    const {quote:q,entry}=this.results.find(r=>r.line===l)
+    const {quote:q,entry,exchange}=this.results.find(r=>r.line===l)
     const caption=node('div','','boardKicker')
     caption.append(node('strong',l.at+'　'+(l.name||'待核對外觀')))
     const actions=node('div','','flex')
@@ -407,6 +485,14 @@ export class BoardPanel {
       go(link)
     },'chip'))
     box.append(caption)
+    if(exchange){
+      const {deal,qty,unit,value}=exchange
+      const converted=unit===deal.unit?'':'（約 '+number(value)+' '+shortCoin(unit)+'）'
+      const note=node('div','','dealDetail')
+      note.append(node('strong','通貨交換 · '+(qty>1?qty+' 件':'單件')+' ≈ '+exchangeLabel(deal,qty)+converted),
+        button('台服來源 ↗',()=>go(exchangeSource(deal)),'link'),node('small',exchangeNote(deal)))
+      box.append(note)
+    }
     if(q&&(native||this.example)){
       const info=node('p','中位 '+number(q.amount)+' '+shortCoin(q.unit)+' · '+countUnits(q)+(q.listings?' · '+q.listings+' 筆':''))
       const src=node('small','原始掛價　最低 '+number(q.low.native)+' '+shortCoin(q.low.coin)+'　最高 '+number(q.high.native)+' '+shortCoin(q.high.coin),'boardOriginal')
@@ -554,7 +640,7 @@ export class BoardPanel {
       }catch(e){this.notice(e.message)}
     }
   }
-  crop(){
+  crop(suggested=null){
     if(!this.source)return
     this.queue.stop('已暫停')
     $('boardIntro').hidden=$('boardBody').hidden=true
@@ -562,7 +648,7 @@ export class BoardPanel {
     this.pointer=null;this.corner=null;this.rect=null
     const canvas=$('boardCrop')
     canvas.width=this.source.width;canvas.height=this.source.height
-    const g=this.grid
+    const g=suggested||this.grid
     if(g){
       $('boardCols').value=g.cols;$('boardRows').value=g.rows
       this.rect={x:g.x,y:g.y,w:g.dx*g.cols,h:g.dy*g.rows}

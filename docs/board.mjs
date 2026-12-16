@@ -1,4 +1,5 @@
 import {money,request} from './core.mjs'
+import {exchangeBook,exchangeQuote} from './exchange.mjs'
 import {analyze,plan,formatQueryBody} from './analysis.mjs'
 
 const coins=['divine','chaos','exalted']
@@ -82,7 +83,7 @@ const validRate=n=>good(n)&&n>=.000001&&n<=1e9
 export const hourlyTask=league=>({op:'boardRates',job:{league},key:JSON.stringify([2,league,'boardRates']),
   title:'台服分時兌價',rate:'hourly'})
 // 同聯盟掛單優先。若大宗樣本不足，桌面端才會採用已確認聯盟的最近完整時段。
-export function rateBook(cache,league,manual={},now=Date.now()){
+export function rateBook(cache,league,manual={},now=Date.now(),preferExchange=false){
   const rates=new Map([[baseCoin,1]]),sources=new Map()
   const history=cache.get(hourlyTask(league).key)?.hourly||[]
   for(const task of ratesFor(league)){
@@ -92,6 +93,7 @@ export function rateBook(cache,league,manual={},now=Date.now()){
       Number.isSafeInteger(p.time)&&p.time%hour===0&&now-p.time>=hour&&now-p.time<3*hour)
     let info
     if(validRate(manual[k]))info={price:manual[k],kind:'manual'}
+    else if(preferExchange&&last)info={price:last.price,kind:'hourly',volume:last.volume,time:last.time}
     else if(q?.count>=3&&validRate(q.price))info={price:q.price,kind:'listing',count:q.count,time:entry.time}
     else if(last)info={price:last.price,kind:'hourly',volume:last.volume,time:last.time}
     if(info){rates.set(k,info.price);sources.set(k,info)}
@@ -156,16 +158,32 @@ export function equivalents(quote,rates){
   })
 }
 export function rankings(lines,cache,league,{unit='divine',mode='desc',total=false,manual={},rates=currentRates(cache,league,manual),pending=false}={}){
+  const market=cache.get(hourlyTask(league).key)?.exchange
   const records=lines.map(line=>{
     const entry=line.task?cache.get(line.task.key):null
     const q=line.coin?[{price:1,coin:line.coin,count:0}]:entry?.prices
     const quote=pending?null:conversion(q,rates,unit,total?line.quantity:1)
     const group=!line.task?5:!quote?4:line.type==='底材'?2+(quote.comparable?0:1):quote.comparable?0:1
-    return {line,quote,group,entry}
+    const tag=line.type==='通貨'?line.task?.job?.body?.query?.want?.[0]:null
+    const deal=pending?null:exchangeQuote(market,tag)
+    let exchange=null
+    if(deal){
+      const factor=factorOf(deal.unit,unit,rates)
+      const qty=total?validateQuantity(line.quantity):1
+      exchange={deal,qty,unit:factor?unit:deal.unit,value:deal.price*qty*(factor||1),comparable:!!factor}
+    }
+    return {line,quote,group,entry,exchange}
   })
   const place=(a,b)=>a.line.row-b.line.row||a.line.col-b.line.col
   if(mode==='position')return records.sort(place)
   return records.sort((a,b)=>{
+    if(mode==='exchange'&&(a.exchange||b.exchange)){
+      const x=a.exchange,y=b.exchange
+      if(!x||!y)return x?-1:1
+      if(x.comparable!==y.comparable)return x.comparable?-1:1
+      if(x.unit!==y.unit)return x.unit.localeCompare(y.unit)
+      return y.value-x.value||place(a,b)
+    }
     if(a.group!==b.group)return a.group-b.group
     if(!a.quote||!b.quote)return place(a,b)
     if(a.quote.unit!==b.quote.unit)return a.quote.unit.localeCompare(b.quote.unit)
@@ -208,7 +226,8 @@ export class ScanQueue{
     this.serial=-500000
     this.cache=new Map();this.until={any:0,exchange:0,search:0}
   }
-  start(work,buffer=0,force=false,keep=false){
+  start(work,buffer=0,force=false,keep=false,carry=false){
+    const active=carry&&!force&&this.running?this.current:null
     this.stop()
     this.buffer=Number.isInteger(buffer)?Math.max(0,Math.min(buffer,3)):0
     const now=this.clock()
@@ -226,7 +245,16 @@ export class ScanQueue{
     this.total=work.length
     this.rest=work.filter(t=>!this.cache.has(t.key)).map(task=>({task,attempts:0}))
     this.failures=0;this.message=''
-    this.running=true;this.step()
+    this.running=true
+    // 同一聯盟、同條件且仍在回應中的請求可由新頁直接接手。限制時間不因重截而延長。
+    const at=active?this.rest.findIndex(t=>t.task.key===active.task.key):-1
+    if(at>=0){
+      const next=this.rest.splice(at,1)[0]
+      this.current={...active,task:next.task}
+      this.requestTimeout()
+      this.message='查詢中 · '+next.task.title
+      this.update()
+    }else this.step()
   }
   stop(message=''){
     clearTimeout(this.timer)
@@ -257,15 +285,19 @@ export class ScanQueue{
     const item=this.rest.splice(next,1)[0],task=item.task
     if(this.serial<=-950000)this.serial=-500000
     const id=--this.serial
-    this.current={...item,id}
+    this.current={...item,id,expires:now+44000}
     this.until[task.op]=now+(task.op==='exchange'?4300:2600)+this.buffer*1000
     this.until.any=now+1250
     this.message='查詢中 · '+task.title
-    this.timer=setTimeout(()=>{
-      if(this.current?.id===id)this.accept({id,error:'查價逾時'})
-    },44000)
+    this.requestTimeout()
     this.update()
     this.send({...queueItem(task),id})
+  }
+  requestTimeout(){
+    const {id,expires}=this.current
+    this.timer=setTimeout(()=>{
+      if(this.current?.id===id)this.accept({id,error:'查價逾時'})
+    },Math.max(1,expires-this.clock()))
   }
   accept(msg){
     const item=this.current
@@ -291,7 +323,7 @@ export class ScanQueue{
       this.failures=0
       if(task.op==='boardRates'){
         const hourly=Array.isArray(msg.hourly)?msg.hourly.slice(0,2):[]
-        this.cache.set(task.key,{time:now,hourly,rate:true})
+        this.cache.set(task.key,{time:now,hourly,exchange:exchangeBook({...msg,hourly}),rate:true})
       }else this.cache.set(task.key,{time:now,prices:readPrices(msg.rows),rate:!!task.rate})
     }
     this.step();return true

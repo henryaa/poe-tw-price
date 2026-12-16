@@ -14,7 +14,7 @@ using Microsoft.Web.WebView2.WinForms;
 using Map = System.Collections.Generic.Dictionary<string, object>;
 
 [assembly: AssemblyTitle("星衡 · 流亡黯道台服查價器")]
-[assembly: AssemblyVersion("1.6.2.0")]
+[assembly: AssemblyVersion("1.6.3.0")]
 [assembly: AssemblyProduct("XingHeng")]
 [assembly: AssemblyCompany("henryaa")]
 
@@ -49,11 +49,12 @@ namespace XingHeng {
         bool capturing,closed,regionNext,dialog,computing;
         string pobArchive;
         int selectedGame=2;
+        readonly Stopwatch sinceOverlay=new Stopwatch();
         public PanelWindow(string profilePath):this(profilePath,false){}
         // 隔離驗收時不用全域熱鍵、系統匣或其他應用程式的視窗。
         internal PanelWindow(string profilePath,bool isolated){
             profile=profilePath;this.isolated=isolated;
-            Text="星衡　·　流雲　｜　流亡黯道台服查價器";
+            Text="星衡　·　映月　｜　流亡黯道台服查價器";
             Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
             BackColor=Color.FromArgb(16,15,13);
             StartPosition=FormStartPosition.CenterScreen;
@@ -80,6 +81,7 @@ namespace XingHeng {
             Shown+=Init;
             FormClosing+=delegate{
                 closed=true;
+                DetachMirror();
                 if(bridge!=null)bridge.Dispose();
                 StopJourney();
                 foreach(var page in new System.Collections.Generic.List<LiveMarket>(markets.Values))page.Close();
@@ -89,7 +91,7 @@ namespace XingHeng {
                 tray.Visible=false;tray.Dispose();
                 floating.Dispose();trade.Dispose();
             };
-            Resize+=delegate{if(!closed&&floating.Visible&&WindowState==FormWindowState.Normal)HideFloating(false);};
+            ConnectMirror();
         }
         async void Init(object sender,EventArgs e){
             try{
@@ -145,11 +147,17 @@ namespace XingHeng {
             Reply(new {type="overlay",open=floating.Visible,locked=floating.Locked,moveSession=floating.MoveSession});
         }
         internal void HideFloating(bool restoreGame){
-            if(!floating.Visible)return;
+            if(changingPanel||!floating.Visible)return;
             var game=floating.Source;
             var returnFocus=restoreGame&&floating.ContainsFocus;
-            Controls.Add(web);
-            floating.Dismiss();OverlayStatus();
+            changingPanel=true;
+            try{
+                DetachMirror();
+                Controls.Add(web);
+                floating.Dismiss();
+                sinceOverlay.Restart();
+            }finally{changingPanel=false;}
+            OverlayStatus();
             if(returnFocus&&game!=null&&!isolated)GameTarget.SetForegroundWindow(game.Handle);
         }
         void HidePanel(){
@@ -160,12 +168,14 @@ namespace XingHeng {
         void ShowMain(){
             HideFloating(false);
             if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;
-            Show();Activate();web.Focus();
+            if(!isolated){Show();Activate();web.Focus();}
         }
         internal void ShowPanel(GameTarget target,bool locked){
             if(options.Overlay){
-                if(WindowState!=FormWindowState.Minimized)WindowState=FormWindowState.Minimized;
-                floating.Display(target,web,locked,options.Opacity);
+                changingPanel=true;
+                try{floating.Display(target,web,locked,options.Opacity);}
+                finally{changingPanel=false;}
+                LayoutMirror();
                 OverlayStatus();
             }else ShowMain();
         }
@@ -180,7 +190,7 @@ namespace XingHeng {
         async Task CheckVersion(){
             using(var http=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false})){
                 http.Timeout=TimeSpan.FromSeconds(12);http.MaxResponseContentBufferSize=500000;
-                http.DefaultRequestHeaders.UserAgent.ParseAdd("XingHeng/1.6.2");
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("XingHeng/1.6.3");
                 var raw=await http.GetStringAsync("https://api.github.com/repos/henryaa/poe-tw-price/releases/latest");
                 var data=(Map)json.DeserializeObject(raw);
                 string tag=(string)data["tag_name"];
@@ -225,6 +235,10 @@ namespace XingHeng {
                     case "clearRegion":
                         previousRegion=Rectangle.Empty;regionNext=false;Reply(new{type="regionState",saved=false});break;
                     case "minimize":HidePanel();break;
+                    case "returnMain":
+                        if(!dialog&&floating.Visible&&m.ContainsKey("session")&&m["session"] is int&&
+                           (int)m["session"]==floating.MoveSession)ShowMain();
+                        break;
                     case "dragOverlay":
                         if(!dialog&&m.ContainsKey("session")&&m["session"] is int&&m.ContainsKey("phase")&&m["phase"] is string&&
                             m.ContainsKey("dx")&&m["dx"] is int&&m.ContainsKey("dy")&&m["dy"] is int)
@@ -276,6 +290,11 @@ namespace XingHeng {
                         var list=await trade.Leagues(game);
                         Reply(new {type="leagues",game,list});
                         break;
+                    case "exchangeValue":
+                        id=Convert.ToInt32(m["id"]);
+                        if(selectedGame==2&&Convert.ToInt32(m["game"])==2)
+                            Reply(await trade.ExchangeValue(id,(string)m["league"]));
+                        break;
                     case "boardRates":
                         id=Convert.ToInt32(m["id"]);
                         if(selectedGame!=2||Convert.ToInt32(m["game"])!=2){Reply(new {type="result",id,hourly=new object[0]});break;}
@@ -292,6 +311,7 @@ namespace XingHeng {
             }catch(Exception ex){
                 if(closed)return;
                 if(action=="boardRates"){Reply(new {type="result",id,hourly=new object[0]});return;}
+                if(action=="exchangeValue"){Reply(new {type="exchangeValue",id,day=new object[0]});return;}
                 if(action=="price"||action=="more"||action=="locate"||action=="openLocated"){
                     var delay=ex as TradeWait;
                     var detail=ex is InvalidOperationException||delay!=null?ex.Message:
@@ -376,7 +396,9 @@ namespace XingHeng {
         async void Triggered(int kind,GameTarget target){
             if(capturing||closed||dialog||isolated||!target.Active())return;
             capturing=true;
-            var needClear=(marks!=null&&marks.Visible)||(card!=null&&card.Visible);
+            // 上次浮窗的最後一幀可能還蓋在物品格上。等待合成器更新後仍然只擷取一張。
+            var needClear=floating.Visible||(sinceOverlay.IsRunning&&sinceOverlay.ElapsedMilliseconds<100)||
+                (marks!=null&&marks.Visible)||(card!=null&&card.Visible);
             ClearMarks();
             int game=options.Auto&&target.Game!=0?target.Game:selectedGame;
             try{

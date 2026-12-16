@@ -29,6 +29,7 @@
 <symbol id="stars" viewBox="0 0 24 24"><path d="m10 3 2 7 7 2-7 2-2 7-2-7-6-2 6-2Zm9 0v5m-2.5-2.5h5"/></symbol>
 <symbol id="dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.25"/><circle cx="12" cy="12" r="1.25"/><circle cx="19" cy="12" r="1.25"/></symbol>
 <symbol id="trailIcon" viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16M15 5v16"/></symbol>
+<symbol id="mainIcon" viewBox="0 0 24 24"><path d="M3 8V3h18v17H10M4 15h9m-4-4 4 4-4 4M3 7h18"/></symbol>
 <symbol id="boardIcon" viewBox="0 0 24 24"><path d="M2 8V3h5m10 0h5v5M2 16v5h5m10 0h5v-5M5 12h14M8 6v12m8-12v12M5 9h14M5 15h14"/></symbol>
 <symbol id="question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.4 2.7C12 12.4 12 13 12 14m0 2.6v.6"/></symbol>
 <symbol id="pinIcon" viewBox="0 0 24 24"><path d="m14 4 6 6M19 9l-5 5-.5 4-8-8 4-.5L15 5m-5.5 9.5L3 21"/></symbol>
@@ -47,7 +48,8 @@
     <button id="watchlist" class="miniBtn" title="裝備追價" aria-label="裝備追價"><svg><use href="#bell"/></svg><span>追價</span><small id="watchCount" aria-live="polite">0</small></button>
     <div id="overlayBar" hidden>
       <button id="pin" class="miniBtn" aria-label="鎖定浮窗" aria-pressed="false"><svg><use href="#pinIcon"/></svg><span>鎖定</span></button>
-      <button id="hide" class="miniBtn" title="收起浮窗（Esc）" aria-label="收起浮窗"><svg><use href="#minIcon"/></svg><span>收起</span></button>
+      <button id="returnMain" class="miniBtn" title="回到主視窗繼續操作" aria-label="回主視窗"><svg><use href="#mainIcon"/></svg><span>回主窗</span></button>
+      <button id="hide" class="miniBtn" title="收起浮窗（Esc），查價在主視窗繼續" aria-label="收起浮窗"><svg><use href="#minIcon"/></svg><span>收起</span></button>
     </div>
     <div class="moreWrap">
       <button id="navToggle" class="miniBtn" aria-controls="morePanel" aria-expanded="false" aria-label="更多功能" title="更多功能"><svg><use href="#dots"/></svg><span>更多</span></button>
@@ -70,6 +72,11 @@
 </div></header>
 <div class="wrap">
 <div id="topNotes">
+<div id="boardSession" hidden>
+  <button id="boardResume" aria-controls="board"><svg><use href="#boardIcon"/></svg><strong>回到掃價</strong><span id="boardBrief"></span></button>
+  <button id="boardPause" class="link" hidden>暫停</button>
+  <button id="boardDiscard" class="link" title="停止掃價並清除本次截圖與選取範圍">清除此頁</button>
+</div>
 <div id="hotWarning" role="status" hidden></div>
 <div id="updateBanner" class="flex" hidden><span id="updateTag"></span><button class="chip" id="showRelease">查看新版</button><button class="link" id="skipRelease">略過此版</button></div>
 <div id="customLine" hidden><label>自訂台服聯盟 <input id="custom" maxlength="60" placeholder="輸入交易站顯示的完整名稱"></label></div>
@@ -140,6 +147,7 @@
 </section>
 <section class="card result">
   <div class="heading"><h2><svg><use href="#chart"/></svg><span id="resultTitle">掛單行情</span></h2><div class="resultTools"><small id="stamp"></small><button id="follow" class="chip" hidden>＋ 追價</button></div></div>
+  <div id="exchangeValue" role="status" hidden></div>
   <div id="progress" role="status" hidden></div>
   <div id="output" aria-live="polite"></div>
 </section>
@@ -218,7 +226,7 @@
   <div class="flex"><button class="chip" id="startSync">在瀏覽器調整 ↗</button><button class="link" id="stopSync" hidden>結束連線</button></div>
   <p id="syncState" role="status">目前未連線。</p>
 </div>
-<div class="prefGroup"><h3>星衡 v1.6.2 · 流雲</h3>
+<div class="prefGroup"><h3>星衡 v1.6.3 · 映月</h3>
   <div class="flex"><button class="chip" id="updates">查看新版</button><button class="chip" id="report">回報問題</button><button class="chip" id="restore">還原預設設定</button></div>
   <p id="updateStatus" role="status"></p>
   <details id="logPanel"><summary>本次執行記錄</summary>
@@ -232,6 +240,7 @@
   <div class="boardHead">
     <h2 id="boardTitle"><svg><use href="#boardIcon"/></svg>整頁掃價</h2><span id="boardLeague"></span>
     <button id="boardChoose" class="chip">選擇截圖</button><input type="file" accept="image/jpeg,image/png,image/webp,image/bmp" id="boardFile" hidden>
+    <button class="chip" id="boardMain" hidden>回主窗</button>
     <button class="link" id="boardExit" data-close>關閉</button>
   </div>
   <div id="boardIntro">
@@ -259,14 +268,14 @@
   </div>
   <div id="boardBody" hidden>
     <div class="boardLeft">
-      <div class="boardKicker"><strong id="boardCount"></strong><button id="boardReframe" class="link">重新框選</button></div>
+      <div class="boardKicker"><strong id="boardCount"></strong><span id="boardFrame" hidden></span><button id="boardReframe" class="link">重新框選</button></div>
       <canvas id="boardMap" aria-label="原圖位置，可點選物品核對"></canvas>
       <div class="boardKey"><span>Ⅰ　同幣前 3</span><span>◇　選取位置</span><span>？　待核對</span></div>
       <section id="boardPicked"></section>
     </div>
     <div class="boardRight">
       <div class="boardFilters">
-        <select id="boardSort" aria-label="排列方式"><option value="desc">最高價優先</option><option value="asc">最低價優先</option><option value="median">中位價優先</option><option value="position">原始位置</option></select>
+        <select id="boardSort" aria-label="排列方式"><option value="desc">最高價優先</option><option value="asc">最低價優先</option><option value="median">中位價優先</option><option id="byExchange" value="exchange" hidden>通貨成交優先</option><option value="position">原始位置</option></select>
         <select id="boardScope" aria-label="價值計算"><option value="each">單件</option><option value="total">整疊</option></select>
         <select id="boardUnit" aria-label="排行單位"></select>
       </div>
@@ -298,12 +307,15 @@
 <dialog id="utility"><div class="heading"><h2><svg><use href="#stars"/></svg>星衡工具</h2><button class="link" data-close>關閉</button></div>
 <div id="utilityTabs" class="tabs"></div><div id="utilityBody"></div></dialog>
 <dialog id="guide"><div class="heading"><h2>使用星衡</h2><button class="link" id="close">關閉</button></div>
-<p class="manualLink"><a href="./manual/" target="_blank" rel="noopener">開啟圖解使用手冊 ↗</a>　<a href="https://github.com/henryaa/poe-tw-price/releases/download/v1.6.2/XingHeng-Manual-v1.6.2.pdf">下載 PDF</a></p>
+<p class="manualLink"><a href="./manual/" target="_blank" rel="noopener">開啟圖解使用手冊 ↗</a>　<a href="https://github.com/henryaa/poe-tw-price/releases/download/v1.6.3/XingHeng-Manual-v1.6.3.pdf">下載 PDF</a></p>
 <ol><li>先選擇遊戲與台服聯盟。新聯盟可自訂完整名稱。右上「更多」（⋯）可開啟工具箱、設定與使用說明。</li>
 <li>二代商店和祭祀可按「更多 → 整頁掃價」。Windows 在遊戲內按 Ctrl + Shift + G，只擷取一次，會換算 D、C、Ex，列出最低與最高掛價。手動框選可修正格線。底材報價不含隨機詞綴，請核對原件。網頁版可選截圖辨識，單件前往交易站查價。</li>
 <li>沒裝備可貼時，按「找裝備」。選部位，或輸入底材、傳奇名稱後從清單挑選。可選「跑速能盾鞋」試用，點常用條件或「＋ 自選詞綴」指定數值。填最高單價時也要選通貨，按「＋ 追價」可沿用這些條件。</li>
 <li>在遊戲裡把游標移到物品上，按 Ctrl + C，再到這裡按 Ctrl + V。二代可用 Ctrl + Alt + C 複製進階詞綴。</li>
-<li>Windows 版預設按 Ctrl + D 快查，按住 Ctrl 或移入浮窗可繼續操作。按 Ctrl + Alt + D 或點「鎖定」，按住左上角「拖曳」或頂端空白處移動浮窗，放開定位。整頁掃價、裝備明細等視窗也能拖標題。Esc 收起。也可以在設定中改用獨立視窗。</li>
+<li>Windows 版預設按 Ctrl + D 快查，按住 Ctrl 或移入浮窗可繼續操作。按 Ctrl + Alt + D 或點「鎖定」，按住左上角「拖曳」或頂端空白處移動浮窗，放開定位。整頁掃價及裝備明細也能拖標題。主視窗同步顯示，按「回主窗」接手操作。按 Esc 或收起浮窗，查價仍會繼續。</li>
+<li>按「再看 10 筆」後會在目前通貨分頁自動補足 10 位符合條件的賣家。最多檢查交易站提供的前 100 筆，可停止續讀。金色標記表示這次新增。</li>
+<li>二代當季普通聯盟查通貨可對照交換成交。「通貨成交優先」會依成交參考排出通貨順序。請留意時段、成交量，以及另列的最低與最高掛價。</li>
+<li>整頁掃價收起後按「回到掃價」可接續原頁。同版面再截圖會先核對格線，吻合時沿用框選。按「清除此頁」會停止查價並釋放本頁畫面。</li>
 <li>在「查價條件」按「調整」可切換同類或底材，設定容差、通貨、上架時間與物等。收合後仍會套用，詞綴勾選和上下限可直接修改。</li>
 <li>在「查價條件」按「＋ 自選詞綴」，搜尋原裝沒有的詞綴，可一次選多條。例如選一般混沌抗性、合計空前綴，加入後下限分別填 20 和 1。留白只要求有這條詞綴。追價會沿用勾選條件，換物品或重設會清除自選項目。</li>
 <li>展開「詞綴階級」可看每條前後綴的 T 級。「推定」依本機資料估計，請核對遊戲進階說明。缺少資料時顯示「階級未知」。</li>
