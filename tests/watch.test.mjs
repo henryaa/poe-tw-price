@@ -122,3 +122,11 @@ test('超過一頁仍看得到較貴新單，單次查詢重用賣家序號不�
  assert.equal(c.offers.filter(x=>x.change).length,0)
  assert.equal(liveBatch(w,page(rows,[...rows.map(r=>r.watchId),'item0']),c,900020).offers.length,10)
 })
+
+test('原本超過預算的同件掛單降到目標內，和全新刊登分開標示',()=>{
+ const w=makeWatch(watchTarget(find,uniqueRow),budget)
+ const old=liveBatch(w,page([tagged('high',9)]),null,10)
+ assert.equal(old.offers.length,0)
+ const next=liveBatch(w,page([tagged('high',7),tagged('new',8)]),old,20)
+ assert.deepEqual(next.offers.map(row=>row.change),['降價','新增'])
+})

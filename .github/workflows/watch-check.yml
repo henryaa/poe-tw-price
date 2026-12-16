@@ -41,6 +41,11 @@ jobs:
           npm install --no-audit --no-fund --no-save --ignore-scripts playwright@1.66.0
           if ($LASTEXITCODE -ne 0) { throw 'Playwright' }
           node tests/watch-live-ui.cjs
+          if ($LASTEXITCODE -ne 0) { throw '介面驗證失敗' }
+          foreach ($width in @(390,1110)) {
+            $shot = [System.IO.File]::ReadAllBytes("$PWD\build\watch-preview\$width.png")
+            Write-Output ("PREVIEW" + $width + "=" + [Convert]::ToBase64String($shot))
+          }
       - name: 保存測試包與介面預覽
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
