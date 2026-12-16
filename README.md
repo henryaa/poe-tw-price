@@ -2,7 +2,7 @@
 
 [下載 Windows 安裝版](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-Setup-x64.exe)　·　[免安裝 ZIP](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-win-x64.zip)　·　[手機與電腦網頁版](https://henryaa.github.io/poe-tw-price/)　·　[發行紀錄與校驗檔](https://github.com/henryaa/poe-tw-price/releases/latest)
 
-**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[離線 PDF，16 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.5.0/XingHeng-Manual-v1.5.0.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
+**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[離線 PDF，17 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.6.0/XingHeng-Manual-v1.6.0.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
 
 第一次使用可從[第一件裝備查價](https://henryaa.github.io/poe-tw-price/manual/#price)開始。想買裝備時，可先[直接找裝備](https://henryaa.github.io/poe-tw-price/manual/#finder)，再看[詞綴 T 級](https://henryaa.github.io/poe-tw-price/manual/#tiers)、[定位購買](https://henryaa.github.io/poe-tw-price/manual/#buy)、[預算追價](https://henryaa.github.io/poe-tw-price/manual/#watch)和[換裝比較](https://henryaa.github.io/poe-tw-price/manual/#compare)。
 
@@ -11,6 +11,20 @@
 ![星衡桌面版 · 台服掛單比較](https://raw.githubusercontent.com/henryaa/poe-tw-price/main/preview/windows.png)
 
 上圖為 2026 年 12 月 16 日的掛單範例。價格隨時可能改變，請重新查詢。
+
+## v1.6.0《攬星》商店與祭祀整頁掃價
+
+**PoE 2 的 Windows 版**在遊戲內打開商店或祭祀，先收起物品提示、取消搜尋反白，再按 **Ctrl + Shift + G**。星衡只擷取一次遊戲視窗，在本機找出物品格。辨識後會自動查台服掛單，按單件價由高到低排。換頁時再按一次。
+
+[直接試用排行](https://henryaa.github.io/poe-tw-price/#board)　·　[第 6 頁圖解](https://henryaa.github.io/poe-tw-price/manual/#board)　·　[桌面預覽](https://raw.githubusercontent.com/henryaa/poe-tw-price/main/preview/board-windows.png)　·　[手機預覽](https://raw.githubusercontent.com/henryaa/poe-tw-price/main/preview/board-mobile.png)
+
+- **定位**　點排行可看到原格，點左邊的物品也能找到右邊對應的列。J4 代表第 10 欄、第 4 列。可選價格升降或原始位置。金色數字標示各幣別行情組的前三個位置，底材另列。
+- **核對**　圖示相同、外觀陌生或遭遮擋時，問號保留位置，不送出推測的名稱。選「核對／補詞綴」可改名稱、輸入數量或貼入遊戲內用 Ctrl + Alt + C 複製的原件文字。要看整疊價請先核對數量，預設 1 件。空格漏判時可點原格補上。
+- **價格**　傳奇比同名物品。一般裝備只依圖示比底材，無法得知隨機詞綴。依條件取台服首批樣本，每位賣家每種通貨留最低單價，再算中位數。預兆等以大宗掛單查詢。沒有掛單不代表零價，掛價也不含金幣或貢品成本。
+- **匯率**　神聖石和混沌石以同聯盟的崇高石兌價換算，至少需要 3 位賣家。無法換算的分幣別排序。可在「匯率」填入 1 顆神聖石或混沌石各值多少崇高石，僅此頁有效。
+- **進度**　同條件只送出一次，重複的位置分別保留。桌面版依序查詢，保留 2 分鐘行情快取。遇到交易站等待時間會倒數，超過 5 分鐘、反覆限流或驗證要求會暫停。可手動暫停，關閉掃價視窗會停止後續查詢並放開畫面。
+- **截圖**　「更多 → 整頁掃價」可選擇或貼上截圖。常見商店是 12 欄 11 列，祭祀是 12 欄 10 列。若位置不準，按「重新框選」拖曳格子外框，或點擊兩個對角，再核對欄數和列數。只處理這張圖可見的物品。解析度、介面縮放、外觀版本或其他浮窗可能造成誤判。
+- **網頁版**可在手機或電腦本機辨識截圖，選一件前往台服交易站。自動取得整批報價需要 Windows 版。「試看價格排行」使用示意圖與範例價，無須登入、也不送出交易查詢。
 
 ## v1.5.0《尋星》直接找裝備
 
@@ -37,7 +51,7 @@
 ## 第一次使用
 
 1. Windows 10 或 11 x64 需有 .NET Framework 4.8 與 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。兩種下載檔都未簽章，建議先比對發行頁 `SHA256SUMS.txt`。
-2. 安裝版可選位置，會建立 `XingHeng\v1.5.0`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
+2. 安裝版可選位置，會建立 `XingHeng\v1.6.0`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
 3. 選好 PoE 1 或 PoE 2 及台服聯盟。桌面版會載入聯盟清單，失敗時使用內建清單。兩代分別保留聯盟偏好，網頁版可手動輸入新聯盟名稱。
 4. 將游標移到遊戲物品上按 **Ctrl + D**。若遊戲有不同執行權限或使用獨佔全螢幕，可改用視窗化，或在遊戲按 **Ctrl + C** 再回星衡按 **Ctrl + V**。二代建議用 **Ctrl + Alt + C** 複製進階說明。直接輸入繁中全名也能查價。
 
@@ -46,6 +60,7 @@
 | Ctrl + D | 開啟快速查價。按住 Ctrl 或移進浮窗即可繼續操作，放開並移出後收起。 |
 | Ctrl + Alt + D | 鎖定查價面板，方便調整條件。面板上也能切換鎖定。 |
 | Shift + Space | 開啟工具，查找倉庫搜尋字串、書籤等。 |
+| Ctrl + Shift + G | 二代單次擷取商店或祭祀，整頁掃價與排序。 |
 | Ctrl + Shift + R | 二代單次畫面辨識。先在「更多 → 工具箱 → 畫面辨識」點「框選遊戲區域」，下次按鍵即可框選。 |
 | Esc | 先關閉選單或對話框，再按一次可收起面板。 |
 | Ctrl + Enter | 在星衡送出查詢。 |
@@ -166,7 +181,7 @@
 
 ## 隱私、更新與移除
 
-物品全文在本機解析。桌面熱鍵會替遊戲送出一次複製，取代原剪貼簿文字，僅在剪貼簿更新後讀取該次文字。畫面辨識依每次操作擷取一次，以記憶體處理，不寫入截圖檔或上傳。框選模式會先取一張靜態遊戲畫面，請注意其他重疊視窗。程式不讀取遊戲記憶體、不修改遊戲檔案、不自動交易或密語。
+物品全文在本機解析。逐件查價與物品百科熱鍵會替遊戲送出一次複製，取代原剪貼簿文字，僅在剪貼簿更新後讀取該次文字。畫面辨識依每次操作擷取一次，以記憶體處理，不寫入截圖檔或上傳。框選模式會先取一張靜態遊戲畫面，請注意其他重疊視窗。程式不讀取遊戲記憶體、不修改遊戲檔案、不自動交易或密語。
 
 一般交易查詢和聯盟清單使用 `pathofexile.tw`。定位時會以公開掛單的賣家帳號篩選同站結果，賣家與掛單識別碼只暫存在記憶體，不寫入追價、角色或操作紀錄。瀏覽器可能保留包含搜尋條件的網址。桌面查價不需要登入、密碼或 POESESSID。台服交易網站的查詢介面可能變動，也可能要求驗證。可直接在官方網站操作。請勿把登入憑證交給第三方程式。
 
@@ -178,6 +193,7 @@
 
 ## 開發與驗證
 
+- 整頁掃價的特徵資料可依 [來源說明](NOTICE.md) 重建。用 `node --test tests/board.test.mjs` 與 `node tests/board-ui.cjs` 檢查格線、轉換、佇列及操作。介面測試可加 `--phone` 測試觸控。
 - 直接搜尋的裝備清單由 `python tools/finder.py` 依固定的繁中資料版本重建，保留同名傳奇的底材差異。可用 `node --test tests/finder.test.mjs` 和 `node tests/finder-ui.cjs` 檢查查詢、追價與介面。
 
 - 以 64 位元 Windows PowerShell 或 PowerShell 7 執行 `./build.ps1`。腳本取得並核對固定的 WebView2 SDK，使用 .NET Framework 編譯器與 Windows 系統 WinMD 建立 ZIP、安裝版。建置不會執行安裝。

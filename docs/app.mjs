@@ -1,6 +1,7 @@
 import {examples,leagues} from './core.mjs'
 import {analyze,openMarket} from './analysis.mjs'
 import {FilterPanel} from './filters.mjs'
+import {BoardPanel} from './board-ui.mjs'
 import {Finder} from './finder-ui.mjs'
 import {acceptLocation,cancelLocation} from './locator.mjs'
 import {Results,blank} from './results.mjs'
@@ -49,6 +50,7 @@ const state=()=>({sheet:finder?.visible?finder.sheet:sheet,game,market,currentTe
 const league=()=>$('league').value==='*'?$('custom').value.trim():$('league').value
 const gear=new GearPanel(state)
 const journey=new Journey(state,gear)
+const board=new BoardPanel(state)
 const results=new Results(state)
 results.gear=gear
 sellerControls(results)
@@ -170,13 +172,13 @@ async function switchGame(num){
   utility.reference.hide()
   if(num!==game)gear.roles.resetWatch()
   journey.changeGame(num)
-  game=num;$('dbLogin').hidden=game!==2;store('game',num);market=null;sheet=null;currentText=''
+  game=num;$('openBoard').hidden=$('dbLogin').hidden=game!==2;store('game',num);market=null;sheet=null;currentText=''
   if(native)send({action:'setGame',game:num})
   $('input').value=''
   for(const i of [1,2])$('poe'+i).setAttribute('aria-pressed',String(i===game))
   setLeagues();render()
   $('openFinder').disabled=$('input').disabled=true
-  $('toolbox').disabled=true
+  $('openBoard').disabled=$('toolbox').disabled=true
   blank('正在載入繁中資料…','正在準備 PoE '+num+' 的物品與詞綴。')
   try{
     pending[num]??=openMarket(num)
@@ -186,7 +188,7 @@ async function switchGame(num){
     market=loaded
     record('PoE '+game+' · 繁中資料已載入')
     $('openFinder').disabled=$('input').disabled=false
-    $('toolbox').disabled=false
+    $('openBoard').disabled=$('toolbox').disabled=false
     parse(currentText)
     if(native&&!live[num])send({action:'leagues',game:num})
     return true
@@ -237,6 +239,7 @@ async function onDesktop(msg){
   if(msg.type==='located'||msg.type==='locationDone'){acceptLocation(msg);return}
   if(msg.type==='showWatches'){watch.show();return}
   if(msg.type==='watchPage'){watch.page(msg);return}
+  if(msg.type==='result'&&msg.id<=-500000&&msg.id> -1000000){board.queue.accept(msg);return}
   if(msg.type==='result')attachSellers(msg)
   if(msg.type==='result'&&msg.id<=-1000000){watch.accept(msg);return}
   if(msg.type==='roleSource'){await gear.roles.accept(msg);return}
@@ -273,16 +276,18 @@ async function onDesktop(msg){
     }
     return
   }
-  if(!['item','menu','ocr','ocrError'].includes(msg.type))return
+  if(!['item','menu','ocr','ocrError','boardImage'].includes(msg.type))return
   const serial=++eventSerial
   if((msg.game===1||msg.game===2)&&prefs.autoGame&&msg.game!==game){
     if(!await switchGame(msg.game))return
   }else if(!market&&pending[game])await pending[game]
   if(serial!==eventSerial||!market)return
   for(const dialog of document.querySelectorAll('dialog[open]')){
+    if(dialog.id==='board'&&msg.type==='boardImage')continue
     if(dialog.id==='utility'&&['ocr','ocrError','menu'].includes(msg.type))continue
     dialog.close()
   }
+  if(msg.type==='boardImage'){board.open(msg);return}
   if(msg.type==='menu'){utility.open(game===2?'quick':'search');return}
   if(msg.type==='ocr'||msg.type==='ocrError'){record(msg.type==='ocr'?'已取得本機辨識結果':'本機辨識失敗');utility.scan(msg);return}
   parse(msg.text||'')
@@ -345,4 +350,5 @@ $('league').onchange=()=>{
 $('custom').oninput=()=>{userLeagues[game]=league();store('league'+game,league());gear.hint();results.idle()}
 await switchGame(game)
 if(native){send({action:'ready',options:prefs});checkForNews(prefs)}
+else if(market&&game===2&&location.hash==='#board')board.open()
 else if(market&&location.hash==='#finder'&&!currentText)$('openFinder').click()

@@ -66,7 +66,7 @@ class WindowsChecks {
         var options=program.GetType("XingHeng.Options");
         var config=Call(options,"Read",new Map{{"reuseRegion",true},{"dbKey","Ctrl+Alt+X"},{"wikiKey","Ctrl+Alt+Delete"},{"split",""},{"next","Ctrl+Shift+Q"}});
         var keys=(string[])options.GetField("Keys").GetValue(config);
-        Check((bool)options.GetField("ReuseRegion").GetValue(config)&&keys.Length==12&&keys[4]=="Ctrl+Alt+X"&&keys[5]=="Ctrl+Alt+W"&&keys[8]==""&&keys[11]=="Ctrl+Shift+Q","二代快捷鍵與停用設定");
+        Check((bool)options.GetField("ReuseRegion").GetValue(config)&&keys.Length==13&&keys[12]=="Ctrl+Shift+G"&&keys[4]=="Ctrl+Alt+X"&&keys[5]=="Ctrl+Alt+W"&&keys[8]==""&&keys[11]=="Ctrl+Shift+Q","二代快捷鍵與停用設定");
         var trade=program.GetType("XingHeng.Trade");
         using(var client=(IDisposable)Activator.CreateInstance(trade)){
             var extra=trade.GetProperty("ExtraWait",flags);

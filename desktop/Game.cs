@@ -13,8 +13,8 @@ namespace XingHeng {
     sealed class Options {
         public bool Auto=true,Overlay=true,Tray=true,ReuseRegion=false;
         public int Opacity=100;
-        public string[] Keys={"Ctrl+D","Ctrl+Alt+D","Shift+Space","Ctrl+Shift+R","Ctrl+Alt+B","Ctrl+Alt+W","Ctrl+Shift+J","Ctrl+Shift+K","Ctrl+Shift+S","Ctrl+Shift+Y","Ctrl+Shift+H","Ctrl+Shift+N"};
-        internal static readonly string[] Fields={"quick","locked","menu","scan","dbKey","wikiKey","journey","pinRoute","split","pause","prev","next"};
+        public string[] Keys={"Ctrl+D","Ctrl+Alt+D","Shift+Space","Ctrl+Shift+R","Ctrl+Alt+B","Ctrl+Alt+W","Ctrl+Shift+J","Ctrl+Shift+K","Ctrl+Shift+S","Ctrl+Shift+Y","Ctrl+Shift+H","Ctrl+Shift+N","Ctrl+Shift+G"};
+        internal static readonly string[] Fields={"quick","locked","menu","scan","dbKey","wikiKey","journey","pinRoute","split","pause","prev","next","board"};
         public static Options Read(Map m){
             var o=new Options();
             if(m==null)return o;

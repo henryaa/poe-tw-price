@@ -1,18 +1,18 @@
 export const defaults={quick:'Ctrl+D',locked:'Ctrl+Alt+D',menu:'Shift+Space',scan:'Ctrl+Shift+R',
   dbKey:'Ctrl+Alt+B',wikiKey:'Ctrl+Alt+W',journey:'Ctrl+Shift+J',pinRoute:'Ctrl+Shift+K',
-  split:'Ctrl+Shift+S',pause:'Ctrl+Shift+Y',prev:'Ctrl+Shift+H',next:'Ctrl+Shift+N',
+  split:'Ctrl+Shift+S',pause:'Ctrl+Shift+Y',prev:'Ctrl+Shift+H',next:'Ctrl+Shift+N',board:'Ctrl+Shift+G',
   autoGame:true,overlay:true,tray:true,instant:true,releaseNotice:false,reuseRegion:false,
   buffer:0,tolerance:10,theme:'gilded',font:'normal',opacity:100}
 export const keyLabels={quick:'快速查價',locked:'鎖定查價',menu:'懸浮工具選單',scan:'單次畫面辨識',
   dbKey:'物品編年史',wikiKey:'物品 Wiki',journey:'章節助手',pinRoute:'釘選或收起旅程卡',
-  split:'起跑或分段',pause:'暫停或繼續',prev:'旅程上一站',next:'旅程下一站'}
+  split:'起跑或分段',pause:'暫停或繼續',prev:'旅程上一站',next:'旅程下一站',board:'二代整頁掃價'}
 const chords=(prefix,letters)=>[...letters].map(c=>prefix+c)
 const extras=chords('Ctrl+Shift+','ABEFGHIJKLNOQSUWXYZ')
 const books=chords('Ctrl+Alt+','BILNOWXZ')
 export const keysets={
   quick:chords('Ctrl+','DEFGHJKMPQRTUY'),locked:chords('Ctrl+Alt+','DEFGHJKMPQRTUY'),
   menu:['Shift+Space','Ctrl+Space','Ctrl+Shift+M','Ctrl+Shift+F'],scan:chords('Ctrl+Shift+','RDTP'),
-  dbKey:books,wikiKey:books,journey:extras,pinRoute:extras,split:extras,pause:extras,prev:extras,next:extras
+  dbKey:books,wikiKey:books,journey:extras,pinRoute:extras,split:extras,pause:extras,prev:extras,next:extras,board:extras
 }
 export const booleans={autoGame:'依前景遊戲切換版本，保留編輯中的物品',overlay:'使用遊戲內懸浮面板',
   instant:'已鑑定傳奇、寶石、通貨直接查價',tray:'顯示系統匣圖示',reuseRegion:'本次執行記住二代辨識框，視窗尺寸改變後重新框選',

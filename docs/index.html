@@ -12,6 +12,7 @@
 <link rel="stylesheet" href="travel.css">
 <link rel="stylesheet" href="layout.css">
 <link rel="stylesheet" href="finder.css">
+<link rel="stylesheet" href="board.css">
 <script type="module" src="app.mjs"></script>
 </head>
 <body>
@@ -28,6 +29,7 @@
 <symbol id="stars" viewBox="0 0 24 24"><path d="m10 3 2 7 7 2-7 2-2 7-2-7-6-2 6-2Zm9 0v5m-2.5-2.5h5"/></symbol>
 <symbol id="dots" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.25"/><circle cx="12" cy="12" r="1.25"/><circle cx="19" cy="12" r="1.25"/></symbol>
 <symbol id="trailIcon" viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2ZM9 3v16M15 5v16"/></symbol>
+<symbol id="boardIcon" viewBox="0 0 24 24"><path d="M2 8V3h5m10 0h5v5M2 16v5h5m10 0h5v-5M5 12h14M8 6v12m8-12v12M5 9h14M5 15h14"/></symbol>
 <symbol id="question" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4.4 2.7C12 12.4 12 13 12 14m0 2.6v.6"/></symbol>
 <symbol id="pinIcon" viewBox="0 0 24 24"><path d="m14 4 6 6M19 9l-5 5-.5 4-8-8 4-.5L15 5m-5.5 9.5L3 21"/></symbol>
 <symbol id="minIcon" viewBox="0 0 24 24"><path d="M4 17h16m-13-9 5 5 5-5"/></symbol>
@@ -51,6 +53,7 @@
         <div class="navInfo"><span>星衡 · 台服</span><span id="mode">官方交易站搜尋</span></div>
         <div class="navGrid">
           <button id="toolbox" class="miniBtn"><svg><use href="#stars"/></svg>工具箱</button>
+          <button id="openBoard" class="miniBtn" title="二代商店和祭祀，辨識整頁並依價格排序"><svg><use href="#boardIcon"/></svg>整頁掃價</button>
           <button id="travel" class="miniBtn" title="二代章節助手、流派計畫與計時"><svg><use href="#trailIcon"/></svg>旅程</button>
           <button id="prefs" class="miniBtn"><svg><use href="#prefsIcon"/></svg>設定</button>
           <button id="dbLogin" class="miniBtn" title="登入台服並更新編年史角色"><svg><use href="#up"/></svg>編年史登入</button>
@@ -181,6 +184,7 @@
     <label>鎖定查價<select id="optLocked"></select></label>
     <label>打開工具<select id="optMenu"></select></label>
     <label>單次畫面辨識<select id="optScan"></select></label>
+    <label>二代整頁掃價<select id="optBoard"></select></label>
   </div>
   <details id="extraKeys"><summary>二代百科與旅程快捷鍵</summary>
   <div class="pair">
@@ -212,7 +216,7 @@
   <div class="flex"><button class="chip" id="startSync">在瀏覽器調整 ↗</button><button class="link" id="stopSync" hidden>結束連線</button></div>
   <p id="syncState" role="status">目前未連線。</p>
 </div>
-<div class="prefGroup"><h3>星衡 v1.5.0 · 尋星</h3>
+<div class="prefGroup"><h3>星衡 v1.6.0 · 攬星</h3>
   <div class="flex"><button class="chip" id="updates">查看新版</button><button class="chip" id="report">回報問題</button><button class="chip" id="restore">還原預設設定</button></div>
   <p id="updateStatus" role="status"></p>
   <details id="logPanel"><summary>本次執行記錄</summary>
@@ -222,11 +226,77 @@
   </details>
 </div>
 </dialog>
+<dialog id="board" aria-labelledby="boardTitle">
+  <div class="boardHead">
+    <h2 id="boardTitle"><svg><use href="#boardIcon"/></svg>整頁掃價</h2><span id="boardLeague"></span>
+    <button id="boardChoose" class="chip">選擇截圖</button><input type="file" accept="image/jpeg,image/png,image/webp,image/bmp" id="boardFile" hidden>
+    <button class="link" id="boardExit" data-close>關閉</button>
+  </div>
+  <div id="boardIntro">
+    <div class="boardSigil"><svg><use href="#boardIcon"/></svg></div>
+    <h3>一眼看出哪件值得先看</h3>
+    <p id="boardHow"></p>
+    <div class="boardTips">
+      <div><strong>01　打開物品頁</strong><span>讓格子完整入鏡，移開浮動說明，取消反白搜尋。</span></div>
+      <div><strong>02　整頁辨識</strong><span>按一次只讀一張圖。在本機辨識，截圖不會上傳。</span></div>
+      <div><strong>03　比對原格</strong><span>點排行標出位置。底材分開列，圖示相同時請核對。</span></div>
+    </div>
+    <div class="boardTry"><button id="boardTry" class="secondary">試看價格排行</button></div>
+  </div>
+  <div id="boardNotice" role="alert" hidden></div>
+  <div id="boardCropBox" hidden>
+    <p>請沿物品格的外框拖曳，或依序點兩個對角。不要包含標題和按鈕。</p>
+    <canvas id="boardCrop" aria-label="框選整個格子區域"></canvas>
+    <div class="boardTools">
+      <label>欄數<input id="boardCols" type="number" min="1" max="16" value="12"></label>
+      <label>列數<input id="boardRows" type="number" min="1" max="16" value="10"></label>
+      <button class="chip" id="boardWhole">使用全圖</button>
+      <button class="link" id="boardBack">返回</button>
+      <button class="primary" id="boardApply">辨識框選區</button>
+    </div>
+  </div>
+  <div id="boardBody" hidden>
+    <div class="boardLeft">
+      <div class="boardKicker"><strong id="boardCount"></strong><button id="boardReframe" class="link">重新框選</button></div>
+      <canvas id="boardMap" aria-label="原圖位置，可點選物品核對"></canvas>
+      <div class="boardKey"><span>Ⅰ　同幣前 3</span><span>◇　選取位置</span><span>？　待核對</span></div>
+      <section id="boardPicked"></section>
+    </div>
+    <div class="boardRight">
+      <div class="boardFilters">
+        <select id="boardSort" aria-label="排列方式"><option value="desc">價格高到低</option><option value="asc">價格低到高</option><option value="position">原始位置</option></select>
+        <select id="boardScope" aria-label="價值計算"><option value="each">單件</option><option value="total">整疊</option></select>
+        <select id="boardUnit" aria-label="排行單位"></select>
+      </div>
+      <details id="boardRates">
+        <summary><span id="boardRateNote"></span><span>匯率</span></summary>
+        <p>填入遊戲市集看到的兌價。只用於本次掃價，空白沿用同聯盟至少 3 位賣家的中位數。沒有匯率時依原幣分組。</p>
+        <div class="boardTools"><label>1 神聖石<input type="number" step="any" min="0.000001" id="rateDivine" placeholder="崇高石"></label><label>1 混沌石<input type="number" step="any" min="0.000001" id="rateChaos" placeholder="崇高石"></label>
+        <button id="boardRateApply" class="chip">套用</button></div>
+      </details>
+      <div class="boardKicker"><span id="boardStatus" role="status"></span><button id="boardRun" class="chip">查整頁</button></div>
+      <progress id="boardProgress" value="0" max="1" aria-label="查價進度"></progress>
+      <div id="boardList" aria-label="掃價排行"></div>
+      <small id="boardFoot"></small>
+    </div>
+  </div>
+</dialog>
+<dialog id="boardFix" aria-labelledby="fixTitle">
+  <div class="heading"><h2 id="fixTitle">核對物品</h2><button class="link" data-close>取消</button></div>
+  <div class="flex" id="boardChoices"></div>
+  <label>正確名稱或整件物品文字<textarea id="boardText" maxlength="16000" rows="4" placeholder="選擇上方名稱，或貼上在遊戲裡複製的物品文字"></textarea></label>
+  <div id="boardMatches" class="flex"></div>
+  <label>數量<input id="boardQty" type="number" value="1" min="1" max="99999" step="1"></label>
+  <p>圖示無法判讀隨機詞綴或確切堆疊。可在遊戲指向原件，按 Ctrl + Alt + C 後貼回上方，再核對名稱和數量。</p>
+  <p class="warning" id="boardFixWarning" hidden></p>
+  <button class="primary" id="boardSave">套用並重排</button>
+</dialog>
 <dialog id="utility"><div class="heading"><h2><svg><use href="#stars"/></svg>星衡工具</h2><button class="link" data-close>關閉</button></div>
 <div id="utilityTabs" class="tabs"></div><div id="utilityBody"></div></dialog>
 <dialog id="guide"><div class="heading"><h2>使用星衡</h2><button class="link" id="close">關閉</button></div>
-<p class="manualLink"><a href="./manual/" target="_blank" rel="noopener">開啟圖解使用手冊 ↗</a>　<a href="https://github.com/henryaa/poe-tw-price/releases/download/v1.5.0/XingHeng-Manual-v1.5.0.pdf">下載 PDF</a></p>
+<p class="manualLink"><a href="./manual/" target="_blank" rel="noopener">開啟圖解使用手冊 ↗</a>　<a href="https://github.com/henryaa/poe-tw-price/releases/download/v1.6.0/XingHeng-Manual-v1.6.0.pdf">下載 PDF</a></p>
 <ol><li>先選擇遊戲與台服聯盟。新聯盟可自訂完整名稱。右上「更多」（⋯）可開啟工具箱、設定與使用說明。</li>
+<li>二代商店和祭祀可按「更多 → 整頁掃價」。Windows 在遊戲內按 Ctrl + Shift + G，只擷取一次，會自動查價並排序。手動框選可修正格線。底材報價不含隨機詞綴，請核對原件。網頁版可選截圖辨識，單件前往交易站查價。</li>
 <li>沒裝備可貼時，按「找裝備」。選部位，或輸入底材、傳奇名稱後從清單挑選。可選「跑速能盾鞋」試用，點常用條件或「＋ 自選詞綴」指定數值。填最高單價時也要選通貨，按「＋ 追價」可沿用這些條件。</li>
 <li>在遊戲裡把游標移到物品上，按 Ctrl + C，再到這裡按 Ctrl + V。二代可用 Ctrl + Alt + C 複製進階詞綴。</li>
 <li>Windows 版預設按 Ctrl + D 快查，按住 Ctrl 或移入浮窗可繼續操作。Ctrl + Alt + D 鎖定面板，Esc 收起。也可以在設定中改用獨立視窗。</li>

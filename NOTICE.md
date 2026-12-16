@@ -22,6 +22,12 @@
 - `tools/trail.txt` 按站重新整理勾選提示，並參考編年史的[第五章](https://poe2db.tw/tw/Act_5)與[第六章](https://poe2db.tw/tw/Act_6)公開區域資訊。英文 Wiki 與編年史透過連結開啟，沒有將網站頁面或遊戲截圖收進發行包。
 - 遊戲記錄中的區域和升級訊息格式參照上游 [Client.txt 解析程式](https://github.com/Hsiung-Shao/exile-appraiser/blob/v0.6.9/core/src/speedrun/client-log.ts)。星衡以 C# 在本機讀取使用者選取的記錄檔，只轉交區域代碼、時間和等級。旅程卡、手動辨識後的暫時標記、分段計時及本機設定頁由星衡實作。
 
+## 《攬星》的二代物品格辨識
+
+- `tools/board_icons.py` 依上述固定版本的二代繁中名稱、物品尺寸和台服交易資料列出的官方靜態縮圖，從 `web.poecdn.com` 讀取外觀。遊戲美術權利屬於 Grinding Gear Games。`tools/board.py` 計算亮度與色差向量，合併同圖的候選名稱，寫入 `docs/data/board.json`。這個索引與辨識演算法在本機執行，沒有捆綁原始縮圖或玩家畫面。
+- 重建時需要 Python 3、Pillow 與 NumPy。先執行 `python tools/board_icons.py build/ref` 核對來源數量，正式取圖時加上 `--fetch 1512`，逐筆限速快取並尊重來源暫停回應。再執行 `python tools/board.py build/ref`。只有重建資料時需要這些步驟。
+- 驗證曾使用 [PoE2Pricer 公開祭祀範例](https://github.com/saxe78/poe2pricer/blob/1cfc78b83e3c87ee1a0c1176853866a1cd39f8bb/data/guide/ritual.png) 與 [POE2Fix 的商店操作示例](https://www.poe2fix.com/2026/12/poe-2-1-0-tips-before-you-play.html)。兩者只作格線及辨識檢查，皆未收錄於本專案。程式內的試用範例、預覽與手冊使用星衡自製的幾何符號及示意價格。
+
 ## 桌面執行元件
 
 兩種 Windows 發行包均包含 Microsoft.Web.WebView2 1.0.4402.50 中的 Core、WinForms 與 x64 Loader。見 [授權](licenses/WebView2.txt) 與 [第三方聲明](licenses/WebView2-NOTICE.txt)。WebView2 Runtime 與 [Windows OCR](https://learn.microsoft.com/en-us/uwp/api/windows.media.ocr.ocrengine) 由使用者的 Windows 環境提供。

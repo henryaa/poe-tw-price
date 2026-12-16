@@ -97,7 +97,8 @@ async function check(browser,width){
   await tab('速查圖')
   await get('#guideFile').setInputFiles({name:'invalid.png',mimeType:'image/png',buffer:Buffer.from('不是圖片')})
   await get('#toast').getByText(/只支援/).waitFor()
-  assert.equal(await get('canvas').count(),0)
+  // 整頁掃價也有獨立畫布。錯誤的速查圖不能在工具箱或釘選區建立畫布。
+  assert.equal(await get('#utility canvas, #pinnedGuide canvas').count(),0)
   await get('#guideFile').setInputFiles(img)
   await get('.photoStage canvas').waitFor()
   await press('儲存在本機')

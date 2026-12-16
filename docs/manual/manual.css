@@ -235,8 +235,8 @@ body:has(#viewer[open]){overflow:hidden}
  #start{--gap:5mm}
  #install,#watch,#timing{--gap:4.2mm}
  #price{--gap:4.1mm}
- #finder{--gap:4mm}
- #finder .market{max-width:140mm}
+ #finder,#board{--gap:4mm}
+ #finder .market,#board .market{max-width:140mm}
  #tiers{--gap:3.8mm}
  #tiers .rank{max-width:65mm;margin-inline:auto}
  #tiers .stack{gap:2.6mm}
