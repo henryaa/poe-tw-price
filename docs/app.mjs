@@ -3,7 +3,7 @@ import {analyze,openMarket} from './analysis.mjs'
 import {FilterPanel} from './filters.mjs'
 import {BoardPanel} from './board-ui.mjs'
 import {bindOverlayDrag} from './overlay-drag.mjs'
-import {Finder} from './finder-ui.mjs'
+import {Finder,finderData} from './finder-ui.mjs'
 import {acceptLocation,cancelLocation} from './locator.mjs'
 import {Results,blank} from './results.mjs'
 import {preferences,localPreference,showVersion,checkForNews} from './settings.mjs'
@@ -367,7 +367,7 @@ $('league').onchange=()=>{
   results.idle()
 }
 $('custom').oninput=()=>{board.clear();userLeagues[game]=league();store('league'+game,league());gear.hint();results.idle()}
-await switchGame(game)
+await Promise.all([switchGame(game),watch.repair(finderData)])
 if(native){send({action:'ready',options:prefs});checkForNews(prefs)}
 else if(market&&game===2&&location.hash==='#board')board.open()
 else if(market&&location.hash==='#finder'&&!currentText)$('openFinder').click()

@@ -147,6 +147,12 @@
 </section>
 <section class="card result">
   <div class="heading"><h2><svg><use href="#chart"/></svg><span id="resultTitle">掛單行情</span></h2><div class="resultTools"><small id="stamp"></small><button id="follow" class="chip" hidden>＋ 追價</button></div></div>
+  <details id="livePrices" hidden>
+    <summary><span>即時追價</span><strong id="liveBrief"></strong></summary>
+    <div id="liveControls" class="flex"><select id="liveSelect" aria-label="切換追價裝備"></select><button type="button" class="link" id="liveShow">追價清單</button></div>
+    <small id="liveScope"></small><div id="liveStatus" role="status"></div>
+    <div id="liveRows" class="watchOffers" tabindex="0" aria-label="預算內掛單，依單價由低至高排列"></div>
+  </details>
   <div id="exchangeValue" role="status" hidden></div>
   <div id="progress" role="status" hidden></div>
   <div id="output" aria-live="polite"></div>
@@ -226,7 +232,7 @@
   <div class="flex"><button class="chip" id="startSync">在瀏覽器調整 ↗</button><button class="link" id="stopSync" hidden>結束連線</button></div>
   <p id="syncState" role="status">目前未連線。</p>
 </div>
-<div class="prefGroup"><h3>星衡 v1.6.4 · 定瀾</h3>
+<div class="prefGroup"><h3>星衡 v1.6.5 · 聽潮</h3>
   <div class="flex"><button class="chip" id="updates">查看新版</button><button class="chip" id="report">回報問題</button><button class="chip" id="restore">還原預設設定</button></div>
   <p id="updateStatus" role="status"></p>
   <details id="logPanel"><summary>本次執行記錄</summary>
@@ -325,7 +331,7 @@
 <li>選取二代物品後在「更多」按「編年史」或「Wiki」查看資料。Windows 的預設快捷鍵分別為 Ctrl + Alt + B 和 Ctrl + Alt + W。稀有裝備依底材查找，英文網站可能要求驗證。</li>
 <li>按「換裝」貼上現裝與候選裝備，或從掛單明細比較。二代可在「靈鑑 · 角色紀錄」讀取裝備、技能與天賦。</li>
 <li>二代「更多 → 編年史登入」會開啟外部網站。選「登入 台服 帳號」並匯入角色，完成後回到這裡重新讀取，或貼上新的 PoB 2 匯出碼。請核對來源時間。</li>
-<li>按「＋ 追價」，指定通貨和預算，再到「追價」啟動官方即時搜尋。需要登入並保留官方頁面，數值紀錄以按下查價或啟動當時為準。</li>
+<li>從傳奇掛單追價會帶入名稱和底材。「開啟即時追價」先顯示預算內的掛單，請登入官網並保持線上搜尋。星衡監看窗收到新掛單訊號後，主畫面會同步按單價排序。網頁版與外部瀏覽器請在官網看新掛單。</li>
 <li>「更多 → 工具箱」提供倉庫搜尋字串與書籤。桌面版可按 Shift + Space 開啟工具，按 Ctrl + Shift + R 在二代遊戲中做一次畫面辨識。</li>
 <li>以熱鍵辨識後，按「回遊戲顯示標記」可在原位置查看 12 秒的階級或整疊估價。請保留原畫面，標示「待核」時需回看遊戲原文。</li>
 <li>Windows 設定可調整查價間隔與本機瀏覽器連線。「二代掛單辨識」可標記自己的掛單，也能顯示賣家，關閉程式後需重新指定。</li>

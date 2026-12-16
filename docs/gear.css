@@ -199,3 +199,23 @@ body[data-theme=gilded] .tier.unknown,body[data-theme=gilded] .tier.plain{color:
  .offerRow .row.withItem .offerIdentity{grid-column:1/-1;grid-row:2}
  .offerRow .row.withItem .offerState{grid-column:1/-1;grid-row:3;text-align:left}
 }
+
+/* 保留一般查價結果，只有追價時才加上可收合的掛單。 */
+#livePrices{margin-top:12px;padding:10px 12px;background:var(--field);border:1px solid var(--border);border-radius:4px;min-width:0;overflow-wrap:anywhere}
+#livePrices summary{cursor:pointer;color:var(--gold);font-size:14px}
+#liveBrief{margin-left:12px;font-weight:500;color:var(--paper)}
+#liveControls{margin:6px 0;gap:8px}
+#liveSelect{flex:1;min-width:0;width:0;height:32px}
+#liveShow{margin-left:auto}
+#liveScope,#liveStatus,#liveRows small{display:block;font-size:12px;line-height:1.6;color:var(--muted)}
+#liveStatus{color:var(--jade)}
+#liveRows{max-height:clamp(110px,27dvh,265px);overflow:auto;margin-top:7px;border-top:1px solid var(--border);overscroll-behavior:contain}
+#liveRows .good{color:var(--jade)}
+.watchItem>span{min-width:0;overflow-wrap:anywhere}
+.watchItem b{font-variant-numeric:tabular-nums}
+.watchChange{display:inline-block;margin-right:6px;font-size:12px;font-style:normal;color:var(--gold);border:1px solid var(--border);padding:0 4px;border-radius:3px}
+@media(max-width:520px){
+  #livePrices{padding:8px}
+  #liveBrief{display:block;margin:4px 0 0}
+  #liveRows{max-height:33dvh}
+}

@@ -8,6 +8,12 @@ const common=['armour.boots','accessory.ring','accessory.amulet','armour.gloves'
 const current=id=>$(id).selectedOptions[0]?.textContent
 const describe=t=>t.kind==='category'?'所有底材':t.kind==='unique'?'傳奇 · '+(t.base||'所有底材'):'底材 · '+t.slot.label
 let dataPromise
+export function finderData(){
+  return dataPromise??=fetch(new URL('./data/finder.json',import.meta.url)).then(r=>{
+    if(!r.ok)throw Error()
+    return r.json()
+  }).catch(()=>{dataPromise=null;throw Error('裝備清單暫時無法載入，請重試。')})
+}
 
 export class Finder extends StatRows {
   constructor(picker,notify){
@@ -41,11 +47,7 @@ export class Finder extends StatRows {
   }
   async prepare(market){
     if(market===this.market)return
-    dataPromise??=fetch(new URL('./data/finder.json',import.meta.url)).then(r=>{
-      if(!r.ok)throw Error()
-      return r.json()
-    }).catch(()=>{dataPromise=null;throw Error('裝備清單暫時無法載入，請重試。')})
-    const index=finderIndex(market.game,await dataPromise,market.db.trade)
+    const index=finderIndex(market.game,await finderData(),market.db.trade)
     this.market=market
     this.index=index
     const slots=[...index.slots.values()]

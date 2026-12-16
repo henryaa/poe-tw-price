@@ -2,7 +2,7 @@ import {gradeStyle} from './tiers.mjs'
 export const $=id=>document.getElementById(id)
 export const native=location.host==='xingheng.local'?window.chrome?.webview:null
 export const repo='https://github.com/henryaa/poe-tw-price'
-export const version='1.6.4'
+export const version='1.6.5'
 const history=[]
 export function record(line){
   if(line)history.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+'　'+line)
