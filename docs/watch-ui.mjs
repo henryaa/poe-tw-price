@@ -1,6 +1,7 @@
 import {sellerBadge} from './sellers.mjs'
 import {$,amount,button,conditionText,drop,go,labeled,native,node,readSetting,send,showDialog,store,toast} from './ui.mjs'
 import {locator} from './locator.mjs'
+import {listingRanges} from './equipment.mjs'
 import {makeWatch,matchingOffers,pushSample,restoreWatch,snapshot,watchCoins,watchJob,watchUnit} from './watch.mjs'
 
 const key='watches.v1'
@@ -69,12 +70,14 @@ export class WatchPanel{
       const query=this.query()
       const sheet=this.state().sheet
       const base=row?.item?.base||row?.item?.baseType
-      const coin=watchCoins.includes(row?.currency)?row.currency:watchCoins.includes($('currency').value)?$('currency').value:
+      const price=query.body.query.filters.trade_filters?.filters?.price
+      const selected=sheet.finder?price?.option:$('currency').value
+      const coin=watchCoins.includes(row?.currency)?row.currency:watchCoins.includes(selected)?selected:
         watchCoins.includes(this.results.chosen)?this.results.chosen:query.game===1?'chaos':'divine'
       const candidate=row?.item?.name||sheet.name||sheet.base
-      const summary=keptConditions()
+      const summary=sheet.finder?sheet.summary:keptConditions()
       const label=sheet.unique?sheet.name:row?candidate:sheet.base||candidate
-      this.edit({query,title:label,category:sheet.category,coin,limit:row?.price||'',summary,
+      this.edit({query,title:label,category:sheet.category,coin,limit:row?.price||(sheet.finder?price?.max:null)||'',summary,
         base:base||(!query.body.query.type?sheet.base:''),preferBase:!!row})
     }catch(e){toast(e.message)}
   }
@@ -111,6 +114,7 @@ export class WatchPanel{
     if(selectBase)this.host.append(labeled('搜尋範圍',pick))
     this.host.append(label,node('small','沿用查價頁已勾選的條件，固定單一通貨。稀有物品依條件追蹤，不綁定單一賣家。'),
       node('small',prior?'調整後請重新啟動官網即時搜尋。更換通貨會另計紀錄。':'先儲存，再從清單啟動即時搜尋。條件與價格歷史只留在此裝置。'),warning,buttons)
+    if(listingRanges(query).length)buttons.before(node('small','官網即時提醒依交易站數值，可能含品質加成。Windows 行情會再核對裝備目前的面板。'))
     showDialog('watches');$('watches').scrollTop=0
   }
   show(){

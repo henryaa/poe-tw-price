@@ -1,5 +1,6 @@
 // 只使用目前遊戲的台服交易 ID。物品解析索引中同一 ID 的不同寫法可共用搜尋結果。
 export const affixKinds={
+  property:'裝備數值',
   explicit:'一般',pseudo:'合計',implicit:'固定',fractured:'破裂',crafted:'工藝',
   rune:'增幅',desecrated:'褻瀆',enchant:'附魔',skill:'技能',sanctum:'聖域',
   imbued:'注能',scourge:'災魘',mercenary:'傭兵',veiled:'隱匿',delve:'掘獄',

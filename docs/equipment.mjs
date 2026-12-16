@@ -48,6 +48,11 @@ export async function loadEquipment(){
 }
 function kind(type,base,db){
   if(lookup(types,type))return types[type]
+  if(['Buckler','輕盾'].includes(type))return 'Shield'
+  if(['Warstaff','征戰長杖'].includes(type))return 'Staff'
+  if(/^(One|Two)-Handed (Sword|Axe|Mace)$/.test(type))return type.replace('-Handed',' Hand')
+  if(type==='Rune Dagger')return 'Dagger'
+  if(['Cluster Jewel','Abyss Jewel','星團珠寶','深淵珠寶'].includes(type))return 'Jewel'
   const category=lookup(db.bases,db.byName.get(base)||base)?.type
   if(category)return category
   if(/弓$|斧$|劍$|錘$|杖$|槌$|刀$|長矛|匕首|長柄|武器|連枷/.test(type))return 'Weapon'
@@ -302,6 +307,29 @@ export function gearFromText(input,game,db,slot='',hint=''){
   if(gear&&pob&&game===2)gear.engineItem=lines.filter(l=>!/^(Unique ID|Note|Account|備註|帳號)\s*[:：]/i.test(l)).join('\n')
   return gear
 }
+// 只看掛單當下的面板值，不把未施作的品質加成算進裝備下限。
+const liveProperties={es:'es',ar:'armour',ev:'evasion',ward:'ward',block:'block',dps:'dps',pdps:'physicalDps',edps:'elementalDps',aps:'aps',crit:'crit',reload_time:'reload',spirit:'spirit'}
+export function listingRanges(job){
+  if(!job?.finder)return []
+  const filters=job.body.query.filters
+  return ['armour_filters','weapon_filters','equipment_filters'].flatMap(group=>
+    Object.entries(filters[group]?.filters||{}).filter(([key])=>Object.hasOwn(liveProperties,key))
+      .map(([key,range])=>[liveProperties[key],range]))
+}
+export function filterListings(job,rows){
+  const limits=listingRanges(job)
+  if(!limits.length)return rows
+  return rows.filter(row=>{
+    const props=splitProps(row.item?.properties||[])
+    const gear={stats:{},math:{},weapon:true}
+    recalc(gear,null,props,{})
+    return limits.every(([key,{min,max}])=>{
+      const n=gear.stats[key]
+      return Number.isFinite(n)&&(min==null||n>=min)&&(max==null||n<=max)
+    })
+  })
+}
+
 export function gearFromListing(item,sheet,db){
   if(!item||!sheet||!db||item.flags?.includes('未鑑定')||!item.baseType||!item.properties?.length&&!item.mods?.length)return null
   const base=item.base||item.baseType

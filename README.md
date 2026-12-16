@@ -2,15 +2,28 @@
 
 [下載 Windows 安裝版](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-Setup-x64.exe)　·　[免安裝 ZIP](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-win-x64.zip)　·　[手機與電腦網頁版](https://henryaa.github.io/poe-tw-price/)　·　[發行紀錄與校驗檔](https://github.com/henryaa/poe-tw-price/releases/latest)
 
-**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[離線 PDF，15 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.4.1/XingHeng-Manual-v1.4.1.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
+**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[離線 PDF，16 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.5.0/XingHeng-Manual-v1.5.0.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
 
-第一次使用可從[第一件裝備查價](https://henryaa.github.io/poe-tw-price/manual/#price)開始。想買裝備時，依序看[詞綴 T 級](https://henryaa.github.io/poe-tw-price/manual/#tiers)、[定位購買](https://henryaa.github.io/poe-tw-price/manual/#buy)、[預算追價](https://henryaa.github.io/poe-tw-price/manual/#watch)和[換裝比較](https://henryaa.github.io/poe-tw-price/manual/#compare)。
+第一次使用可從[第一件裝備查價](https://henryaa.github.io/poe-tw-price/manual/#price)開始。想買裝備時，可先[直接找裝備](https://henryaa.github.io/poe-tw-price/manual/#finder)，再看[詞綴 T 級](https://henryaa.github.io/poe-tw-price/manual/#tiers)、[定位購買](https://henryaa.github.io/poe-tw-price/manual/#buy)、[預算追價](https://henryaa.github.io/poe-tw-price/manual/#watch)和[換裝比較](https://henryaa.github.io/poe-tw-price/manual/#compare)。
 
 《星衡》支援《流亡黯道》一代和二代的繁體中文台灣伺服器。**Windows 版直接顯示台服掛單，網頁版把選好的條件帶到官方交易站。** 官方網頁可能要求登入。
 
 ![星衡桌面版 · 台服掛單比較](https://raw.githubusercontent.com/henryaa/poe-tw-price/main/preview/windows.png)
 
 上圖為 2026 年 12 月 16 日的掛單範例。價格隨時可能改變，請重新查詢。
+
+## v1.5.0《尋星》直接找裝備
+
+**沒有物品可貼也能查。** 按物品欄的「找裝備」或[直接開啟搜尋頁](https://henryaa.github.io/poe-tw-price/#finder)，選部位搜尋整類，或輸入中英文關鍵字，從清單挑選底材或傳奇。同名傳奇有多種底材時，可查所有底材或指定一種。
+
+1. 想找鞋子，先按「跑速能盾鞋」。範例會帶入稀有鞋、跑速至少 30%、能量護盾至少 170、總元素抗性至少 45%。點常用條件可以加減，或用「＋ 自選詞綴」挑其他條件。
+2. 在「最高單價」填 4.5，通貨選神聖石。按「調整」可選掛單狀態、上架時間和汙染狀態。物等、需求等級、總 DPS 等可在「裝備數值」裡加。裝備數值請填至少一個上下限，詞綴留白只要求有該詞綴。
+3. Windows 按「搜尋台服掛單」，可查看明細、比現裝或定位原件。網頁按「到交易站搜尋」。按「＋ 追價」會帶入條件與預算，確認後再儲存。追價仍需到官網啟用。
+4. 同一代內按「回物品查價」會保留原本勾選的詞綴，重新開啟「找裝備」也能接續調整。換部位會保留通用詞綴，請自行核對底材是否適用。
+
+**留意裝備目前的數值。** 官網的搜尋值可能包含品質加成。直接搜尋時，Windows 版會再按已讀掛單的面板核對能盾、護甲、閃避與 DPS 等條件，不符或無法核對的掛單會列出略過筆數，不計入該批行情。網頁版與官方即時通知依交易站篩選，購買前請核對原件。若找不到裝備，可調整條件或載入下一批。
+
+[直接搜尋畫面](https://raw.githubusercontent.com/henryaa/poe-tw-price/main/preview/finder-windows.png)　·　[手機查找範例](https://raw.githubusercontent.com/henryaa/poe-tw-price/main/preview/finder-mobile.png)　·　[教學與注意事項](https://henryaa.github.io/poe-tw-price/manual/#finder)
 
 ## v1.4.1《疏影》查價介面
 
@@ -24,7 +37,7 @@
 ## 第一次使用
 
 1. Windows 10 或 11 x64 需有 .NET Framework 4.8 與 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。兩種下載檔都未簽章，建議先比對發行頁 `SHA256SUMS.txt`。
-2. 安裝版可選位置，會建立 `XingHeng\v1.4.1`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
+2. 安裝版可選位置，會建立 `XingHeng\v1.5.0`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
 3. 選好 PoE 1 或 PoE 2 及台服聯盟。桌面版會載入聯盟清單，失敗時使用內建清單。兩代分別保留聯盟偏好，網頁版可手動輸入新聯盟名稱。
 4. 將游標移到遊戲物品上按 **Ctrl + D**。若遊戲有不同執行權限或使用獨佔全螢幕，可改用視窗化，或在遊戲按 **Ctrl + C** 再回星衡按 **Ctrl + V**。二代建議用 **Ctrl + Alt + C** 複製進階說明。直接輸入繁中全名也能查價。
 
@@ -164,6 +177,8 @@
 移除時請先結束星衡，再移除對應版本的程式目錄及其捷徑。各版本共用的設定目錄含書籤，請按需要保留。
 
 ## 開發與驗證
+
+- 直接搜尋的裝備清單由 `python tools/finder.py` 依固定的繁中資料版本重建，保留同名傳奇的底材差異。可用 `node --test tests/finder.test.mjs` 和 `node tests/finder-ui.cjs` 檢查查詢、追價與介面。
 
 - 以 64 位元 Windows PowerShell 或 PowerShell 7 執行 `./build.ps1`。腳本取得並核對固定的 WebView2 SDK，使用 .NET Framework 編譯器與 Windows 系統 WinMD 建立 ZIP、安裝版。建置不會執行安裝。
 - 網頁使用 `docs/` 的靜態檔，執行 `python -m http.server 8080 --directory docs` 即可在本機開啟。

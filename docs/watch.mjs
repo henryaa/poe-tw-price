@@ -1,5 +1,6 @@
 import {summarize,money} from './core.mjs'
 import {formatQueryBody} from './analysis.mjs'
+import {filterListings} from './equipment.mjs'
 export const watchCoins=['divine','chaos','exalted','regal','alch','vaal','mirror']
 export const watchUnit=k=>money[k]||k
 export function rulesFor(query){
@@ -11,7 +12,7 @@ export function rulesFor(query){
   if(!q.filters||!Array.isArray(q.stats)||JSON.stringify(body).length>30000)throw Error('查價條件不完整或過長。')
   if(!['available','online','securable','any'].includes(q.status?.option))throw Error('請確認掛單狀態。')
   body.sort={price:'asc'}
-  return {game:query.game,league:query.league,body}
+  return {game:query.game,league:query.league,body,...(query.finder===true?{finder:true}:{})}
 }
 export function makeWatch(query,{title,coin,limit,summary=[],category='',prior,exactBase=''}){
   const rules=rulesFor(query)
@@ -23,7 +24,7 @@ export function makeWatch(query,{title,coin,limit,summary=[],category='',prior,e
   if(exactBase)q.type=exactBase
   const group=q.filters.trade_filters??={filters:{}}
   group.filters.price={option:coin}
-  const same=prior&&prior.coin===coin&&prior.game===rules.game&&prior.league===rules.league&&JSON.stringify(prior.body)===JSON.stringify(rules.body)
+  const same=prior&&prior.coin===coin&&prior.game===rules.game&&prior.league===rules.league&&!!prior.finder===!!rules.finder&&JSON.stringify(prior.body)===JSON.stringify(rules.body)
   return {...rules,key:prior?.key||crypto.randomUUID(),title:title.trim(),coin,limit:max,
     summary:summary.filter(s=>typeof s==='string').slice(0,65).map(s=>s.slice(0,160)),category,history:same?prior.history.slice(0,32):[],paused:prior?.paused||false}
 }
@@ -33,15 +34,16 @@ export function restoreWatch(raw){
   return makeWatch({...raw,op:'search'},{...raw,prior:{...raw,history}})
 }
 export function watchJob(w,capped=true){
-  const {game,league,body}=rulesFor({...w,op:'search'})
+  const rules=rulesFor({...w,op:'search'})
+  const {game,league,body}=rules
   const price={option:w.coin}
   if(capped)price.max=w.limit
   body.query.filters.trade_filters.filters.price=price
   const url='https://pathofexile.tw/'+(game===2?'trade2/search/poe2/':'trade/search/')+encodeURIComponent(league)+'?q='+encodeURIComponent(JSON.stringify(body))
-  return {game,league,op:'search',body,url}
+  return {...rules,op:'search',url}
 }
 export function matchingOffers(w,rows,capped=false){
-  return summarize(rows.filter(r=>r.currency===w.coin&&(!capped||r.amount/r.units<=w.limit)))[0]
+  return summarize(filterListings(w,rows).filter(r=>r.currency===w.coin&&(!capped||r.amount/r.units<=w.limit)))[0]
 }
 export function snapshot(w,rows,at=Date.now(),capped=false){
   const matches=matchingOffers(w,rows,capped)

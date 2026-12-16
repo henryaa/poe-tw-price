@@ -361,8 +361,8 @@ dialog .primary,dialog .secondary{font-size:14px;padding:9px 13px;min-height:38p
 .affixConfirm{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #affixApply{flex:none;min-width:112px}
 #mods .customGroup summary small{padding-right:36px}
-#mods .customMod{grid-template-columns:minmax(0,1fr) 68px 68px 27px;scroll-margin-top:45px}
-#mods .customMod.noRoll{display:grid;grid-template-columns:minmax(0,1fr) 27px}
+:is(#mods,#findRows) .customMod{grid-template-columns:minmax(0,1fr) 68px 68px 27px;scroll-margin-top:45px}
+:is(#mods,#findRows) .customMod.noRoll{display:grid;grid-template-columns:minmax(0,1fr) 27px}
 .customMod .affixOption{grid-column:2/4;font-size:13px;padding:4px 6px}
 .customMod .affixRemove{font-size:20px;line-height:32px;width:100%}
 .customMod .affixRemove:hover{color:#ff9383}
@@ -375,14 +375,14 @@ dialog .primary,dialog .secondary{font-size:14px;padding:9px 13px;min-height:38p
  #affixQuick .chip{font-size:13px;padding:5px 6px}
  #affixQuick{gap:5px}
  .affixChoice{padding-inline:5px;gap:7px}
- #mods .customMod:not(.noRoll){grid-template-columns:minmax(0,1fr) 57px 57px 26px;gap:4px}
+ :is(#mods,#findRows) .customMod:not(.noRoll){grid-template-columns:minmax(0,1fr) 57px 57px 26px;gap:4px}
  .entry .line,.entry .line .flex{gap:6px}
  #addAffix{font-size:13px;padding-inline:7px}
 }
 @media(max-width:370px){
  .affixTools{grid-template-columns:minmax(0,1fr) 90px;gap:6px}
  #affixSearch{font-size:14px}
- #mods .customMod:not(.noRoll){grid-template-columns:minmax(0,1fr) minmax(0,1fr) 28px}
+ :is(#mods,#findRows) .customMod:not(.noRoll){grid-template-columns:minmax(0,1fr) minmax(0,1fr) 28px}
  .customMod:not(.noRoll) .modInfo,.customMod .affixOption{grid-column:1/3}
  .customMod .modInfo{flex-direction:row;align-items:center;gap:5px}
  .customMod .modSub{margin:0}

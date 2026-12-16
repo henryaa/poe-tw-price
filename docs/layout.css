@@ -114,11 +114,11 @@ body[data-theme=gilded] #morePanel{
 #mods .statSummary{margin-top:5px}
 @media(min-width:811px){
  /* 單一捲動區讓詞綴或進階條件展開時，底部送出按鈕留在原位。 */
- .entry:has(#editor[hidden]):has(#mods:not(:empty)){
+ .entry:has(#editor[hidden]):has(#mods:not(:empty),#finder:not([hidden])){
    display:flex;flex-direction:column;align-self:start;
    max-height:calc(100dvh - var(--top) - var(--gapTop) - 16px - var(--extraTop,0px))
  }
- .entry:has(#editor[hidden]):has(#mods:not(:empty)) .entryFields{
+ .entry:has(#editor[hidden]):has(#mods:not(:empty),#finder:not([hidden])) .entryFields{
    overflow-y:auto;overflow-x:hidden;min-height:0;flex:1 1 auto;padding-right:3px;scroll-padding-top:48px
  }
  .entry:has(#editor[hidden]) .actions,.entry #hint{flex:none}

@@ -1,6 +1,7 @@
 import {examples,leagues} from './core.mjs'
 import {analyze,openMarket} from './analysis.mjs'
 import {FilterPanel} from './filters.mjs'
+import {Finder} from './finder-ui.mjs'
 import {acceptLocation,cancelLocation} from './locator.mjs'
 import {Results,blank} from './results.mjs'
 import {preferences,localPreference,showVersion,checkForNews} from './settings.mjs'
@@ -42,7 +43,9 @@ document.addEventListener('pointerdown',leaveNav)
 document.addEventListener('focusin',leaveNav)
 let game=store('game')==='1'?1:2,market,sheet,loading=0,currentText='',editing=false
 const pending={},live={},userLeagues={}
-const state=()=>({sheet,game,market,currentText,db:market?.db,league:league(),prefs})
+let finder,modeToken=0,appraisalScroll=0
+const state=()=>({sheet:finder?.visible?finder.sheet:sheet,game,market,currentText:finder?.visible?'':currentText,
+  finding:!!finder?.visible,db:market?.db,league:league(),prefs})
 const league=()=>$('league').value==='*'?$('custom').value.trim():$('league').value
 const gear=new GearPanel(state)
 const journey=new Journey(state,gear)
@@ -50,11 +53,64 @@ const results=new Results(state)
 results.gear=gear
 sellerControls(results)
 const panel=new FilterPanel({changed:()=>results.idle(),reparse:opts=>parse(currentText,true,opts)})
-const watch=new WatchPanel(state,()=>panel.query(league()),results)
+finder=new Finder(panel.picker,refreshTarget)
+const currentQuery=()=>finder.visible?finder.query(league()):panel.query(league())
+const watch=new WatchPanel(state,currentQuery,results)
 results.watch=watch
 const utility=new Utilities(state,(text,query=false,hit)=>{parse(text,true,{hit});if(query&&sheet)search()})
 utility.journey=journey
 utility.watch=watch
+const entryFields=document.querySelector('.entryFields')
+function showMode(searching){
+  if(searching!==finder.visible){
+    if(searching)appraisalScroll=entryFields.scrollTop
+    else finder.scroll=entryFields.scrollTop
+    if(!native&&(!location.hash||location.hash==='#finder')){
+      history.replaceState(history.state,'',location.pathname+location.search+(searching?'#finder':''))
+    }
+  }
+  finder.visible=searching
+  setNav(false)
+  $('finderBar').hidden=$('finder').hidden=!searching
+  $('appraisalBody').hidden=searching
+  $('editor').hidden=$('pasteHeading').hidden=searching||!!sheet&&!editing
+  $('price').querySelector('span').textContent=searching?(native?'搜尋台服掛單':'到交易站搜尋'):(native?'查詢台服價格':'前往台服查價')
+  if(!searching)finder.closeList()
+}
+function itemLinks(active){
+  const books=active&&bookButtons(active)
+  $('itemBooks').replaceChildren(...(books?[node('small','目前物品 · '+(active.base||active.name)),books]:[]))
+}
+function refreshTarget(){
+  const active=state().sheet
+  $('follow').hidden=!active||!!active.bulk
+  itemLinks(active)
+  results.idle()
+}
+$('openFinder').onclick=async()=>{
+  if(!market)return
+  const ticket=++modeToken
+  $('openFinder').disabled=true
+  try{
+    await finder.prepare(market)
+    if(ticket!==modeToken)return
+    showMode(true)
+    refreshTarget()
+    entryFields.scrollTop=finder.scroll
+    window.scrollTo(0,0)
+    if(!finder.target&&matchMedia('(hover:hover)').matches)$('findName').focus({preventScroll:true})
+  }catch(e){error(e.message||'裝備清單暫時無法使用。')}
+  finally{$('openFinder').disabled=!market}
+}
+$('closeFinder').onclick=()=>{
+  showMode(false)
+  gear.hint()
+  refreshTarget()
+  entryFields.scrollTop=appraisalScroll
+  $('openFinder').focus({preventScroll:true})
+}
+$('findBoots').onclick=()=>finder.example('armour.boots')
+$('findRing').onclick=()=>finder.example('accessory.ring')
 function setLeagues(){
   const list=live[game]||leagues[game]
   const selected=userLeagues[game]||store('league'+game)||list[0]
@@ -64,12 +120,11 @@ function setLeagues(){
   if(!$('customLine').hidden)$('custom').value=selected==='*'?'':selected
 }
 function render(keepAffixes=false){
-  setNav(false)
-  $('editor').hidden=!!sheet&&!editing
+  modeToken++
+  showMode(false)
   $('item').hidden=!sheet
-  const head=document.querySelector('.entry>.heading')
-  head.hidden=!!sheet&&!editing
-  ;(head.hidden?$('itemButtons'):head).append($('clear'))
+  const head=$('pasteHeading')
+  ;(head.hidden?$('itemButtons'):head).append($('entryCommands'))
   $('suggest').replaceChildren()
   if(sheet){
     $('kind').textContent=sheet.bulk?'大宗':sheet.kind==='中'?'一般':sheet.kind
@@ -81,14 +136,13 @@ function render(keepAffixes=false){
       sheet.unid?(sheet.variants?.length?'這是未鑑定物品，可指定可能的傳奇或只比對底材。':'未鑑定物品依底材與鑑定狀態比對。'):
       sheet.bulk?'大宗掛單顯示買入一件所需的支付通貨。':sheet.simple&&!sheet.unique?'目前依物品全名查詢，可自選詞綴或貼上完整文字。':''
   }
-  const books=sheet&&bookButtons(sheet)
-  $('itemBooks').replaceChildren(...(books?[node('small','目前物品 · '+(sheet.base||sheet.name)),books]:[]))
+  itemLinks(sheet)
   utility.atlas.review()
   const activeGear=gear.item
   gear.hint(activeGear)
   $('follow').hidden=!sheet||!!sheet.bulk
   panel.mount(sheet,game,activeGear?.grades,market?.db.trade,keepAffixes)
-  if(!keepAffixes)document.querySelector('.entryFields').scrollTop=0
+  if(!keepAffixes)entryFields.scrollTop=0
   results.idle()
 }
 function parse(text,commit=true,opts={}){
@@ -121,7 +175,7 @@ async function switchGame(num){
   $('input').value=''
   for(const i of [1,2])$('poe'+i).setAttribute('aria-pressed',String(i===game))
   setLeagues();render()
-  $('input').disabled=true
+  $('openFinder').disabled=$('input').disabled=true
   $('toolbox').disabled=true
   blank('正在載入繁中資料…','正在準備 PoE '+num+' 的物品與詞綴。')
   try{
@@ -131,7 +185,7 @@ async function switchGame(num){
     if(token!==loading)return false
     market=loaded
     record('PoE '+game+' · 繁中資料已載入')
-    $('input').disabled=false
+    $('openFinder').disabled=$('input').disabled=false
     $('toolbox').disabled=false
     parse(currentText)
     if(native&&!live[num])send({action:'leagues',game:num})
@@ -148,11 +202,11 @@ async function switchGame(num){
 }
 function search(external=false){
   try{
-    const query=panel.query(league())
-    if(editing&&sheet){
+    const query=currentQuery()
+    if(!finder.visible&&editing&&sheet){
       editing=false;$('editor').hidden=true
       document.querySelector('.entry>.heading').hidden=true
-      $('itemButtons').append($('clear'))
+      $('itemButtons').append($('entryCommands'))
     }
     results.search(query,{external})
   }
@@ -165,7 +219,7 @@ async function onDesktop(msg){
   if(msg.type==='regionState'){utility.region(!!msg.saved);return}
   if(msg.type==='locationLog'){journey.accept(msg);return}
   if(msg.type==='frontGame'){
-    if(prefs.autoGame&&[1,2].includes(msg.game)&&msg.game!==game&&!currentText.trim()&&!document.querySelector('dialog[open]')&&!results.pending){
+    if(prefs.autoGame&&[1,2].includes(msg.game)&&msg.game!==game&&!finder.visible&&!currentText.trim()&&!document.querySelector('dialog[open]')&&!results.pending){
       eventSerial++;await switchGame(msg.game)
     }
     return
@@ -270,11 +324,15 @@ document.addEventListener('keydown',e=>{
   if(e.key==='Escape'&&utility.reference.hide()){e.preventDefault();return}
   if(e.key==='Escape'&&native)send({action:'minimize'})
   if(e.key==='Enter'&&(e.ctrlKey||(e.target===$('input')&&!e.shiftKey))){
-    e.preventDefault();if(sheet&&!$('price').disabled)search()
+    e.preventDefault();if(state().sheet&&!$('price').disabled)search()
   }
 })
 for(const b of document.querySelectorAll('.examples button'))b.onclick=()=>parse(examples[b.textContent](game))
-for(const num of [1,2])$('poe'+num).onclick=()=>{if(game!==num||!market){eventSerial++;switchGame(num)}}
+for(const num of [1,2])$('poe'+num).onclick=async()=>{
+  if(game===num&&market)return
+  const keepFinder=finder.visible,serial=++eventSerial
+  if(await switchGame(num)&&serial===eventSerial&&keepFinder&&!currentText)$('openFinder').click()
+}
 $('league').onchange=()=>{
   $('league').title=$('league').selectedOptions[0]?.textContent||'台服聯盟'
   const custom=$('league').value==='*'
@@ -287,3 +345,4 @@ $('league').onchange=()=>{
 $('custom').oninput=()=>{userLeagues[game]=league();store('league'+game,league());gear.hint();results.idle()}
 await switchGame(game)
 if(native){send({action:'ready',options:prefs});checkForNews(prefs)}
+else if(market&&location.hash==='#finder'&&!currentText)$('openFinder').click()

@@ -1,4 +1,4 @@
-/* 星衡 · 疏影 */
+/* 星衡 · 尋星 */
 :root{--ink:#292621;--dim:#635e55;--brown:#82502b;--teal:#14594f;--paper:#fcfaf4;--line:#d8cdb8;--gold:#e7c585;--ui:"Microsoft JhengHei","PingFang TC","Noto Sans TC",system-ui,sans-serif;--serif:"Noto Serif TC","Songti TC","PMingLiU","Microsoft JhengHei",serif}
 *{box-sizing:border-box}
 html{scroll-padding-top:8px;background:#1b1916;font-family:var(--ui);color:var(--ink);font-size:17px;line-height:1.84;overflow-wrap:anywhere}
@@ -227,14 +227,16 @@ body:has(#viewer[open]){overflow:hidden}
  .numbers dd:first-of-type{margin:0}
  th,td{padding:2.1mm 2.6mm}
  .contents{gap:0 7mm}
- .contents a{padding:2.3mm 1mm}
+ .contents a{padding:1.7mm 1mm}
  .firstSteps{gap:5mm}
  .startLinks{margin-top:1mm}
  .mast{padding:9mm}
  .mast img{width:52%;right:1mm}
- #start{--gap:6mm}
+ #start{--gap:5mm}
  #install,#watch,#timing{--gap:4.2mm}
  #price{--gap:4.1mm}
+ #finder{--gap:4mm}
+ #finder .market{max-width:140mm}
  #tiers{--gap:3.8mm}
  #tiers .rank{max-width:65mm;margin-inline:auto}
  #tiers .stack{gap:2.6mm}

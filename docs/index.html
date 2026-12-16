@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="gear.css">
 <link rel="stylesheet" href="travel.css">
 <link rel="stylesheet" href="layout.css">
+<link rel="stylesheet" href="finder.css">
 <script type="module" src="app.mjs"></script>
 </head>
 <body>
@@ -70,7 +71,8 @@
 </div>
 <main>
 <section class="card entry">
-  <div class="heading"><h2><svg><use href="#paste"/></svg>物品資料</h2><button class="link" id="clear">清除</button></div>
+  <div class="heading" id="pasteHeading"><h2><svg><use href="#paste"/></svg>物品資料</h2><div id="entryCommands" class="flex"><button class="chip" id="openFinder" aria-controls="finder" title="不用貼物品，直接選裝備和條件" disabled><svg><use href="#lens"/></svg>找裝備</button><button class="link" id="clear">清除</button></div></div>
+  <div id="finderBar" hidden><h2><svg><use href="#lens"/></svg>找裝備</h2><div class="flex"><button class="chip" id="closeFinder">回物品查價</button><button class="link" id="clearFinder">重設</button></div></div>
   <div id="editor">
     <textarea id="input" maxlength="16000" spellcheck="false" aria-label="物品文字或名稱" placeholder="貼上物品文字，或輸入名稱&#10;例如「獵首」或「神聖石」"></textarea>
     <div id="suggest"></div>
@@ -78,6 +80,37 @@
   </div>
   <div class="entryFields">
   <div id="error" role="alert" hidden></div>
+  <section id="finder" aria-label="直接搜尋裝備" hidden>
+    <div class="findTarget">
+      <label>裝備類別<select id="findSlot"></select></label>
+      <label>底材或傳奇名稱 <small>選填</small><input id="findName" type="search" placeholder="輸入名稱、部位或關鍵字" autocomplete="off" maxlength="100" aria-controls="findChoices" aria-autocomplete="list" aria-expanded="false" role="combobox"></label>
+    </div>
+    <div id="findSelected" hidden><div><strong id="findSelectedTitle"></strong><small id="findSelectedBase"></small></div><button class="link" id="removeTarget">解除指定</button></div>
+    <div id="findChoices" role="listbox" aria-label="符合的裝備" hidden></div>
+    <div id="findStart">
+      <div class="findLabel">常用部位</div><div id="findShortcuts"></div>
+      <div class="findLabel">試用搭配 <small>選好後可再調整</small></div>
+      <button class="findDemo" id="findBoots"><strong>跑速能盾鞋</strong><small>跑速 30% · 能盾 170 · 總元素抗 45%</small></button>
+      <button class="findDemo" id="findRing"><strong>混抗戒指</strong><small>總混抗 20% · 至少 1 個空前綴</small></button>
+    </div>
+    <div id="findSettings">
+      <div class="findTrade">
+        <label>稀有度<select id="findRarity"></select></label>
+        <label>最高單價<input type="number" id="findBudget" min="0.000001" max="1000000000" step="any" inputmode="decimal" placeholder="不限"></label>
+        <label>計價通貨<select id="findCoin"></select></label>
+      </div>
+      <details id="findOptions">
+        <summary><span id="findSummary"></span><span>調整</span></summary>
+        <div class="findTrade"><label>掛單狀態<select id="findStatus"></select></label><label>上架時間<select id="findListed"></select></label><label>汙染狀態<select id="findCorrupt"></select></label></div>
+      </details>
+      <div class="heading line"><h2><svg><use href="#sliders"/></svg>指定條件</h2><button id="findAdd" class="chip" aria-haspopup="dialog">＋ 自選詞綴</button></div>
+      <div id="findQuick" aria-label="快速加條件"></div>
+      <div id="findRowsHead" hidden><span id="findCount"></span><span>下限　／　上限</span></div>
+      <div id="findRows"></div>
+      <p id="findHelp">點選常用條件，再填下限或上限。沒有指定詞綴也能搜尋。</p>
+    </div>
+  </section>
+  <div id="appraisalBody">
   <div id="item" hidden>
     <div class="itembar"><div><span id="kind"></span><strong id="name"></strong><small id="base"></small></div><div id="itemButtons" class="flex"><button id="edit" class="link">編輯</button></div></div>
     <div id="notice"></div>
@@ -92,6 +125,7 @@
     <details id="advanced" hidden><summary>等級、品質與其他條件</summary><div class="pair" id="extra"></div></details>
   </details>
   <div id="mods"></div>
+  </div>
   </div>
   <div class="actions">
     <button id="price" class="primary" disabled><svg><use href="#lens"/></svg><span>查詢台服價格</span></button>
@@ -178,7 +212,7 @@
   <div class="flex"><button class="chip" id="startSync">在瀏覽器調整 ↗</button><button class="link" id="stopSync" hidden>結束連線</button></div>
   <p id="syncState" role="status">目前未連線。</p>
 </div>
-<div class="prefGroup"><h3>星衡 v1.4.1 · 疏影</h3>
+<div class="prefGroup"><h3>星衡 v1.5.0 · 尋星</h3>
   <div class="flex"><button class="chip" id="updates">查看新版</button><button class="chip" id="report">回報問題</button><button class="chip" id="restore">還原預設設定</button></div>
   <p id="updateStatus" role="status"></p>
   <details id="logPanel"><summary>本次執行記錄</summary>
@@ -191,8 +225,9 @@
 <dialog id="utility"><div class="heading"><h2><svg><use href="#stars"/></svg>星衡工具</h2><button class="link" data-close>關閉</button></div>
 <div id="utilityTabs" class="tabs"></div><div id="utilityBody"></div></dialog>
 <dialog id="guide"><div class="heading"><h2>使用星衡</h2><button class="link" id="close">關閉</button></div>
-<p class="manualLink"><a href="./manual/" target="_blank" rel="noopener">開啟圖解使用手冊 ↗</a>　<a href="https://github.com/henryaa/poe-tw-price/releases/download/v1.4.1/XingHeng-Manual-v1.4.1.pdf">下載 PDF</a></p>
+<p class="manualLink"><a href="./manual/" target="_blank" rel="noopener">開啟圖解使用手冊 ↗</a>　<a href="https://github.com/henryaa/poe-tw-price/releases/download/v1.5.0/XingHeng-Manual-v1.5.0.pdf">下載 PDF</a></p>
 <ol><li>先選擇遊戲與台服聯盟。新聯盟可自訂完整名稱。右上「更多」（⋯）可開啟工具箱、設定與使用說明。</li>
+<li>沒裝備可貼時，按「找裝備」。選部位，或輸入底材、傳奇名稱後從清單挑選。可選「跑速能盾鞋」試用，點常用條件或「＋ 自選詞綴」指定數值。填最高單價時也要選通貨，按「＋ 追價」可沿用這些條件。</li>
 <li>在遊戲裡把游標移到物品上，按 Ctrl + C，再到這裡按 Ctrl + V。二代可用 Ctrl + Alt + C 複製進階詞綴。</li>
 <li>Windows 版預設按 Ctrl + D 快查，按住 Ctrl 或移入浮窗可繼續操作。Ctrl + Alt + D 鎖定面板，Esc 收起。也可以在設定中改用獨立視窗。</li>
 <li>在「查價條件」按「調整」可切換同類或底材，設定容差、通貨、上架時間與物等。收合後仍會套用，詞綴勾選和上下限可直接修改。</li>

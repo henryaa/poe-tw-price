@@ -144,7 +144,7 @@ export function normalizeRange(a,b){
   return out
 }
 
-function addCustomFilters(query,custom){
+export function addCustomFilters(query,custom){
   const enabled=custom.filter(s=>!s.disabled)
   if(!enabled.length)return
   // 額外指定的每一條都必須成立，不能改變原物品的計數或傭兵條件組。

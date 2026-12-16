@@ -14,8 +14,85 @@ const groups=[['property','裝備數值'],['pseudo','合計屬性'],['direct','�
 const rowGroup=s=>s.tag==='property'?'property':s.tag==='pseudo'?'pseudo':s.revealed||s.fromAggregate?'raw':'direct'
 const pickKey=(kind,game,bulk)=>'filter.'+game+'.'+(bulk?'bulk':'trade')+'.'+kind
 
-export class FilterPanel {
+// 貼上物品與直接搜尋共用勾選、詞綴選項及數值上下限。
+export class StatRows {
+  // 切換預設或詞綴機制後，原始詞綴可能與手選條件使用同一個交易 ID。
+  enforceUnique(active){
+    if(active.disabled)return
+    for(const other of this.rowMap.keys()){
+      if(active!==other&&(active.custom||other.custom)&&sameTradeIds(other.tradeId,active.tradeId))other.disabled=true
+    }
+  }
+  makeRow(stat,simple=false){
+    const sheet=this.sheet
+    const row=node('div','','mod')
+    const box=node('div','','modInfo')
+    const label=node('label'),ck=node('input'),title=simple?stat.text:describeStat(stat)
+    ck.type='checkbox';ck.value=stat.tradeId?.[0]||''
+    ck.onchange=()=>{stat.disabled=!ck.checked;this.enforceUnique(stat);this.sync();this.changed()}
+    label.append(ck,node('span',title));box.append(label)
+    const sub=node('div','','modSub'),tier=simple?'':filterGrade(stat,sheet,this.grades)
+    if(tier)sub.append(gradeTag(tier))
+    const options=simple?[]:sheet.mod.mechanismOptions(stat,sheet.item)
+    let mech
+    if(options.length>1){
+      mech=drop('',options.map(k=>[k,mechanismNames[k]]),sheet.mod.mechanismMode(stat),value=>{
+        try{markStat(sheet,stat,value);this.enforceUnique(stat);this.sync();this.changed()}catch(e){error(e.message)}
+      })
+      mech.setAttribute('aria-label',title+'的詞綴機制')
+      sub.append(mech)
+    }else if(stat.custom){
+      row.classList.add('customMod')
+      row.dataset.stat=stat.tradeId[0]
+      sub.append(node('small',affixKinds[stat.tag],'affixType'))
+    }else if(tags[stat.tag])sub.append(node('small',tags[stat.tag]))
+    if(sub.childElementCount)box.append(sub)
+    row.append(box)
+    const fields=[]
+    if(stat.roll)for(const [key,edge] of [['min','下限'],['max','上限']]){
+      const num=node('input')
+      num.type='number';num.step='any';num.placeholder=edge;num.value=stat.roll[key]??''
+      num.setAttribute('aria-label',title+edge)
+      num.oninput=()=>{
+        stat.roll[key]=num.value===''?undefined:Number(num.value)
+        this.changed()
+      }
+      fields.push(num);row.append(num)
+    }
+    if(stat.options){
+      const field=drop('',stat.options.map(([v,name])=>[String(v),name]),String(stat.option),v=>{
+        stat.option=Number(v);this.changed()
+      })
+      field.setAttribute('aria-label',title+'的選項')
+      field.className='affixOption'
+      row.append(field);fields.push(field)
+    }else if(!stat.roll)row.classList.add('noRoll')
+    if(stat.custom){
+      const remove=button('×',()=>this.removeCustom(stat),'link affixRemove')
+      remove.setAttribute('aria-label','移除'+affixKinds[stat.tag]+title)
+      remove.title='移除這條自選詞綴'
+      row.append(remove)
+    }
+    this.rowMap.set(stat,{ck,mech,row,fields})
+    return row
+  }
+  sync(){
+    let n=0
+    for(const [stat,{ck,mech,row,fields}] of this.rowMap){
+      ck.checked=!stat.disabled;ck.value=stat.tradeId?.[0]||''
+      if(ck.checked)n++
+      row.classList.toggle('selected',ck.checked)
+      if(mech)mech.value=this.sheet.mod.mechanismMode(stat)
+      for(const field of fields)field.disabled=stat.disabled
+    }
+    if(this.count)this.count.textContent='已選 '+n+' 條條件'
+    if(this.customBox)this.customBox.querySelector('summary span').textContent='自選詞綴 · '+this.custom.length
+  }
+}
+
+export class FilterPanel extends StatRows {
   constructor({changed,reparse}){
+    super()
     this.changed=()=>{this.describe();changed()}
     this.reparse=reparse
     this.custom=[]
@@ -262,13 +339,6 @@ export class FilterPanel {
     }
     this.sync();this.changed()
   }
-  // 切換預設或詞綴機制後，原始詞綴可能與手選條件使用同一個交易 ID。
-  enforceUnique(active){
-    if(active.disabled)return
-    for(const other of this.rowMap.keys()){
-      if(active!==other&&(active.custom||other.custom)&&sameTradeIds(other.tradeId,active.tradeId))other.disabled=true
-    }
-  }
   addEntries(entries){
     let first
     for(const entry of entries){
@@ -294,71 +364,6 @@ export class FilterPanel {
       const focus=narrow?first.ck:first.fields[0]||first.ck
       focus.focus({preventScroll:true})
     }
-  }
-  makeRow(stat,simple=false){
-    const sheet=this.sheet
-    const row=node('div','','mod')
-    const box=node('div','','modInfo')
-    const label=node('label'),ck=node('input'),title=simple?stat.text:describeStat(stat)
-    ck.type='checkbox';ck.value=stat.tradeId?.[0]||''
-    ck.onchange=()=>{stat.disabled=!ck.checked;this.enforceUnique(stat);this.sync();this.changed()}
-    label.append(ck,node('span',title));box.append(label)
-    const sub=node('div','','modSub'),tier=simple?'':filterGrade(stat,sheet,this.grades)
-    if(tier)sub.append(gradeTag(tier))
-    const options=simple?[]:sheet.mod.mechanismOptions(stat,sheet.item)
-    let mech
-    if(options.length>1){
-      mech=drop('',options.map(k=>[k,mechanismNames[k]]),sheet.mod.mechanismMode(stat),value=>{
-        try{markStat(sheet,stat,value);this.enforceUnique(stat);this.sync();this.changed()}catch(e){error(e.message)}
-      })
-      mech.setAttribute('aria-label',title+'的詞綴機制')
-      sub.append(mech)
-    }else if(stat.custom){
-      row.classList.add('customMod')
-      row.dataset.stat=stat.tradeId[0]
-      sub.append(node('small',affixKinds[stat.tag],'affixType'))
-    }else if(tags[stat.tag])sub.append(node('small',tags[stat.tag]))
-    if(sub.childElementCount)box.append(sub)
-    row.append(box)
-    const fields=[]
-    if(stat.roll)for(const [key,edge] of [['min','下限'],['max','上限']]){
-      const num=node('input')
-      num.type='number';num.step='any';num.placeholder=edge;num.value=stat.roll[key]??''
-      num.setAttribute('aria-label',title+edge)
-      num.oninput=()=>{
-        stat.roll[key]=num.value===''?undefined:Number(num.value)
-        this.changed()
-      }
-      fields.push(num);row.append(num)
-    }
-    if(stat.options){
-      const field=drop('',stat.options.map(([v,name])=>[String(v),name]),String(stat.option),v=>{
-        stat.option=Number(v);this.changed()
-      })
-      field.setAttribute('aria-label',title+'的選項')
-      field.className='affixOption'
-      row.append(field);fields.push(field)
-    }else if(!stat.roll)row.classList.add('noRoll')
-    if(stat.custom){
-      const remove=button('×',()=>this.removeCustom(stat),'link affixRemove')
-      remove.setAttribute('aria-label','移除'+affixKinds[stat.tag]+title)
-      remove.title='移除這條自選詞綴'
-      row.append(remove)
-    }
-    this.rowMap.set(stat,{ck,mech,row,fields})
-    return row
-  }
-  sync(){
-    let n=0
-    for(const [stat,{ck,mech,row,fields}] of this.rowMap){
-      ck.checked=!stat.disabled;ck.value=stat.tradeId?.[0]||''
-      if(ck.checked)n++
-      row.classList.toggle('selected',ck.checked)
-      if(mech)mech.value=this.sheet.mod.mechanismMode(stat)
-      for(const field of fields)field.disabled=stat.disabled
-    }
-    if(this.count)this.count.textContent='已選 '+n+' 條條件'
-    if(this.customBox)this.customBox.querySelector('summary span').textContent='自選詞綴 · '+this.custom.length
   }
   query(league){
     if(!this.sheet)throw Error('請先貼上物品。')

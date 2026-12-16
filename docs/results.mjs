@@ -3,6 +3,7 @@ import {listingBooks} from './library.mjs'
 import {listingGrade,rankNumbers} from './tiers.mjs'
 import {locator} from './locator.mjs'
 import {summarize,money} from './core.mjs'
+import {filterListings} from './equipment.mjs'
 import {formatQueryBody,publicLink} from './analysis.mjs'
 import {$,amount,button,conditionText,error,go,gradeTag,native,node,record,send,store,showDialog,toast} from './ui.mjs'
 
@@ -13,9 +14,11 @@ const relativeTime=(t,now)=>{
   return n<1?'剛上架':n<60?n+' 分前':n<1440?Math.floor(n/60)+' 小時前':Math.floor(n/1440)+' 天前'
 }
 export function groupsFor(res,query){
-  return summarize(query.coins?res.rows.filter(r=>query.coins.includes(r.currency)):res.rows)
+  const rows=filterListings(query,res.rows)
+  return summarize(query.coins?rows.filter(r=>query.coins.includes(r.currency)):rows)
 }
 function scopeText(s){
+  if(s.finder)return s.unique?'傳奇 · '+s.name+(s.base?' · '+s.base:''):s.base?'底材 · '+s.base:'同類 · '+s.name
   if(s.bulk)return '大宗 · '+s.name+' × '+s.stack
   if(s.candidate)return '未鑑定 · '+s.name
   if(s.unique&&!s.unid)return '傳奇 · '+s.name
@@ -24,6 +27,13 @@ function scopeText(s){
 }
 function conditionSummary(s){
   const panel=node('div','','filterSummary')
+  if(s.finder){
+    panel.append(node('strong',s.info))
+    const keys=node('div','','tagList')
+    for(const text of s.summary)keys.append(node('span',text))
+    if(keys.childElementCount)panel.append(keys)
+    return panel
+  }
   const rows=[...document.querySelectorAll('#mods .mod.selected')]
   const label=id=>$(id).selectedOptions[0]?.textContent?.replace('預設 · ','')
   const summary=[scopeText(s),label('status'),label('currency'),s.bulk?'':label('listed')].filter(Boolean).join('　·　')
@@ -105,7 +115,13 @@ export class Results {
   }
   idle(){
     this.invalidate()
-    const {sheet}=this.getState()
+    const {sheet,finding}=this.getState()
+    if(finding){
+      if(!sheet)return blank('想找哪一件裝備？','直接選部位，或輸入底材、傳奇名稱後從清單挑選。')
+      blank(scopeText(sheet),native?'搜尋後可查看掛單、和現裝比較，或定位到交易站。':'帶著這些條件前往台服交易站。官網可能要求登入。')
+      $('output').append(conditionSummary(sheet))
+      return
+    }
     if(!sheet)return blank('等候物品資料',native?'將游標移到物品上，按查價熱鍵。也可以在這裡貼上遊戲物品文字。':'遊戲裡按 Ctrl + C 複製物品，再貼到這裡。也可以選一個範例試試看。')
     const name='「'+(sheet.unique?sheet.name:sheet.base||sheet.name)+'」'
     if(!native)blank('已準備搜尋'+name,'按「前往台服查價」即可查看官方掛單。交易站可能要求登入。',true)
@@ -132,7 +148,7 @@ export class Results {
     const saved=this.cache.get(this.key)
     if(!force && saved && Date.now()-saved.time<30000){this.render(saved,true);return}
     const {sheet}=this.getState()
-    blank('正在查詢台服掛單…',league+' · '+(sheet.unique?sheet.name:sheet.base))
+    blank('正在查詢台服掛單…',league+' · '+(sheet.unique?sheet.name:sheet.base||sheet.name))
     if(innerWidth<=760)$('output').scrollIntoView({block:'start'})
     this.start({action:'price',game,league,op,body})
   }
@@ -220,7 +236,9 @@ export class Results {
   render(res,cached=false){
     this.res=res
     const {sheet,db}=this.getState()
-    const groups=groupsFor(res,this.query)
+    const checked=filterListings(this.query,res.rows)
+    const skipped=res.rows.length-checked.length
+    const groups=summarize(this.query.coins?checked.filter(r=>this.query.coins.includes(r.currency)):checked)
     const out=$('output')
     this.moreButton=null
     $('progress').hidden=true
@@ -242,14 +260,15 @@ export class Results {
     }else if(this.query.coins&&res.total){
       blank('此批沒有指定通貨的掛單',res.ticket?'已查看前 '+res.sample+' 筆，可繼續載入或改為所有通貨。':'已讀取可用樣本，請改用單幣直接搜尋。')
     }else{
-      blank(res.total?'沒有可比較的標價':'沒有符合條件的掛單',sheet.bulk?'試試其他支付通貨或包含離線賣家。大宗掛單和遊戲內市集不同。':'可放寬篩選條件、改為即時或在線，或確認所選的版本與聯盟。')
+      if(skipped)blank('這批沒有符合面板數值的裝備','交易站篩選值可能和目前裝備不同。已略過 '+skipped+' 筆不符或無法核對的掛單。'+(res.ticket?'可繼續載入下一批。':''))
+      else blank(res.total?'沒有可比較的標價':'沒有符合條件的掛單',sheet.bulk?'試試其他支付通貨或包含離線賣家。大宗掛單和遊戲內市集不同。':'可放寬篩選條件、改為即時或在線，或確認所選的版本與聯盟。')
       const broaden=(id,value,label)=>button(label,()=>{
         $(id).value=value;$(id).dispatchEvent(new Event('change'))
         toast('已更改條件，確認後再按查價。')
       },'chip')
       if(sheet.bulk&&$('currency').value!=='multi'&&$('currency').querySelector('option[value=multi]'))bottom.append(broaden('currency','multi','改用多幣比價'))
-      else if(!sheet.bulk&&['securable','online'].includes(this.query.body.query.status.option))bottom.append(broaden('status','available','改為即時或在線'))
-      else if($('listed').value&&!sheet.bulk)bottom.append(broaden('listed','','取消時間限制'))
+      else if(!sheet.bulk&&['securable','online'].includes(this.query.body.query.status.option))bottom.append(broaden(sheet.finder?'findStatus':'status','available','改為即時或在線'))
+      else if(!sheet.bulk&&this.query.body.query.filters.trade_filters?.filters?.indexed)bottom.append(broaden(sheet.finder?'findListed':'listed','','取消時間限制'))
       bottom.append(refresh)
     }
     $('stamp').textContent=(cached?'快取 · ':'')+new Date(res.time).toLocaleTimeString('zh-TW',{hour12:false})
@@ -306,7 +325,9 @@ export class Results {
           group.append(row,buy);table.append(group)
         }else table.append(row)
       }
-      list.append(table,node('div','共 '+res.total+' 筆。前 '+res.sample+' 筆中有 '+listings.length+' 位賣家以'+unit+'標價，每人取最低單價。','note'))
+      const report=skipped?'官網共 '+res.total+' 筆。已讀 '+res.sample+' 筆，略過 '+skipped+' 筆面板不符或無法核對的掛單。符合條件的 '+listings.length+' 位賣家以'+unit+'標價。':
+        '共 '+res.total+' 筆。前 '+res.sample+' 筆中有 '+listings.length+' 位賣家以'+unit+'標價，每人取最低單價。'
+      list.append(table,node('div',report,'note'))
       if(listings.length<3)list.append(node('div','樣本不足 3 位賣家，請謹慎估價。','warning'))
       if(!sheet.bulk)list.append(node('div','點選掛單查看裝備與詞綴。定位會核對原掛單，交易請在官網確認。','note compact'))
     }

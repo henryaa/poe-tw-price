@@ -5,6 +5,7 @@ const batch=40
 const shortcuts=['生命','混抗','跑速','護盾','空前綴','空後綴']
 export class AffixPicker {
   constructor(apply){
+    this.apply=apply
     const search=$('affixSearch'),kind=$('affixKind')
     for(const key of shortcuts)$('affixQuick').append(button(key,()=>{
       kind.value='';search.value=key;this.search()
@@ -24,11 +25,12 @@ export class AffixPicker {
     $('affixApply').onclick=()=>{
       if(!this.picks.size)return
       $('affixPicker').close()
-      apply([...this.picks.values()])
+      this.commit([...this.picks.values()])
     }
   }
-  open(trade,game,rows){
-    this.index=affixIndex(trade)
+  open(trade,game,rows,{index,commit}={}){
+    this.index=index||affixIndex(trade)
+    this.commit=commit||this.apply
     this.picks=new Map()
     this.enabled=new Set()
     this.existing=new Set()
