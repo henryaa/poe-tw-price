@@ -1,166 +1,112 @@
-name: 星衡正式版封裝
+name: 星衡正式發布
 on:
   push:
     branches: ['check/watch-live-165']
-permissions:
-  contents: read
+permissions: 
+  contents: write
+  actions: read
 jobs:
-  watch:
-    runs-on: windows-2025
-    if: github.repository == 'henryaa/poe-tw-price' && github.event.head_commit.message == '封裝聽潮 b2252924786314397d6513f0bfcd966f9dbe6ff7'
-    timeout-minutes: 12
+  release:
+    if: github.repository == 'henryaa/poe-tw-price' && github.event.head_commit.message == '正式發布聽潮 b2252924786314397d6513f0bfcd966f9dbe6ff7'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          ref: b2252924786314397d6513f0bfcd966f9dbe6ff7
-          persist-credentials: false
-      - name: 檢查追價模組及條件
-        shell: pwsh
-        run: |
-          if ((git rev-parse HEAD) -ne 'b2252924786314397d6513f0bfcd966f9dbe6ff7') { throw '來源版本不符' }
-          node --version
-          node --check docs/watch-ui.mjs
-          if ($LASTEXITCODE -ne 0) { throw 'watch-ui' }
-          node --check docs/finder-ui.mjs
-          if ($LASTEXITCODE -ne 0) { throw 'finder-ui' }
-          node --check docs/app.mjs
-          if ($LASTEXITCODE -ne 0) { throw 'app' }
-          node --test tests/watch.test.mjs
-      - name: 建置 Windows 版並核對官方訊號來源
-        shell: pwsh
-        run: |
-          ./build.ps1
-          $compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-          & $compiler /nologo /target:exe /platform:x64 /codepage:65001 /r:System.Net.Http.dll /r:System.Web.Extensions.dll "/out:$PWD\build\WatchSignals.exe" "$PWD\tests\WatchSignals.cs"
-          if ($LASTEXITCODE -ne 0) { throw 'WatchSignals' }
-          & "$PWD\build\WatchSignals.exe" "$PWD\build\XingHeng\XingHeng.exe"
-          if ($LASTEXITCODE -ne 0) { throw '來源隔離驗證失敗' }
-      - name: 實測離線 WebView2 監看窗
+      - name: 核對已驗收的套件並發布 v1.6.5
+        shell: bash
         env:
-          WATCH_PREVIEW: '1'
-        shell: pwsh
+          GH_TOKEN: ${{ github.token }}
         run: |
-          $compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-          $out = Join-Path $PWD 'build/XingHeng'
-          & $compiler /nologo /target:exe /platform:x64 /codepage:65001 "/out:$out\WatchWindow.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Net.Http.dll "/r:$out\Microsoft.Web.WebView2.Core.dll" "/r:$out\Microsoft.Web.WebView2.WinForms.dll" "$PWD\tests\WatchWindow.cs"
-          if ($LASTEXITCODE -ne 0) { throw 'WatchWindow' }
-          & "$out\WatchWindow.exe" "$PWD\build"
-          if ($LASTEXITCODE -ne 0) { throw 'WebView2' }
-      - name: 測試追價清單及主畫面
-        if: always()
-        shell: pwsh
-        env:
-          WATCH_PREVIEW: '1'
-        run: |
-          npm install --no-audit --no-fund --no-save --ignore-scripts playwright@1.66.0
-          if ($LASTEXITCODE -ne 0) { throw 'Playwright' }
-          node tests/watch-live-ui.cjs
-          if ($LASTEXITCODE -ne 0) { throw '介面驗證失敗' }
-          node tests/finder-ui.cjs
-          if ($LASTEXITCODE -ne 0) { throw '找裝備追價驗證失敗' }
-      - name: 列印並檢查 17 頁圖解手冊
-        shell: pwsh
-        run: |
-          @'
-          const {chromium}=require('playwright')
-          const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
-          const root=path.resolve('docs')
-          const base="https://henryaa.github.io/poe-tw-price/"
-          ;(async()=>{
-           const browser=await chromium.launch({channel:'msedge',headless:true,args:['--mute-audio']})
-           try{
-             const p=await browser.newPage({locale:'zh-TW',viewport:{width:850,height:1200},timezoneId:'Asia/Taipei',serviceWorkers:'block'})
-             const errors=[]
-             p.on('pageerror',e=>errors.push(e.message))
-             const types={html:'text/html',png:'image/png',js:'application/javascript',svg:'image/svg+xml',css:'text/css'}
-             await p.route('**/*',r=>{
-               const url=r.request().url()
-               if(!url.startsWith(base)||r.request().method()!=='GET')return r.abort()
-               const file=path.resolve(root,url.slice(base.length)+(url.endsWith('/')?'index.html':''))
-               if(!file.startsWith(root+path.sep)||!fs.existsSync(file))return r.abort()
-               return r.fulfill({body:fs.readFileSync(file),contentType:types[file.split('.').at(-1)]})
-             })
-             await p.emulateMedia({media:'print'})
-             await p.goto(base+'manual/',{waitUntil:'networkidle'})
-             await p.evaluate(async()=>{await document.fonts.ready;await Promise.all([...document.images].filter(i=>i.getAttribute('src')).map(i=>i.decode()))})
-             const summary=await p.evaluate(()=>[...document.querySelectorAll('section.sheet')].map(s=>({
-                 id:s.id,extra:s.scrollHeight-s.clientHeight,wide:s.scrollWidth-s.clientWidth,
-                 footer:s.querySelector('.pagefoot').innerText.trim().slice(-7),
-                 bottom:Math.round(s.getBoundingClientRect().bottom-s.querySelector('.pagefoot').getBoundingClientRect().bottom)
-             })))
-             console.log('SHEETS',JSON.stringify(summary))
-             assert.equal(summary.length,17)
-             assert.equal(summary[7].id,'watch')
-             assert.equal(await p.locator('#watch img[src="img/watch-live.png"]').count(),1)
-             assert.equal(await p.locator('a[href*="XingHeng-Manual-v1.6.5.pdf"]').count(),2)
-             assert.deepEqual(errors,[])
-             for(const id of ['watch','start']){
-               const shot=await p.locator('#'+id).screenshot({type:'jpeg',quality:65,animations:'disabled'})
-               console.log('MANUAL-'+id+'='+shot.toString('base64'))
-             }
-             assert.ok(summary.every(s=>s.extra<=2&&s.wide<=2&&s.bottom>=8),'手冊超出頁面')
-             await p.pdf({path:'build/XingHeng-Manual-v1.6.5.pdf',preferCSSPageSize:true,printBackground:true,format:'A4',outline:true,tagged:true})
-             await p.emulateMedia({media:'screen'})
-             await p.setViewportSize({width:390,height:844})
-             assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1))
-             await p.locator('#watch .tracking .zoom').click()
-             assert.ok(await p.locator('#viewer').isVisible())
-             assert.ok((await p.locator('#photo').getAttribute('src')).includes('watch-live.png'))
-             console.log('手冊 17 頁、追價示範、繁中圖片、下載連結、手機放大通過')
-           }finally{await browser.close()}
-          })().catch(e=>{console.error(e);process.exitCode=1})
-          '@ | Set-Content -Encoding utf8 -LiteralPath './print-manual.cjs'
-          node print-manual.cjs
-          if ($LASTEXITCODE -ne 0) { throw '排版驗證未通過' }
-          python -m pip install --disable-pip-version-check --quiet --no-deps --only-binary=:all: pypdf==7.4.0
-          if ($LASTEXITCODE -ne 0) { throw 'PDF verifier' }
-          @'
-          from pypdf import PdfReader
-          from pathlib import Path
-          path=Path("build/XingHeng-Manual-v1.6.5.pdf")
-          doc=PdfReader(path)
-          assert not doc.is_encrypted and len(doc.pages)==17,(len(doc.pages),doc.is_encrypted)
-          for i,p in enumerate(doc.pages,1):
-              text="".join((p.extract_text() or "").split())
-              assert "星衡" in text and "1.6.5" in text and len(text)>45,(i,len(text),text[:65],text[-55:])
-              assert 590 < float(p.mediabox.width)<600 and 836<float(p.mediabox.height)<847
-              if i==8:
-                  assert all(w in text for w in ["卡迪羅的詭計","灌注箭袋","查看掛單","即時追價"]),text[:240]
-          print("PDF_A4_PAGES",len(doc.pages),"SIZE",path.stat().st_size,"TEXT_CHECK_OK")
-          '@ | Set-Content -Encoding utf8 -LiteralPath './verify-manual.py'
-          python -X utf8 verify-manual.py
-      - name: 核對版本及封裝內容
-        shell: pwsh
-        run: |
-          $archive = Join-Path $PWD 'build/XingHeng-win-x64.zip'
-          $setup = Join-Path $PWD 'build/XingHeng-Setup-x64.exe'
-          $expanded = Join-Path $PWD 'build/verify-watch'
-          Expand-Archive -LiteralPath $archive -DestinationPath $expanded
-          $exe = Join-Path $expanded 'XingHeng.exe'
-          if ([Reflection.AssemblyName]::GetAssemblyName($exe).Version.ToString() -ne '1.6.5.0') { throw '程式版本不符' }
-          if ([Reflection.AssemblyName]::GetAssemblyName($setup).Version.ToString() -ne '1.6.5.0') { throw '安裝程式版本不符' }
-          if (Get-ChildItem -LiteralPath $expanded -Filter 'Watch*.exe' -Recurse) { throw '測試程式不應出現在套件中' }
-          $assembly = [Reflection.Assembly]::LoadFile($setup)
-          $package = $assembly.GetManifestResourceStream('XingHeng.package')
-          try {
-            if ((Get-FileHash -InputStream $package -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash) { throw '安裝包內容不同' }
-          } finally {
-            $package.Dispose()
-          }
-          $manual = Join-Path $PWD 'build/XingHeng-Manual-v1.6.5.pdf'
-          $lines = foreach ($file in @($archive, $setup, $manual)) {
-            (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash + '  ' + [IO.Path]::GetFileName($file)
-          }
-          $lines | Set-Content -LiteralPath "$PWD\build\SHA256SUMS.txt" -Encoding ascii
-          $lines
-      - name: 保存正式發行的四個檔案
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        with:
-          name: XingHeng-v1.6.5-release-assets
-          retention-days: 90
-          if-no-files-found: error
-          path: |
-            build/XingHeng-win-x64.zip
-            build/XingHeng-Setup-x64.exe
-            build/SHA256SUMS.txt
-            build/XingHeng-Manual-v1.6.5.pdf
+          python3 - <<'PY'
+          import os, io, json, hashlib, urllib.request, urllib.error, zipfile
+          from urllib.parse import urlparse, quote
+          bundle={"id":17062782425,"digest":"sha256:e269c86754f50d1cff71893b2017db891346c4371d68cdfe5c00c41e6bf034af","bytes":10080668,"run":49935688958,"sums":{"XingHeng-win-x64.zip":"540ae53de31060cbfff65b786c43c35746179266b61d536361c8650dff938737","XingHeng-Setup-x64.exe":"223d83405eee6281bdcc2276c0458bba811a917499fe84c0821f57dbceb12bf1","XingHeng-Manual-v1.6.5.pdf":"8d4a648e8ca913fe30c4b78369ed956305f1d29bc87139d59134b61188211096"},"commit":"b2252924786314397d6513f0bfcd966f9dbe6ff7","tree":"e5cb5b047f36fa925f839330c802c52ee3098bb7","buildRef":"5cf08efbe9768c1754f5ed74b302d09af7a26842"}
+          tag="v1.6.5"
+          project="henryaa/poe-tw-price"
+          commit=bundle["commit"]
+          name="星衡 v1.6.5《聽潮》｜傳奇實名追價與主畫面即時掛單"
+          notes="## 追價同步\n\n以「卡迪羅的詭計」為例，從掛單按「追蹤這件裝備的行情」，搜尋會帶入傳奇全名和底材「灌注箭袋」。追價卡可以另外取名，實際送出的品名與底材會列在標題下方。舊卡若已限定傳奇，且標題和底材都能在同代資料中對上，就會自動補正。過去的樣本會標成「舊底材」。\n\n1. 在 Windows 版按「開啟即時追價」。星衡會先列出符合預算的現有掛單，監看窗上方也會顯示最低價和賣家數。\n2. 登入台服交易站，確認按鈕顯示「停用線上搜尋」後保留視窗。官網即時頁會等候新單，按「查看掛單」可回到星衡。\n3. 收到新單訊號後，主畫面和追價卡會按單價由低到高排列。同一賣家只列最低價。新上架和原件降價會分別標示「新增」、「降價」。\n\n[追價手冊](https://henryaa.github.io/poe-tw-price/manual/#watch)　·　[主畫面示範](https://github.com/henryaa/poe-tw-price/blob/v1.6.5/preview/watch-live.png)　·　[監看窗頂欄](https://github.com/henryaa/poe-tw-price/blob/v1.6.5/preview/watch-monitor.png)　·　[版本差異](https://github.com/henryaa/poe-tw-price/compare/v1.6.4...v1.6.5)\n\n### 同步範圍\n\n- 即時同步需要星衡內建監看窗保持登入及連線。網頁版和一般瀏覽器請在官網查看新掛單。\n- 監看窗收到掛單載入、提示音或通知後，星衡才會用已儲存的條件重新查詢。連續訊號會合併，每批最多讀取 10 筆明細。短時間大量上架、交易站限流或斷線可能導致延遲或漏單。\n- 已用測試掛單驗證傳奇名稱、預算、價格排序、舊卡、限流和 WebView2 靜音訊號。尚未登入台服驗證真實新掛單。\n\n### 下載與更新\n\n- [Windows x64 安裝版](https://github.com/henryaa/poe-tw-price/releases/download/v1.6.5/XingHeng-Setup-x64.exe)　·　[免安裝 ZIP](https://github.com/henryaa/poe-tw-price/releases/download/v1.6.5/XingHeng-win-x64.zip)　·　[17 頁圖解手冊 PDF](https://github.com/henryaa/poe-tw-price/releases/download/v1.6.5/XingHeng-Manual-v1.6.5.pdf)\n- 請先結束舊版。免安裝版需完整解壓縮。啟動後可在「更多 → 設定」確認版本為 **星衡 v1.6.5 · 聽潮**。\n- Windows 版需要 .NET Framework 4.8 和 WebView2。安裝程式與主程式未簽章，請比對同版本的 [SHA256SUMS.txt](https://github.com/henryaa/poe-tw-price/releases/download/v1.6.5/SHA256SUMS.txt)。\n\n星衡是非官方工具，與 Grinding Gear Games 無隸屬關係。掛價以實際交易站為準，購買由玩家自行確認。"
+          repo_path="/repos/"+project
+          base="https://api.github.com"+repo_path
+          token=os.environ["GH_TOKEN"]
+          class NoRedirect(urllib.request.HTTPRedirectHandler):
+              def redirect_request(self,*args):return None
+          client=urllib.request.build_opener(NoRedirect)
+          def check(cond,message):
+              if not cond:raise RuntimeError(message)
+          def api(method,path,payload=None,mime=None):
+              binary=mime is not None
+              prefix=("https://uploads.github.com"+repo_path) if binary else base
+              if binary:check(method=="POST" and path.startswith("/releases/") and "/assets?name=" in path,"upload path")
+              headers={"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json","User-Agent":"XingHeng-Release-1.6.5","X-GitHub-Api-Version":"2026-03-10"}
+              data=None
+              if payload is not None:
+                  data=payload if binary else json.dumps(payload,ensure_ascii=False).encode("utf-8")
+                  headers["Content-Type"]=mime or "application/json"
+              req=urllib.request.Request(prefix+path,data=data,headers=headers,method=method)
+              try:
+                  with client.open(req,timeout=100) as response:return json.load(response)
+              except urllib.error.HTTPError as e:
+                  if method=="GET" and path=="/actions/artifacts/"+str(bundle["id"])+"/zip" and e.code==302:
+                      link=e.headers["Location"]
+                      check(urlparse(link).scheme=="https","artifact link")
+                      with urllib.request.urlopen(link,timeout=100) as download:
+                          return download.read(bundle["bytes"]+1)
+                  print("API failure",method,path,e.code,e.read(500).decode("utf-8","replace"),flush=True)
+                  raise RuntimeError("GitHub request failed") from None
+          get=lambda path:api("GET",path)
+          hash256=lambda raw:hashlib.sha256(raw).hexdigest()
+          def check_head():
+              check(get("/git/ref/heads/main")["object"]["sha"]==commit,"main changed")
+              check(get("/git/commits/"+commit)["tree"]["sha"]==bundle["tree"],"tree changed")
+              check(not any(t["ref"]=="refs/tags/"+tag for t in get("/git/matching-refs/tags/"+tag)),"tag exists")
+          check(os.environ["GITHUB_REPOSITORY"]==project and os.environ["GITHUB_REF"]=="refs/heads/check/watch-live-165","scope")
+          check_head()
+          job=get("/actions/runs/"+str(bundle["run"]))
+          check(job["head_sha"]==bundle["buildRef"] and job["conclusion"]=="success","unverified build")
+          artifact="/actions/artifacts/"+str(bundle["id"])
+          meta=get(artifact)
+          check(not meta["expired"] and meta["workflow_run"]["id"]==bundle["run"] and meta["digest"]==bundle["digest"],"artifact changed")
+          blob=get(artifact+"/zip")
+          check(len(blob)==bundle["bytes"] and "sha256:"+hash256(blob)==bundle["digest"],"artifact archive digest")
+          required=set(bundle["sums"])|{"SHA256SUMS.txt"}
+          with zipfile.ZipFile(io.BytesIO(blob)) as z:
+              check(len(z.infolist())==4 and set(z.namelist())==required and sum(i.file_size for i in z.infolist())<25000000,"file list")
+              files={f:z.read(f) for f in sorted(required)}
+          actual={f:hash256(data) for f,data in files.items()}
+          checksums={p:h.lower() for h,p in [l.split() for l in files["SHA256SUMS.txt"].decode("ascii").splitlines() if l.strip()]}
+          check(checksums==bundle["sums"] and all(actual[k]==v for k,v in checksums.items()),"SHA256SUMS changed")
+          print("CHECK_BUNDLE",bundle["id"],actual,flush=True)
+          existing=[r for r in get("/releases?per_page=100") if r["tag_name"]==tag]
+          resume_id=0
+          if resume_id:
+              check(len(existing)==1 and existing[0]["id"]==resume_id and existing[0]["draft"] and existing[0]["target_commitish"]==commit and existing[0]["name"]==name and existing[0]["body"].strip()==notes.strip(),"conflicting draft")
+              release=existing[0]
+          else:
+              check(not existing,"release already exists")
+              release=api("POST","/releases",{"tag_name":tag,"target_commitish":commit,"name":name,"body":notes,"draft":True,"prerelease":False,"generate_release_notes":False})
+          rid=release["id"]
+          releasePath="/releases/"+str(rid)
+          check(release["draft"] and release["tag_name"]==tag and release["target_commitish"]==commit,"draft metadata")
+          print("RELEASE_DRAFT",rid,flush=True)
+          types={".zip":"application/zip",".exe":"application/octet-stream",".pdf":"application/pdf",".txt":"text/plain"}
+          def verify(a):
+              key=a["name"]
+              check(key in files and a["state"]=="uploaded" and a["size"]==len(files[key]) and a.get("digest")=="sha256:"+actual[key],"asset mismatch "+key)
+          present=set()
+          for a in release["assets"]:
+              verify(a)
+              present.add(a["name"])
+          for key,data in files.items():
+              if key in present:continue
+              asset=api("POST",releasePath+"/assets?name="+quote(key),data,types[os.path.splitext(key)[1]])
+              verify(asset)
+              print("ASSET_CHECK",key,asset["size"],asset["digest"],flush=True)
+          draft=get(releasePath)
+          check(draft["draft"] and len(draft["assets"])==4 and {a["name"] for a in draft["assets"]}==required,"incomplete release")
+          for a in draft["assets"]:verify(a)
+          check_head()
+          final=api("PATCH",releasePath,{"draft":False,"prerelease":False,"target_commitish":commit,"make_latest":"true"})
+          check(not final["draft"] and not final["prerelease"] and final["tag_name"]==tag and len(final["assets"])==4,"publication state")
+          print("RELEASE_PUBLIC",final["html_url"],final["published_at"],flush=True)
+          
+          PY
