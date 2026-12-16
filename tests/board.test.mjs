@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {openMarket,publicLink} from '../docs/analysis.mjs'
 import {examples} from '../docs/core.mjs'
-import {priceItem,readPrices,conversion,rankings,currentRates,lineFor,uniqueTasks,validateQuantity,ScanQueue,maxAge} from '../docs/board.mjs'
+import {priceItem,readPrices,conversion,rankings,currentRates,lineFor,uniqueTasks,validateQuantity,ScanQueue,maxAge,equivalents,rateBook,hourlyTask,ratesFor,boardExtremes} from '../docs/board.mjs'
 import {detectGrid,cropGrid,scanBoard,recognitionIndex,identify} from '../docs/board-vision.mjs'
 
 const read=n=>readFile(new URL('../docs/'+n,import.meta.url))
@@ -25,6 +25,46 @@ test('二代特徵只收錄本機名稱與固定長度數值，不含圖片網�
   }
   assert.ok(kit.rows.some(t=>t[2].includes('高階崇高石')&&t[2].includes('崇高石')))
   assert.throws(()=>recognitionIndex({...kit,game:1}))
+})
+test('跨整點或兌價超過 30 秒時先重查匯率，兩分鐘內沿用物品報價',()=>{
+  for(const [first,elapsed,shouldRefresh] of [[1000,29999,false],[1000,30000,true],[3599000,2500,true]]){
+    let now=first
+    const task=get('唐克哈特'),jobs=uniqueTasks([task],league),calls=[]
+    const q=new ScanQueue(msg=>calls.push(msg),()=>{},()=>now)
+    for(const t of jobs)q.cache.set(t.key,{time:now,rate:!!t.rate,prices:[]})
+    now+=elapsed
+    try{
+      q.start(jobs)
+      assert.equal(q.pendingRates,shouldRefresh)
+      assert.equal(calls.length,shouldRefresh?1:0)
+      assert.equal(q.cache.has(task.task.key),true)
+    }finally{q.stop()}
+  }
+})
+test('三種計價單位與整疊數量的最低、最高和中位數，逐一比對獨立換算結果',()=>{
+  const near=(a,b)=>assert.ok(Math.abs(a-b)<=1e-9*Math.max(1,b),a+' 與 '+b+' 不符')
+  const coins=['exalted','divine','chaos']
+  let seed=48429
+  function pick(n){seed=(seed*16807)%2147483647;return seed%n}
+  for(let i=0;i<180;i++){
+    const rates=new Map([['exalted',1],['divine',(1+pick(95000))/100],['chaos',(1+pick(1200))/200]])
+    const rows=Array.from({length:3+pick(65)},(_,j)=>offer(pick(8),1+pick(775),1+pick(10),coins[j%3]))
+    const prices=readPrices(rows),qty=1+pick(100)
+    const all=rows.map(r=>r.amount*rates.get(r.currency)/r.units*qty)
+    const sellers=new Map()
+    rows.forEach((r,j)=>sellers.set(r.seller,Math.min(all[j],sellers.get(r.seller)??Infinity)))
+    const sorted=[...sellers.values()].sort((a,b)=>a-b)
+    const center=(sorted[Math.floor(sorted.length/2)]+sorted[Math.floor((sorted.length-1)/2)])/2
+    for(const coin of coins){
+      const result=conversion(prices,rates,coin,qty)
+      near(result.min,Math.min(...all)/rates.get(coin))
+      near(result.max,Math.max(...all)/rates.get(coin))
+      near(result.amount,center/rates.get(coin))
+      assert.equal(result.count,sellers.size)
+      assert.equal(result.listings,rows.length)
+      assert.equal(result.others.length,0)
+    }
+  }
 })
 test('只看圖示的底材和傳奇不可冒充已讀取整件詞綴',()=>{
   const a=get('粗製弓'),b=get('岡姆的壯志')
@@ -48,16 +88,18 @@ test('保留重複位置但只查一次，未核對內容不查，聯盟隔離',
   assert.equal(unknown.task,null)
   assert.deepEqual(uniqueTasks([unknown],league),[])
   const jobs=uniqueTasks([a,b,c,unknown],league)
-  assert.equal(jobs.length,4)
+  assert.equal(jobs.length,5)
   assert.deepEqual(jobs.slice(0,2).map(t=>[t.job.body.query.want[0],t.job.body.query.have[0]]),[['divine','exalted'],['chaos','exalted']])
-  assert.ok(jobs.every(j=>j.job.league===league&&j.job.game===2&&new URL(publicLink(j.job)).host==='pathofexile.tw'))
-  assert.deepEqual(jobs[2].job.body.query.want,['omen-of-sinistral-exaltation'])
-  assert.ok(jobs.every(j=>!j.body.includes('data:')&&!j.body.includes('base64')&&!j.body.includes('suggestions')))
+  assert.ok(jobs.filter(t=>t.op!=='boardRates').every(j=>j.job.league===league&&j.job.game===2&&new URL(publicLink(j.job)).host==='pathofexile.tw'))
+  assert.equal(jobs[2].op,'boardRates')
+  assert.deepEqual(jobs[3].job.body.query.want,['omen-of-sinistral-exaltation'])
+  assert.ok(jobs.filter(j=>j.body).every(j=>!j.body.includes('data:')&&!j.body.includes('base64')&&!j.body.includes('suggestions')))
   assert.notEqual(a.task.key,priceItem(a.name,market,'專家模式').task.key)
 })
 test('單件依賣家取最低後算中位數，不以最高價、同賣家大量掛單或零單位扭曲價格',()=>{
   const q=readPrices([offer(1,250,10),offer(1,3),offer(2,8,2),offer(3,9),offer(4,1,0),offer(1,2,1,'chaos'),null,offer(0,NaN)])
-  assert.deepEqual(q,[price(4,'exalted',3),price(2,'chaos',1)])
+  assert.deepEqual([q[0].min,q[0].max,q[0].listings],[3,25,4])
+  assert.deepEqual(q.map(({coin,price,count})=>({coin,price,count})),[price(4,'exalted',3),price(2,'chaos',1)])
   assert.equal(conversion([],new Map(),'exalted'),null)
   assert.equal(conversion(q,new Map([['exalted',1],['divine',100]]),'divine',3).amount,.12)
   for(const n of [-1,0,'',1.5,100000,'x'])assert.throws(()=>validateQuantity(n))
@@ -135,7 +177,7 @@ test('長等待後自動接續，手動暫停忽略過期回應，原頁已完�
     assert.equal(reply(sent[2].id),false)
     now+=maxAge+5000
     q.start(tasks,0,false,true)
-    assert.equal(sent.at(-1).body,tasks[1].body)
+    assert.equal(sent.at(-1).body,tasks[0].body)
     q.stop();q.start(tasks)
     assert.equal(q.cache.size,0)
   }finally{q.stop()}
@@ -152,4 +194,106 @@ test('交易站暫停長於五分鐘、拒絕或持續錯誤時停止，重試�
     assert.equal(s.length,1)
     q.stop()
   }
+})
+test('D、C 和 Ex 先逐筆算單價，再跨幣找最低、最高及每位賣家最低價的中位數',()=>{
+  const valid=readPrices([
+    offer('甲',2,1,'divine'),offer('甲',30,1,'chaos'),offer('乙',550,5,'exalted'),
+    offer('丙',16,2,'chaos'),offer('丁',0),offer('戊',9,0),{...offer('己',1),stock:0}
+  ])
+  const rates=new Map([['exalted',1],['divine',100],['chaos',5]])
+  const ex=conversion(valid,rates,'exalted')
+  assert.deepEqual([ex.min,ex.max,ex.amount,ex.count,ex.listings],[40,200,110,3,4])
+  assert.deepEqual(ex.low,{coin:'chaos',value:40,native:8})
+  assert.deepEqual(ex.high,{coin:'divine',value:200,native:2})
+  assert.equal(JSON.stringify(valid).includes('甲'),false)
+  assert.equal(ex.others.length,0)
+  assert.deepEqual(equivalents(ex,rates).map(p=>[p.coin,p.min,p.max]),[
+    ['divine',.4,2],['chaos',8,40],['exalted',40,200]])
+  const stack=conversion(valid,rates,'chaos',3)
+  assert.deepEqual([stack.min,stack.max,stack.amount,stack.count],[24,120,66,3])
+  assert.equal(stack.high.native,6)
+  assert.deepEqual([conversion(valid,rates,'divine').min,conversion(valid,rates,'divine').max],[.4,2])
+})
+test('缺匯率的幣別另列，未換算的極端數字、無庫存與未定價不摻入範圍',()=>{
+  const rates=new Map([['exalted',1],['divine',100]])
+  const mixed=readPrices([offer(1,3,1,'divine'),offer(2,20),offer(3,90000,1,'chaos'),offer(4,4,1,'vaal')])
+  const v=conversion(mixed,rates,'exalted')
+  assert.deepEqual([v.min,v.max,v.amount,v.others.length],[20,300,160,2])
+  assert.equal(equivalents(v,rates).find(p=>p.coin==='chaos').min,null)
+  assert.deepEqual(conversion(mixed,rates,'chaos').others.map(p=>[p.unit,p.min,p.max]),[['exalted',20,300],['vaal',4,4]])
+  assert.equal(conversion(mixed.slice(0,2),rates,'chaos').comparable,false)
+  assert.equal(conversion(readPrices([offer(1,-20),{...offer(3,20),stock:0}]),rates,'exalted'),null)
+  const single=conversion([price(7,'chaos',1)],rates,'divine')
+  assert.deepEqual([single.unit,single.min,single.max,single.count],['chaos',7,7,1])
+})
+test('全頁高低點、三種排序與數量依照同一份匯率，底材和缺匯率不能冒充最高價',()=>{
+  const lines=[get('獵首'),get('改善之兆',1),get('唐克哈特',2),get('粗製弓',3),get('天生權利扣環',4),get('',5)]
+  const samples=[[offer(1,1,1,'divine'),offer(2,2,1,'divine'),offer(3,700)],
+    [offer(1,4,1,'chaos'),offer(2,400),offer(3,340)],
+    [offer(1,350),offer(2,360),offer(3,370)],[offer(1,999999)],[offer(1,9999,1,'vaal')]]
+  const cache=new Map(samples.map((rows,i)=>[lines[i].task.key,{prices:readPrices(rows)}]))
+  const rank=(mode='desc',opts={})=>rankings(lines,cache,league,{unit:'exalted',manual:{divine:100,chaos:5},mode,...opts})
+  assert.deepEqual(rank().map(r=>r.line.at),['A1','B1','C1','E1','D1','F1'])
+  assert.deepEqual(rank('asc').slice(0,3).map(r=>r.line.at),['B1','A1','C1'])
+  assert.deepEqual(rank('median').slice(0,3).map(r=>r.line.at),['C1','B1','A1'])
+  assert.equal(rank('position')[3].line.at,'D1')
+  const range=boardExtremes(rank(),'exalted')
+  assert.deepEqual([range.low.line.at,range.low.quote.min,range.high.line.at,range.high.quote.max,range.partial],['B1',20,'A1',700,true])
+  lines[1].quantity=2
+  assert.equal(rank('desc',{total:true})[0].line.at,'B1')
+  assert.equal(rank('desc',{manual:{divine:100,chaos:250}})[0].line.at,'B1')
+  assert.equal(boardExtremes(rank('desc',{pending:true}),'exalted'),null)
+  assert.equal(boardExtremes(rank().filter(r=>r.group===2),'exalted').base,true)
+})
+test('分時成交只採同聯盟、已完結且未過期的資料，手填與足額即時掛單優先',()=>{
+  const stamp=Date.UTC(2026,11,16,8),now=stamp+90*60000
+  const history=k=>({coin:k,time:stamp,volume:27,price:k==='divine'?160:.75})
+  const cache=new Map([[hourlyTask(league).key,{hourly:[history('divine'),history('chaos')]}]])
+  const book=(t=now,manual={})=>rateBook(cache,league,manual,t)
+  assert.equal(book().rates.get('chaos'),.75)
+  assert.equal(book().sources.get('divine').kind,'hourly')
+  assert.equal(book(stamp+15*60000).rates.size,1)
+  assert.equal(book(stamp+180*60000).rates.size,1)
+  assert.equal(rateBook(cache,'另一個聯盟',{},now).rates.size,1)
+  const [d,c]=ratesFor(league)
+  cache.set(d.key,cached(150,'exalted',3));cache.set(c.key,cached(1,'exalted',1))
+  assert.equal(book().sources.get('divine').kind,'listing')
+  assert.equal(book().rates.get('divine'),150)
+  assert.equal(book().rates.get('chaos'),.75)
+  assert.equal(book(now,{divine:140}).rates.get('divine'),140)
+  assert.equal(book(now,{chaos:-1}).rates.get('chaos'),.75)
+  cache.set(hourlyTask(league).key,{hourly:[{...history('chaos'),volume:0}]})
+  assert.equal(book().rates.has('chaos'),false)
+})
+test('更新匯率只查兌價、不重查物品，等匯率完整才顯示結果，過時回應不套用',()=>{
+  let now=Date.UTC(2026,11,16,9,15)
+  const calls=[],row=get('左旋提升之兆')
+  const q=new ScanQueue(msg=>calls.push(msg),()=>{},()=>now),tasks=uniqueTasks([row],league)
+  const reply=data=>q.accept({id:q.current.id,...data})
+  const step=()=>{now+=5000;q.step()}
+  const rates=n=>({rows:[offer(1,n),offer(2,n),offer(3,n)]})
+  try{
+    q.start(tasks)
+    assert.equal(q.pendingRates,true)
+    reply(rates(100));step();reply(rates(5));step()
+    assert.equal(calls[2].action,'boardRates')
+    reply({hourly:[]})
+    assert.equal(q.pendingRates,false)
+    step();reply({rows:[offer(1,2,1,'divine'),offer(2,5,1,'chaos')]})
+    assert.equal(q.running,false)
+    const cached=q.cache.get(row.task.key)
+    assert.equal(rankings([row],q.cache,league,{unit:'exalted'})[0].quote.max,200)
+    q.start(tasks,0,'rates',true)
+    step();reply(rates(120));step();reply(rates(7));step();reply({hourly:[]})
+    assert.equal(q.cache.get(row.task.key),cached)
+    assert.equal(calls.length,7)
+    assert.equal(q.running,false)
+    assert.equal(rankings([row],q.cache,league,{unit:'exalted'})[0].quote.max,240)
+    assert.equal(rankings([row],q.cache,league,{unit:'exalted'})[0].quote.min,35)
+    now+=maxAge+5;q.start(tasks,0,false,true)
+    assert.ok(q.pendingRates)
+    assert.equal(q.cache.get(row.task.key),cached)
+    const id=q.current.id
+    q.stop();assert.equal(q.accept({id,...rates(888)}),false)
+  }finally{q.stop()}
 })

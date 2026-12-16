@@ -2,7 +2,7 @@
 
 [下載 Windows 安裝版](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-Setup-x64.exe)　·　[免安裝 ZIP](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-win-x64.zip)　·　[手機與電腦網頁版](https://henryaa.github.io/poe-tw-price/)　·　[發行紀錄與校驗檔](https://github.com/henryaa/poe-tw-price/releases/latest)
 
-**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[離線 PDF，17 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.6.0/XingHeng-Manual-v1.6.0.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
+**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[離線 PDF，17 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.6.1/XingHeng-Manual-v1.6.1.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
 
 第一次使用可從[第一件裝備查價](https://henryaa.github.io/poe-tw-price/manual/#price)開始。想買裝備時，可先[直接找裝備](https://henryaa.github.io/poe-tw-price/manual/#finder)，再看[詞綴 T 級](https://henryaa.github.io/poe-tw-price/manual/#tiers)、[定位購買](https://henryaa.github.io/poe-tw-price/manual/#buy)、[預算追價](https://henryaa.github.io/poe-tw-price/manual/#watch)和[換裝比較](https://henryaa.github.io/poe-tw-price/manual/#compare)。
 
@@ -12,17 +12,19 @@
 
 上圖為 2026 年 12 月 16 日的掛單範例。價格隨時可能改變，請重新查詢。
 
-## v1.6.0《攬星》商店與祭祀整頁掃價
+## v1.6.1《潮汐》祭祀與商店整頁掃價
 
-**PoE 2 的 Windows 版**在遊戲內打開商店或祭祀，先收起物品提示、取消搜尋反白，再按 **Ctrl + Shift + G**。星衡只擷取一次遊戲視窗，在本機找出物品格。辨識後會自動查台服掛單，按單件價由高到低排。換頁時再按一次。
+**PoE 2 的 Windows 版**在遊戲內打開商店或祭祀，先收起物品提示、取消搜尋反白，再按 **Ctrl + Shift + G**。星衡只擷取一次遊戲視窗，在本機找出物品格。辨識後會自動查台服掛單，依匯率換算最低與最高價。換頁時再按一次。
 
 [直接試用排行](https://henryaa.github.io/poe-tw-price/#board)　·　[第 6 頁圖解](https://henryaa.github.io/poe-tw-price/manual/#board)　·　[桌面預覽](https://raw.githubusercontent.com/henryaa/poe-tw-price/main/preview/board-windows.png)　·　[手機預覽](https://raw.githubusercontent.com/henryaa/poe-tw-price/main/preview/board-mobile.png)
 
-- **定位**　點排行可看到原格，點左邊的物品也能找到右邊對應的列。J4 代表第 10 欄、第 4 列。可選價格升降或原始位置。金色數字標示各幣別行情組的前三個位置，底材另列。
+- **定位**　點排行可看到原格，點左邊的物品也能找到右邊對應的列。J4 代表第 10 欄、第 4 列。可按最高、最低、中位價或原始位置排序。金色數字標示各幣別行情組的前三個位置，底材另列。
 - **核對**　圖示相同、外觀陌生或遭遮擋時，問號保留位置，不送出推測的名稱。選「核對／補詞綴」可改名稱、輸入數量或貼入遊戲內用 Ctrl + Alt + C 複製的原件文字。要看整疊價請先核對數量，預設 1 件。空格漏判時可點原格補上。
-- **價格**　傳奇比同名物品。一般裝備只依圖示比底材，無法得知隨機詞綴。依條件取台服首批樣本，每位賣家每種通貨留最低單價，再算中位數。預兆等以大宗掛單查詢。沒有掛單不代表零價，掛價也不含金幣或貢品成本。
-- **匯率**　神聖石和混沌石以同聯盟的崇高石兌價換算，至少需要 3 位賣家。無法換算的分幣別排序。可在「匯率」填入 1 顆神聖石或混沌石各值多少崇高石，僅此頁有效。
-- **進度**　同條件只送出一次，重複的位置分別保留。桌面版依序查詢，保留 2 分鐘行情快取。遇到交易站等待時間會倒數，超過 5 分鐘、反覆限流或驗證要求會暫停。可手動暫停，關閉掃價視窗會停止後續查詢並放開畫面。
+- **比價範圍**　神聖石（D）、混沌石（C）、崇高石（Ex）先算單價，再換成選定通貨。每列顯示首批有效掛單的最低與最高價，點選可看原價、三幣等值和中位數。中位數按每位賣家換算後的最低單價計算。只有一筆時，兩端相同。少量掛單或極端高價請到交易站核對。
+- **匯率**　先查當前聯盟的台服大宗掛單，D、C 各取至少 3 位賣家的中位兌價。某一幣別樣本不足時，只有台服名單能確認的當季普通聯盟會改採[流亡 2 編年史台服分時行情](https://poe2db.tw/tw/Economy_exalted)。依最新完整小時的成交比率換算，時段開始距今達 3 小時就捨棄。展開「匯率」可看來源和台灣時間。缺少可靠匯率時分幣顯示。
+- **更新匯率**　查詢完成後可單獨更新匯率，沿用物品掛單重排。要一起重抓掛單請按「重新查價」。若遊戲內兌價已改變，可手填 1 D 和 1 C 各兌多少 Ex。手填優先且僅本頁有效，清空後按「套用」可恢復自動匯率。
+- **怎麼看**　例如 1 D 兌 100 Ex、1 C 兌 5 Ex，三筆示範掛單為 110 C、6 D 和 650 Ex。換成 Ex 後依序為 550、600、650，所以最低 5.5 D、最高 6.5 D。點本頁的最低或最高可找回原格。底材參考另列。無掛單不算零價，貢品和金幣成本須另行衡量。
+- **進度**　同條件只送出一次，重複的位置分別保留。桌面版依序查詢，換頁時物品行情快取 2 分鐘，匯率快取 30 秒，跨整點重新取匯率。遇到交易站等待時間會倒數，超過 5 分鐘、反覆限流或驗證要求會暫停。可手動暫停，關閉掃價視窗會停止後續查詢並放開畫面。
 - **截圖**　「更多 → 整頁掃價」可選擇或貼上截圖。常見商店是 12 欄 11 列，祭祀是 12 欄 10 列。若位置不準，按「重新框選」拖曳格子外框，或點擊兩個對角，再核對欄數和列數。只處理這張圖可見的物品。解析度、介面縮放、外觀版本或其他浮窗可能造成誤判。
 - **網頁版**可在手機或電腦本機辨識截圖，選一件前往台服交易站。自動取得整批報價需要 Windows 版。「試看價格排行」使用示意圖與範例價，無須登入、也不送出交易查詢。
 
@@ -51,7 +53,7 @@
 ## 第一次使用
 
 1. Windows 10 或 11 x64 需有 .NET Framework 4.8 與 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。兩種下載檔都未簽章，建議先比對發行頁 `SHA256SUMS.txt`。
-2. 安裝版可選位置，會建立 `XingHeng\v1.6.0`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
+2. 安裝版可選位置，會建立 `XingHeng\v1.6.1`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
 3. 選好 PoE 1 或 PoE 2 及台服聯盟。桌面版會載入聯盟清單，失敗時使用內建清單。兩代分別保留聯盟偏好，網頁版可手動輸入新聯盟名稱。
 4. 將游標移到遊戲物品上按 **Ctrl + D**。若遊戲有不同執行權限或使用獨佔全螢幕，可改用視窗化，或在遊戲按 **Ctrl + C** 再回星衡按 **Ctrl + V**。二代建議用 **Ctrl + Alt + C** 複製進階說明。直接輸入繁中全名也能查價。
 
@@ -183,7 +185,7 @@
 
 物品全文在本機解析。逐件查價與物品百科熱鍵會替遊戲送出一次複製，取代原剪貼簿文字，僅在剪貼簿更新後讀取該次文字。畫面辨識依每次操作擷取一次，以記憶體處理，不寫入截圖檔或上傳。框選模式會先取一張靜態遊戲畫面，請注意其他重疊視窗。程式不讀取遊戲記憶體、不修改遊戲檔案、不自動交易或密語。
 
-一般交易查詢和聯盟清單使用 `pathofexile.tw`。定位時會以公開掛單的賣家帳號篩選同站結果，賣家與掛單識別碼只暫存在記憶體，不寫入追價、角色或操作紀錄。瀏覽器可能保留包含搜尋條件的網址。桌面查價不需要登入、密碼或 POESESSID。台服交易網站的查詢介面可能變動，也可能要求驗證。可直接在官方網站操作。請勿把登入憑證交給第三方程式。
+一般交易查詢和聯盟清單使用 `pathofexile.tw`。二代整頁掃價若確認為當季普通聯盟，還會讀取 `poe2db.tw/tw/Economy_exalted` 的公開行情。此請求不帶入物品、畫面或帳號。定位時會以公開掛單的賣家帳號篩選同站結果，賣家與掛單識別碼只暫存在記憶體，不寫入追價、角色或操作紀錄。瀏覽器可能保留包含搜尋條件的網址。桌面查價不需要登入、密碼或 POESESSID。台服交易網站的查詢介面可能變動，也可能要求驗證。可直接在官方網站操作。請勿把登入憑證交給第三方程式。
 
 旅程進度、計時，以及手動保存的裝備、角色快照、追價條件、價格樣本、速查圖、書籤和設定留在該裝置。桌面版和網頁版分開保存。請勿在共用裝置留下私人角色檔。編年史登入走外部瀏覽器，查詢公開角色才會把角色名傳給 `poe2db.tw`。監看窗使用獨立的 WebView2 瀏覽器設定檔 `%LOCALAPPDATA%\XingHeng\MarketProfile`，官方網站可能保留登入狀態。星衡不讀取登入 Cookie，也不會注入網頁操作。請在官方頁面登出。
 

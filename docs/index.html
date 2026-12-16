@@ -216,7 +216,7 @@
   <div class="flex"><button class="chip" id="startSync">在瀏覽器調整 ↗</button><button class="link" id="stopSync" hidden>結束連線</button></div>
   <p id="syncState" role="status">目前未連線。</p>
 </div>
-<div class="prefGroup"><h3>星衡 v1.6.0 · 攬星</h3>
+<div class="prefGroup"><h3>星衡 v1.6.1 · 潮汐</h3>
   <div class="flex"><button class="chip" id="updates">查看新版</button><button class="chip" id="report">回報問題</button><button class="chip" id="restore">還原預設設定</button></div>
   <p id="updateStatus" role="status"></p>
   <details id="logPanel"><summary>本次執行記錄</summary>
@@ -239,7 +239,7 @@
     <div class="boardTips">
       <div><strong>01　打開物品頁</strong><span>讓格子完整入鏡，移開浮動說明，取消反白搜尋。</span></div>
       <div><strong>02　整頁辨識</strong><span>按一次只讀一張圖。在本機辨識，截圖不會上傳。</span></div>
-      <div><strong>03　比對原格</strong><span>點排行標出位置。底材分開列，圖示相同時請核對。</span></div>
+      <div><strong>03　比對原格</strong><span>D、C、Ex 換算後列出最低與最高價。點排行看原格。</span></div>
     </div>
     <div class="boardTry"><button id="boardTry" class="secondary">試看價格排行</button></div>
   </div>
@@ -264,18 +264,20 @@
     </div>
     <div class="boardRight">
       <div class="boardFilters">
-        <select id="boardSort" aria-label="排列方式"><option value="desc">價格高到低</option><option value="asc">價格低到高</option><option value="position">原始位置</option></select>
+        <select id="boardSort" aria-label="排列方式"><option value="desc">最高價優先</option><option value="asc">最低價優先</option><option value="median">中位價優先</option><option value="position">原始位置</option></select>
         <select id="boardScope" aria-label="價值計算"><option value="each">單件</option><option value="total">整疊</option></select>
         <select id="boardUnit" aria-label="排行單位"></select>
       </div>
       <details id="boardRates">
         <summary><span id="boardRateNote"></span><span>匯率</span></summary>
-        <p>填入遊戲市集看到的兌價。只用於本次掃價，空白沿用同聯盟至少 3 位賣家的中位數。沒有匯率時依原幣分組。</p>
-        <div class="boardTools"><label>1 神聖石<input type="number" step="any" min="0.000001" id="rateDivine" placeholder="崇高石"></label><label>1 混沌石<input type="number" step="any" min="0.000001" id="rateChaos" placeholder="崇高石"></label>
+        <div class="boardRateSource"><span id="boardRateSources"></span><button id="boardRateRefresh" class="chip">更新匯率</button></div>
+        <p>可填入遊戲市集的即時兌價，僅用於本頁。留空再按套用可恢復自動匯率。缺少匯率時分幣列出。</p>
+        <div class="boardTools"><label>1 D 兌 Ex<input type="number" step="any" min="0.000001" id="rateDivine" placeholder="崇高石"></label><label>1 C 兌 Ex<input type="number" step="any" min="0.000001" id="rateChaos" placeholder="崇高石"></label>
         <button id="boardRateApply" class="chip">套用</button></div>
       </details>
       <div class="boardKicker"><span id="boardStatus" role="status"></span><button id="boardRun" class="chip">查整頁</button></div>
       <progress id="boardProgress" value="0" max="1" aria-label="查價進度"></progress>
+      <div id="boardRange" aria-label="本頁可比價格" hidden></div>
       <div id="boardList" aria-label="掃價排行"></div>
       <small id="boardFoot"></small>
     </div>
@@ -294,9 +296,9 @@
 <dialog id="utility"><div class="heading"><h2><svg><use href="#stars"/></svg>星衡工具</h2><button class="link" data-close>關閉</button></div>
 <div id="utilityTabs" class="tabs"></div><div id="utilityBody"></div></dialog>
 <dialog id="guide"><div class="heading"><h2>使用星衡</h2><button class="link" id="close">關閉</button></div>
-<p class="manualLink"><a href="./manual/" target="_blank" rel="noopener">開啟圖解使用手冊 ↗</a>　<a href="https://github.com/henryaa/poe-tw-price/releases/download/v1.6.0/XingHeng-Manual-v1.6.0.pdf">下載 PDF</a></p>
+<p class="manualLink"><a href="./manual/" target="_blank" rel="noopener">開啟圖解使用手冊 ↗</a>　<a href="https://github.com/henryaa/poe-tw-price/releases/download/v1.6.1/XingHeng-Manual-v1.6.1.pdf">下載 PDF</a></p>
 <ol><li>先選擇遊戲與台服聯盟。新聯盟可自訂完整名稱。右上「更多」（⋯）可開啟工具箱、設定與使用說明。</li>
-<li>二代商店和祭祀可按「更多 → 整頁掃價」。Windows 在遊戲內按 Ctrl + Shift + G，只擷取一次，會自動查價並排序。手動框選可修正格線。底材報價不含隨機詞綴，請核對原件。網頁版可選截圖辨識，單件前往交易站查價。</li>
+<li>二代商店和祭祀可按「更多 → 整頁掃價」。Windows 在遊戲內按 Ctrl + Shift + G，只擷取一次，會換算 D、C、Ex，列出最低與最高掛價。手動框選可修正格線。底材報價不含隨機詞綴，請核對原件。網頁版可選截圖辨識，單件前往交易站查價。</li>
 <li>沒裝備可貼時，按「找裝備」。選部位，或輸入底材、傳奇名稱後從清單挑選。可選「跑速能盾鞋」試用，點常用條件或「＋ 自選詞綴」指定數值。填最高單價時也要選通貨，按「＋ 追價」可沿用這些條件。</li>
 <li>在遊戲裡把游標移到物品上，按 Ctrl + C，再到這裡按 Ctrl + V。二代可用 Ctrl + Alt + C 複製進階詞綴。</li>
 <li>Windows 版預設按 Ctrl + D 快查，按住 Ctrl 或移入浮窗可繼續操作。Ctrl + Alt + D 鎖定面板，Esc 收起。也可以在設定中改用獨立視窗。</li>

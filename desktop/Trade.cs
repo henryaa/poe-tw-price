@@ -31,7 +31,7 @@ namespace XingHeng {
                 AllowAutoRedirect = false, UseCookies = false,
                 AutomaticDecompression = DecompressionMethods.Deflate | DecompressionMethods.GZip
             }) { Timeout = TimeSpan.FromSeconds(18), MaxResponseContentBufferSize = 8000000 };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("PoETWPrice/1.6.0 (contact: https://github.com/henryaa/poe-tw-price)");
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("PoETWPrice/1.6.1 (contact: https://github.com/henryaa/poe-tw-price)");
             http.DefaultRequestHeaders.Accept.ParseAdd("application/json");
         }
 
@@ -104,6 +104,7 @@ namespace XingHeng {
                 string id=(string)row["id"];
                 if(!string.IsNullOrWhiteSpace(id)&&id.Length<=60)list.Add(id);
             }
+            if(game==2)RememberSeason(list);
             return list;
         }
         static string Text(Map map,string key) {

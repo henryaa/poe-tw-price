@@ -1,7 +1,7 @@
 import {$,button,choices,go,native,node,send,setText,showDialog,toast} from './ui.mjs'
 import {publicLink} from './analysis.mjs'
 import {cropGrid,recognitionIndex,scanBoard} from './board-vision.mjs'
-import {ScanQueue,measureCoins,spotName,priceItem,labelCoin,ratesFor,lineFor,rankings,currentRates,uniqueTasks,validateQuantity} from './board.mjs'
+import {ScanQueue,measureCoins,spotName,priceItem,labelCoin,ratesFor,lineFor,rankings,rateBook,readPrices,shortCoin,equivalents,boardExtremes,uniqueTasks,validateQuantity} from './board.mjs'
 
 let templates
 async function library(){
@@ -81,6 +81,9 @@ export class BoardPanel {
       if(this.queue.running){this.queue.stop('已暫停');this.update()}
       else this.run(this.queue.message==='查詢完成',true)
     }
+    $('boardRateRefresh').onclick=()=>{
+      if(!this.queue.running&&this.queue.message==='查詢完成')this.run('rates',true)
+    }
     choices($('boardUnit'),measureCoins,'divine')
     for(const k of ['boardSort','boardScope','boardUnit'])$(k).onchange=()=>{this.update();$('boardList').scrollTop=0}
     $('boardRateApply').onclick=()=>{
@@ -136,7 +139,7 @@ export class BoardPanel {
     $('boardIntro').hidden=false
     $('boardTry').disabled=false
     $('boardText').value=''
-    for(const id of ['boardList','boardPicked','boardMatches','boardChoices'])$(id).replaceChildren()
+    for(const id of ['boardRange','boardList','boardPicked','boardMatches','boardChoices'])$(id).replaceChildren()
     for(const c of [$('boardCrop'),$('boardMap')])c.width=c.height=1
   }
   get cache(){return this.example?this.demoCache:this.queue.cache}
@@ -195,7 +198,12 @@ export class BoardPanel {
     this.grid={cols:12,rows:8,x:0,y:0,dx:50,dy:50}
     this.lines=chooseDemo.map(([col,row,w,h,name,price,coin])=>{
       const rowInfo=lineFor({at:spotName(col,row),col,row,w,h,name,certain:!!name,suggestions:name?[name]:['崇高石','高階崇高石','完美崇高石']},this.market,this.league)
-      if(rowInfo.task)this.demoCache.set(rowInfo.task.key,{prices:[{price,coin,count:5}],time:Date.now()})
+      if(rowInfo.task){
+        const offers=name==='獵首'?[[110,'chaos'],[6,'divine'],[650,'exalted']]:
+          [[price,coin],[price*1.05,coin],[price*1.1,coin]]
+        const prices=readPrices(offers.map(([amount,currency],seller)=>({amount,currency,seller,units:1})))
+        this.demoCache.set(rowInfo.task.key,{prices,time:Date.now()})
+      }
       return rowInfo
     })
     this.manual={divine:100,chaos:5}
@@ -228,19 +236,97 @@ export class BoardPanel {
     }
     this.draw();this.detail()
   }
+  rateView(pending){
+    const {queue,manual,sources,example}=this
+    const codes=['divine','chaos']
+    const at=(n,full=false)=>new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hourCycle:'h23',
+      ...(full?{month:'2-digit',day:'2-digit'}:{}),hour:'2-digit',minute:'2-digit'}).format(n)
+    const label=k=>{
+      const r=sources.get(k)
+      if(!r)return '缺匯率'
+      if(r.kind==='manual')return example?'示意':'手填'
+      return (r.kind==='hourly'?'分時 ':'掛單 ')+at(r.time)
+    }
+    const detail=codes.map(k=>{
+      const t=sources.get(k)
+      const desc=label(k)
+      const info=t?.kind==='hourly'?'編年史台服 '+at(t.time,true)+'–'+at(t.time+3600000)+' 成交':
+        t?.kind==='listing'?'台服掛單 '+at(t.time,true)+' · '+t.count+' 位賣家':desc
+      return shortCoin(k)+'　'+info
+    })
+    const kind=label(codes[0])===label(codes[1])?label(codes[0]):''
+    const note=codes.map(k=>'1 '+shortCoin(k)+' = '+(sources.has(k)?number(sources.get(k).price)+' Ex':'—')).join('　')
+    $('boardRates').hidden=!native&&!example
+    $('boardRateNote').textContent=pending?'正在更新台服 D、C、Ex 匯率…':
+      (sources.size?note+'　'+(kind||'來源詳見匯率'):'缺匯率 · 依原幣分組')
+    $('boardRateSources').textContent=pending?'更新後將重新換算本頁價格。':detail.join('\n')
+    $('boardRateRefresh').hidden=example||!native
+    $('boardRateRefresh').disabled=queue.running||queue.message!=='查詢完成'
+    $('boardRateRefresh').title=Object.keys(manual).length?'手填匯率仍優先，清空欄位再套用可恢復自動換算。':'只更新匯率，沿用本頁物品掛單。'
+  }
+  extremes(unit){
+    const el=$('boardRange'),range=boardExtremes(this.results,unit)
+    el.replaceChildren();el.hidden=!range||!native&&!this.example
+    if(el.hidden)return
+    const tag=range.base?'底材':this.queue.running?'已查':range.partial?'可比':'本頁'
+    for(const [r,k,name] of [[range.low,'min','最低'],[range.high,'max','最高']]){
+      const b=button('',()=>this.select(r.line,true),'boardEdge '+k)
+      b.append(node('span',tag+name+' · '+r.line.at),node('strong',number(r.quote[k])+' '+shortCoin(unit)))
+      b.title=r.line.name+' · 點選對照原格'
+      el.append(b)
+    }
+  }
+  valueCell(q,end){
+    const x=end==='min'?q.low:q.high
+    const cell=node('span','','boardValue '+end)
+    const caption=(end==='min'?'最低價':'最高價')+' '+number(x.value)+' '+labelCoin(q.unit,this.market.db)
+    cell.setAttribute('aria-label',caption)
+    const estimated=x.coin!==q.unit
+    const formatted=number(x.value)+' '+shortCoin(q.unit)
+    cell.append(node('strong',(estimated?'≈ ':'')+formatted))
+    if(estimated)cell.append(node('small',number(x.native)+' '+shortCoin(x.coin)))
+    cell.title=caption+(estimated?'，原價 '+number(x.native)+' '+labelCoin(x.coin,this.market.db):'')
+    return cell
+  }
+  valueTable(q){
+    const table=node('table','','boardPrices')
+    const headers=node('tr')
+    headers.append(node('th',$('boardScope').value==='total'?'整疊':'單件'))
+    const eq=equivalents(q,this.rates)
+    if(!eq.some(p=>p.coin===q.unit))eq.unshift({coin:q.unit,min:q.min,max:q.max})
+    for(const p of eq){
+      const name=labelCoin(p.coin,this.market.db)
+      const head=node('th',shortCoin(p.coin))
+      head.title=name;head.setAttribute('aria-label',name)
+      headers.append(head)
+    }
+    table.append(headers)
+    for(const [key,title] of [['min','最低價'],['max','最高價']]){
+      const row=node('tr','',key)
+      row.append(node('th',title))
+      for(const p of eq){
+        const cell=node('td',p[key]==null?'—':number(p[key]))
+        cell.title=labelCoin(p.coin,this.market.db)+(p[key]==null?' 暫缺匯率':'')
+        row.append(cell)
+      }
+      table.append(row)
+    }
+    return table
+  }
   update(tick=false){
     if(!$('board').open||$('boardBody').hidden||!this.grid)return
     if(tick){$('boardStatus').textContent=(this.queue.total-this.queue.remaining)+' / '+this.queue.total+'　'+this.queue.message;return}
     const {cache,league,manual,lines,queue}=this
     const total=$('boardScope').value==='total',mode=$('boardSort').value,unit=$('boardUnit').value
-    this.results=rankings(lines,cache,league,{total,unit,mode,manual})
+    const pending=!!(native&&!this.example&&queue.pendingRates)
+    const {rates,sources}=rateBook(cache,league,manual)
+    this.rates=rates;this.sources=sources
+    this.results=rankings(lines,cache,league,{total,unit,mode,rates,pending})
     const offered=this.results.filter(r=>r.quote).length,unknown=lines.filter(l=>!l.task).length
-    const absent=this.results.filter(r=>r.group===4&&r.entry&&!r.entry.error).length
-    $('boardCount').textContent=lines.length+' 個位置 · '+(native||this.example?'有價 '+offered+' · ':'')+'待核 '+unknown+(absent?' · 無掛單 '+absent:'')
-    const rates=currentRates(cache,league,manual)
-    const notes=[['divine','神聖'],['chaos','混沌']].map(([k,t])=>t+' '+(rates.has(k)?number(rates.get(k)):'—'))
-    $('boardRateNote').textContent=this.example?'示範匯率 · 可試算':rates.size===1?'暫無匯率 · 依原幣分組':(Object.keys(manual).length?'含手填 · ':'')+notes.join(' ／ ')+' 崇高'
-    $('boardRates').hidden=!native&&!this.example
+    const absent=this.results.filter(r=>r.group===4&&r.entry&&!r.entry.error&&!r.entry.prices?.length).length
+    $('boardCount').textContent=lines.length+' 個位置 · '+((native||this.example)&&!pending?'有價 '+offered+' · ':'')+'待核 '+unknown+(absent?' · 無掛單 '+absent:'')
+    this.rateView(pending)
+    this.extremes(unit)
     $('boardStatus').textContent=this.example?'試用範例 · 價格、圖示與匯率均為示意':!native?'點選物品可帶往台服交易站':
       (queue.running?(queue.total-queue.remaining)+' / '+queue.total+'　':'')+queue.message
     $('boardRun').textContent=queue.running?'暫停':queue.message==='查詢完成'?'重新查價':'繼續查價'
@@ -251,7 +337,7 @@ export class BoardPanel {
       $('boardProgress').value=queue.total-queue.remaining
     }
     $('boardFoot').textContent=this.example?'試用資料並非當前市價。選擇截圖即可辨識自己的物品頁。':native?
-      '台服首批掛單，每位賣家取最低單價後算中位數。'+(total?'整疊依核對的數量計算，預設 1 件。':'預設單件價，不含金幣或貢品。')+' 同一條件快取 2 分鐘。':'Windows 版可自動查整頁掛單並排序。圖示只能辨識外觀，請核對原件。'
+      '依首批有效掛單換算高低價，非成交價。中位數每位賣家只計最低價。'+(total?'整疊依核對數量計算。':'單件價不含金幣或貢品。'):'Windows 版可自動查整頁掛單並排序。圖示只能辨識外觀，請核對原件。'
     const list=$('boardList'),pos=list.scrollTop
     const focus=list.contains(document.activeElement)?document.activeElement.dataset.spot:null
     const active=this.results.find(r=>r.line===this.selection)
@@ -264,7 +350,12 @@ export class BoardPanel {
       const section=mode==='position'?'原始位置':!native&&!this.example?l.task?'已辨識':'待核對':
         heading[r.group]+([1,3].includes(r.group)?' · '+labelCoin(q.unit,this.market.db):'')
       if(section!==last){
-        nodes.push(node('h4',section,'boardGroup'));last=section;rank=0
+        const group=node('h4','','boardGroup')
+        group.append(node('span',section))
+        if((native||this.example)&&(r.group<=3||mode==='position')){
+          group.append(node('span','最低價','min'),node('span','最高價','max'))
+        }
+        nodes.push(group);last=section;rank=0
       }
       const b=button('',()=>this.select(l),'boardLine')
       b.dataset.spot=l.at;b.setAttribute('aria-pressed',String(this.selection===l))
@@ -281,18 +372,18 @@ export class BoardPanel {
       const guess=l.suggestions[0]
       const title=l.name||(!guess?'無法確認':'可能是'+guess)
       description.append(node('strong',title+(l.quantity>1?' ×'+l.quantity:'')))
-      const prices=node('span','','boardValue')
-      if(q){
-        const currency=labelCoin(q.unit,this.market.db)
-        prices.append(node('strong',(q.estimated?'≈ ':'')+number(q.amount)+' '+currency))
-        prices.append(node('small',q.estimated?number(q.native)+' '+labelCoin(q.coin,this.market.db):q.count<3&&q.count>0?'樣本少':''))
+      const sample=q?.count?q.count+' 位'+(q.count<3?' · 樣本少':''):
+        l.suggestions.length>1&&!l.name?'候選 '+l.suggestions.length+' 項':''
+      description.append(node('small',[l.type,mode==='median'&&q?'中位 '+number(q.amount)+' '+shortCoin(q.unit):sample,
+        q?.others.length?'另有未換算':''].filter(Boolean).join(' · ')))
+      b.append(place,description)
+      if(q&&(native||this.example)){
+        b.append(this.valueCell(q,'min'),this.valueCell(q,'max'))
       }else{
-        const note=!l.task?'核對名稱':entry?.error?'查詢失敗':entry?'無掛單':!native?'前往查價':
+        const note=!l.task?'核對名稱':!native?'前往查價':pending?'待換算':entry?.error?'查詢失敗':entry?'無掛單':
           l.task===queue.current?.task?'查詢中…':queue.running?'排隊中':'尚無報價'
-        prices.append(node('small',note))
+        b.append(node('small',note,'boardEmpty'))
       }
-      description.append(node('small',[l.type,q?.count?q.count+' 位賣家':l.suggestions.length>1&&!l.name?'候選 '+l.suggestions.length+' 項':''].filter(Boolean).join(' · ')))
-      b.append(place,description,prices)
       nodes.push(b)
     }
     list.replaceChildren(...nodes)
@@ -315,13 +406,24 @@ export class BoardPanel {
       if(link.length>18500){this.notice('交易連結過長，請改用一般物品查價。');return}
       go(link)
     },'chip'))
-    const value=q?number(q.price)+' '+labelCoin(q.coin,this.market.db)+'／件 · '+countUnits(q):entry?.error||
-      (!l.task?'外觀不明或同圖多名，請選擇名稱或貼上物品。':entry?'這批沒有可比較的掛單。':native?this.queue.running?'正在等候台服報價。':'按「繼續查價」取得報價。':'可開啟台服搜尋這件物品。')
-    const hint=l.type==='底材'?'只有底材參考價，無法從圖示看到隨機詞綴。':l.type==='傳奇'?'傳奇同名行情，數值與版本請核對原件。':l.type==='通貨'?'數量 '+l.quantity+' 件。若有堆疊，請核對數量。':l.type==='含詞綴'?'已採用貼上物品的預設查價條件。':''
-    if(this.example){
-      actions.replaceChildren(node('small','範例位置 · '+(l.col+1)+' 欄 '+(l.row+1)+' 列'))
+    box.append(caption)
+    if(q&&(native||this.example)){
+      const info=node('p','中位 '+number(q.amount)+' '+shortCoin(q.unit)+' · '+countUnits(q)+(q.listings?' · '+q.listings+' 筆':''))
+      const src=node('small','原始掛價　最低 '+number(q.low.native)+' '+shortCoin(q.low.coin)+'　最高 '+number(q.high.native)+' '+shortCoin(q.high.coin),'boardOriginal')
+      box.append(this.valueTable(q),info)
+      if(q.count&&q.estimated)box.append(src)
+      for(const extra of q.others){
+        box.append(node('small','另外列出（未換算）　'+number(extra.min)+' ～ '+number(extra.max)+' '+labelCoin(extra.unit,this.market.db),'boardUnpriced'))
+      }
+    }else{
+      const value=entry?.error||(!l.task?'外觀不明或同圖多名，請選擇名稱或貼上物品。':!native?'可開啟台服搜尋這件物品。':
+        this.queue.pendingRates?'正在更新匯率，完成後會重排。':entry?'這批沒有可比較的掛單。':this.queue.running?'正在等候台服報價。':'按「繼續查價」取得報價。')
+      box.append(node('p',value))
     }
-    box.append(caption,node('p',value),actions)
+    if(this.example){
+      caption.append(node('span','第 '+(l.col+1)+' 欄 · 第 '+(l.row+1)+' 列'))
+    }else box.append(actions)
+    const hint=l.type==='底材'?'僅供底材參考，不含隨機詞綴。':l.type==='傳奇'?'同名傳奇，請核對數值與版本。':l.type==='通貨'?'數量 '+l.quantity+' 件，請核對堆疊。':l.type==='含詞綴'?'已採用貼上物品的預設查價條件。':''
     if(hint)box.append(node('small',hint))
   }
   draw(){

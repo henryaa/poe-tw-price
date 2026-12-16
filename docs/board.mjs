@@ -1,10 +1,12 @@
-import {money,request,summarize} from './core.mjs'
+import {money,request} from './core.mjs'
 import {analyze,plan,formatQueryBody} from './analysis.mjs'
 
-const coins=['divine','exalted','chaos']
-export const measureCoins=coins.map(k=>[k,money[k]])
+const coins=['divine','chaos','exalted']
+export const shortCoin=c=>({divine:'D',chaos:'C',exalted:'Ex'})[c]||c
+export const measureCoins=coins.map(k=>[k,money[k]+' '+shortCoin(k)])
 export const baseCoin='exalted'
 export const maxAge=120000
+export const rateAge=30000
 const good=n=>Number.isFinite(n)&&n>0
 export const labelCoin=(c,db)=>money[c]||db?.currencies?.get(c)||c
 export const spotName=(col,row)=>String.fromCharCode(65+col)+(row+1)
@@ -49,38 +51,115 @@ export function lineFor(hit,market,league){
   }
   return line
 }
+// 只保留匿名編號與單價。上下限涵蓋本批全部有效掛單，中位數才按賣家去重。
+function median(values){
+  const ordered=values.slice().sort((a,b)=>a-b),n=ordered.length
+  return ordered[(n-1)>>1]+(ordered[n>>1]-ordered[(n-1)>>1])/2
+}
 export function readPrices(rows){
-  const groups=summarize((rows||[]).filter(r=>r&&good(Number(r.units))&&good(Number(r.amount))&&
-    typeof r.currency==='string'&&r.currency.length<=100))
-  return groups.filter(g=>good(g.median)).map(g=>({coin:g.currency,price:g.median,count:g.listings.length}))
+  const groups=new Map(),sellers=new Map()
+  for(const r of Array.isArray(rows)?rows:[]){
+    if(!r||!good(Number(r.amount))||!good(Number(r.units))||
+      (r.stock!=null&&!good(Number(r.stock)))||typeof r.currency!=='string'||!r.currency.trim()||r.currency.length>100)continue
+    const coin=r.currency,price=r.amount/r.units
+    if(!good(price))continue
+    const seller=r.seller??Symbol()
+    if(!sellers.has(seller))sellers.set(seller,sellers.size)
+    const id=sellers.get(seller)
+    if(!groups.has(coin))groups.set(coin,{min:price,max:price,listings:0,best:new Map()})
+    const group=groups.get(coin)
+    group.min=Math.min(group.min,price);group.max=Math.max(group.max,price)
+    group.listings++
+    group.best.set(id,Math.min(group.best.get(id)??Infinity,price))
+  }
+  return [...groups].map(([coin,{best,min,max,listings}])=>({
+    coin,min,max,listings,price:median([...best.values()]),count:best.size,samples:[...best]
+  })).sort((a,b)=>b.count-a.count)
 }
 
-export function conversion(prices,rates,unit,quantity=1){
-  const curr=rates.get(unit)
-  const selected=prices?.find(p=>p.coin===unit&&p.count>=3)||
-    prices?.find(p=>p.count>=3&&rates.has(p.coin)&&curr)||prices?.find(p=>p.coin===unit||rates.has(p.coin)&&curr)||prices?.[0]
-  if(!selected||!good(selected.price))return null
-  const factor=selected.coin===unit?1:curr&&rates.has(selected.coin)?rates.get(selected.coin)/curr:0
-  const native=selected.price*validateQuantity(quantity),converted=native*factor
-  if(!good(native))return null
-  return {...selected,native,unit:good(converted)?unit:selected.coin,amount:good(converted)?converted:native,
-    estimated:good(converted)&&selected.coin!==unit,comparable:good(converted)}
-}
-export function currentRates(cache,league,manual={}){
-  const rates=new Map([[baseCoin,1]])
+const hour=3600000
+const validRate=n=>good(n)&&n>=.000001&&n<=1e9
+export const hourlyTask=league=>({op:'boardRates',job:{league},key:JSON.stringify([2,league,'boardRates']),
+  title:'台服分時兌價',rate:'hourly'})
+// 同聯盟掛單優先。若大宗樣本不足，桌面端才會採用已確認聯盟的最近完整時段。
+export function rateBook(cache,league,manual={},now=Date.now()){
+  const rates=new Map([[baseCoin,1]]),sources=new Map()
+  const history=cache.get(hourlyTask(league).key)?.hourly||[]
   for(const task of ratesFor(league)){
-    const q=cache.get(task.key)?.prices?.find(p=>p.coin===baseCoin)
-    if(good(manual[task.rate]))rates.set(task.rate,manual[task.rate])
-    else if(q?.count>=3&&good(q.price))rates.set(task.rate,q.price)
+    const k=task.rate,entry=cache.get(task.key)
+    const q=entry?.prices?.find(p=>p.coin===baseCoin)
+    const last=history.find(p=>p?.coin===k&&validRate(p.price)&&good(p.volume)&&
+      Number.isSafeInteger(p.time)&&p.time%hour===0&&now-p.time>=hour&&now-p.time<3*hour)
+    let info
+    if(validRate(manual[k]))info={price:manual[k],kind:'manual'}
+    else if(q?.count>=3&&validRate(q.price))info={price:q.price,kind:'listing',count:q.count,time:entry.time}
+    else if(last)info={price:last.price,kind:'hourly',volume:last.volume,time:last.time}
+    if(info){rates.set(k,info.price);sources.set(k,info)}
   }
-  return rates
+  return {rates,sources}
 }
-export function rankings(lines,cache,league,{unit='divine',mode='desc',total=false,manual={}}={}){
-  const rates=currentRates(cache,league,manual)
+export function currentRates(cache,league,manual={},now){
+  return rateBook(cache,league,manual,now).rates
+}
+export function factorOf(from,to,rates){
+  if(from===to)return 1
+  const source=rates.get(from),target=rates.get(to)
+  return good(source)&&good(target)?source/target:0
+}
+function rangeOf(entries,target,rates,qty){
+  const best=new Map(),origins=[],fixed=[]
+  let low,high,fixedCount=0,listings=0
+  for(const p of entries){
+    const factor=factorOf(p.coin,target,rates),native=(p.min??p.price)*qty,top=(p.max??p.price)*qty
+    const min=native*factor,max=top*factor
+    if(!good(min)||!good(max)||min>max)continue
+    const coin=p.coin
+    origins.push({coin,min:native,max:top})
+    if(!low||min<low.value)low={coin,native,value:min}
+    if(!high||max>high.value)high={coin,native:top,value:max}
+    listings+=p.listings??p.count??0
+    if(p.samples){
+      for(const [seller,price] of p.samples){
+        const n=price*qty*factor
+        if(good(n))best.set(seller,Math.min(best.get(seller)??Infinity,n))
+      }
+    }else{
+      // 計價通貨本身以面額顯示，不將它當成一位賣家。
+      fixed.push(p.price*qty*factor)
+      fixedCount+=p.count??0
+    }
+  }
+  if(!low||!high||(!best.size&&!fixed.length))return null
+  return {unit:target,min:low.value,max:high.value,low,high,amount:median([...best.values(),...fixed]),
+    count:best.size+fixedCount,listings,origins,estimated:origins.some(p=>p.coin!==target)}
+}
+// 先逐筆折算，再找上下限。遇到缺匯率的通貨時，永遠不把兩種單位的數字放進同一區間。
+export function conversion(prices,rates,unit,quantity=1){
+  const groups=new Map(),qty=validateQuantity(quantity)
+  for(const p of prices||[]){
+    if(!good(p?.price)||!p.coin)continue
+    const target=factorOf(p.coin,unit,rates)?unit:factorOf(p.coin,baseCoin,rates)?baseCoin:p.coin
+    if(!groups.has(target))groups.set(target,[])
+    groups.get(target).push(p)
+  }
+  const ranges=[...groups].map(([c,rows])=>rangeOf(rows,c,rates,qty)).filter(Boolean)
+  const priority=r=>r.unit===unit?0:r.unit===baseCoin?1:2
+  ranges.sort((a,b)=>priority(a)-priority(b)||b.count-a.count)
+  const [first,...others]=ranges
+  return first?{...first,comparable:first.unit===unit,others}:null
+}
+export function equivalents(quote,rates){
+  if(!quote)return []
+  return coins.map(coin=>{
+    const f=factorOf(quote.unit,coin,rates)
+    return {coin,min:f?quote.min*f:null,max:f?quote.max*f:null}
+  })
+}
+export function rankings(lines,cache,league,{unit='divine',mode='desc',total=false,manual={},rates=currentRates(cache,league,manual),pending=false}={}){
   const records=lines.map(line=>{
     const entry=line.task?cache.get(line.task.key):null
     const q=line.coin?[{price:1,coin:line.coin,count:0}]:entry?.prices
-    const quote=conversion(q,rates,unit,total?line.quantity:1)
+    const quote=pending?null:conversion(q,rates,unit,total?line.quantity:1)
     const group=!line.task?5:!quote?4:line.type==='底材'?2+(quote.comparable?0:1):quote.comparable?0:1
     return {line,quote,group,entry}
   })
@@ -90,8 +169,23 @@ export function rankings(lines,cache,league,{unit='divine',mode='desc',total=fal
     if(a.group!==b.group)return a.group-b.group
     if(!a.quote||!b.quote)return place(a,b)
     if(a.quote.unit!==b.quote.unit)return a.quote.unit.localeCompare(b.quote.unit)
-    return (mode==='asc'?1:-1)*(a.quote.amount-b.quote.amount)||place(a,b)
+    const diff=mode==='asc'?a.quote.min-b.quote.min:mode==='median'?b.quote.amount-a.quote.amount:b.quote.max-a.quote.max
+    return diff||place(a,b)
   })
+}
+export function boardExtremes(records,unit){
+  // 比較同一單位、同一種類的物品。只有底材時，明標為底材並另算。
+  const available=records.filter(r=>r.quote)
+  const items=available.filter(r=>r.line.type!=='底材')
+  const pool=items.length?items:available
+  const targets=pool.filter(r=>r.quote.unit===unit)
+  if(!targets.length)return null
+  let low=targets[0],high=targets[0]
+  for(const r of targets){
+    if(r.quote.min<low.quote.min)low=r
+    if(r.quote.max>high.quote.max)high=r
+  }
+  return {low,high,base:!items.length,partial:targets.length!==pool.length||targets.some(r=>r.quote.others.length)}
 }
 export function uniqueTasks(lines,league){
   const work=new Map()
@@ -100,9 +194,10 @@ export function uniqueTasks(lines,league){
     work.set(line.task.key,line.task)
   }
   if(!work.size&&!lines.some(l=>l.coin))return []
-  return [...ratesFor(league),...work.values()]
+  return [...ratesFor(league),hourlyTask(league),...work.values()]
 }
 export function queueItem(task){
+  if(task.op==='boardRates')return {action:'boardRates',game:2,league:task.job.league}
   return {action:'price',game:2,league:task.job.league,op:task.op,body:task.body}
 }
 
@@ -117,11 +212,17 @@ export class ScanQueue{
     this.stop()
     this.buffer=Number.isInteger(buffer)?Math.max(0,Math.min(buffer,3)):0
     const now=this.clock()
-    if(!keep)this.active=new Set()
-    for(const [key,entry] of this.cache)if((!this.active.has(key)&&now-entry.time>maxAge)||entry.error)this.cache.delete(key)
+    if(!keep||!this.active)this.active=new Set()
+    for(const [key,entry] of this.cache){
+      const age=now-entry.time
+      const expired=entry.rate?age>=rateAge||Math.floor(entry.time/hour)!==Math.floor(now/hour):
+        age>=maxAge&&!this.active.has(key)
+      if(expired||age<0||(entry.error&&force!=='rates'))this.cache.delete(key)
+    }
     this.active=new Set(work.map(task=>task.key))
     while(this.cache.size>360)this.cache.delete(this.cache.keys().next().value)
-    if(force)for(const t of work)this.cache.delete(t.key)
+    if(force)for(const t of work)if(force!=='rates'||t.rate)this.cache.delete(t.key)
+    if(force==='rates')work=work.filter(t=>t.rate)
     this.total=work.length
     this.rest=work.filter(t=>!this.cache.has(t.key)).map(task=>({task,attempts:0}))
     this.failures=0;this.message=''
@@ -131,6 +232,7 @@ export class ScanQueue{
     clearTimeout(this.timer)
     this.running=false;this.waiting=false;this.current=null;this.rest=[];this.message=message
   }
+  get pendingRates(){return !!this.current?.task.rate||this.rest.some(x=>x.task.rate)}
   get remaining(){return this.rest.length+(this.current?1:0)}
   step(){
     clearTimeout(this.timer)
@@ -142,9 +244,10 @@ export class ScanQueue{
     }
     const now=this.clock()
     const at=t=>Math.max(this.until.any,this.until[t.task.op]||0)
-    const next=this.rest.findIndex(t=>at(t)<=now)
+    const pending=this.pendingRates
+    const next=this.rest.findIndex(t=>(!pending||t.task.rate)&&at(t)<=now)
     if(next<0){
-      const wait=Math.min(...this.rest.map(at))-now
+      const wait=Math.min(...this.rest.filter(t=>!pending||t.task.rate).map(at))-now
       this.message=wait>5000?'交易站等待 '+Math.ceil(wait/1000)+' 秒後自動繼續':'等待查詢間隔 '+Math.ceil(wait/1000)+' 秒'
       this.timer=setTimeout(()=>this.step(),Math.max(10,Math.min(wait,1000)))
       this.update(this.waiting);this.waiting=true
@@ -180,13 +283,16 @@ export class ScanQueue{
         this.stop('交易站要求等待 '+msg.retry+' 秒。稍後按「繼續查價」。')
         this.update();return true
       }
-      this.cache.set(task.key,{time:now,error:msg.error,prices:[]})
+      this.cache.set(task.key,{time:now,error:msg.error,prices:[],rate:!!task.rate})
       if(++this.failures>=3||msg.error.includes('無法提供匿名報價')){
         this.stop('已暫停 · '+msg.error);this.update();return true
       }
     }else{
       this.failures=0
-      this.cache.set(task.key,{time:now,prices:readPrices(msg.rows)})
+      if(task.op==='boardRates'){
+        const hourly=Array.isArray(msg.hourly)?msg.hourly.slice(0,2):[]
+        this.cache.set(task.key,{time:now,hourly,rate:true})
+      }else this.cache.set(task.key,{time:now,prices:readPrices(msg.rows),rate:!!task.rate})
     }
     this.step();return true
   }

@@ -38,7 +38,7 @@ foreach ($file in 'page.html','page.css','page.mjs') {
 foreach ($script in 'HeadlessWrapper.lua','_SimpleGraphic.def.lua','Compute.lua') {
     $flags += "/resource:$PSScriptRoot\desktop\pob\$script,pob.$script"
 }
-& $compiler @flags "$PSScriptRoot\desktop\PoB.cs" "$PSScriptRoot\desktop\LiveMarket.cs" "$PSScriptRoot\desktop\Program.cs" "$PSScriptRoot\desktop\Adventure.cs" "$PSScriptRoot\desktop\PreferenceBridge.cs" "$PSScriptRoot\desktop\Trail.cs" "$PSScriptRoot\desktop\TrailCard.cs" "$PSScriptRoot\desktop\Markers.cs" "$PSScriptRoot\desktop\Trade.cs" "$PSScriptRoot\desktop\Location.cs" "$PSScriptRoot\desktop\Profiles.cs" "$PSScriptRoot\desktop\Game.cs" "$PSScriptRoot\desktop\Overlay.cs" "$PSScriptRoot\desktop\Recognition.cs" "$PSScriptRoot\desktop\BoardCapture.cs"
+& $compiler @flags "$PSScriptRoot\desktop\PoB.cs" "$PSScriptRoot\desktop\LiveMarket.cs" "$PSScriptRoot\desktop\Program.cs" "$PSScriptRoot\desktop\Adventure.cs" "$PSScriptRoot\desktop\PreferenceBridge.cs" "$PSScriptRoot\desktop\Trail.cs" "$PSScriptRoot\desktop\TrailCard.cs" "$PSScriptRoot\desktop\Markers.cs" "$PSScriptRoot\desktop\Trade.cs" "$PSScriptRoot\desktop\Location.cs" "$PSScriptRoot\desktop\Profiles.cs" "$PSScriptRoot\desktop\Game.cs" "$PSScriptRoot\desktop\Overlay.cs" "$PSScriptRoot\desktop\Recognition.cs" "$PSScriptRoot\desktop\BoardCapture.cs" "$PSScriptRoot\desktop\BoardRates.cs"
 if ($LASTEXITCODE -ne 0) { throw 'Compilation failed' }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'licenses') -Destination $out -Recurse -Force
 foreach ($file in 'README.md','NOTICE.md','LICENSE') {
