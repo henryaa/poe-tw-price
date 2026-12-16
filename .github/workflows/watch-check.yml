@@ -29,7 +29,7 @@ jobs:
         run: |
           ./build.ps1
           $compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
-          & $compiler /nologo /target:exe /platform:x64 /codepage:65001 "/out:$PWD\build\WatchSignals.exe" "$PWD\tests\WatchSignals.cs"
+          & $compiler /nologo /target:exe /platform:x64 /codepage:65001 /r:System.Net.Http.dll /r:System.Web.Extensions.dll "/out:$PWD\build\WatchSignals.exe" "$PWD\tests\WatchSignals.cs"
           if ($LASTEXITCODE -ne 0) { throw 'WatchSignals' }
           & "$PWD\build\WatchSignals.exe" "$PWD\build\XingHeng\XingHeng.exe"
           if ($LASTEXITCODE -ne 0) { throw '來源隔離驗證失敗' }
@@ -72,6 +72,13 @@ jobs:
           if ([Reflection.AssemblyName]::GetAssemblyName($exe).Version.ToString() -ne '1.6.5.0') { throw '程式版本不符' }
           if ([Reflection.AssemblyName]::GetAssemblyName($setup).Version.ToString() -ne '1.6.5.0') { throw '安裝程式版本不符' }
           if (Get-ChildItem -LiteralPath $expanded -Filter 'Watch*.exe' -Recurse) { throw '測試程式不應出現在套件中' }
+          $assembly = [Reflection.Assembly]::LoadFile($setup)
+          $package = $assembly.GetManifestResourceStream('XingHeng.package')
+          try {
+            if ((Get-FileHash -InputStream $package -Algorithm SHA256).Hash -ne (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash) { throw '安裝包內容不同' }
+          } finally {
+            $package.Dispose()
+          }
           $lines = foreach ($file in @($archive, $setup)) {
             (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash + '  ' + [IO.Path]::GetFileName($file)
           }

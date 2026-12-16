@@ -14,7 +14,7 @@
 
 ## v1.6.5《聽潮》追價同步
 
-[主畫面示範](preview/watch-live.png)　·　[窄版示範](preview/watch-live-mobile.png)　·　示意掛單使用測試數據
+[監看窗頂欄](preview/watch-monitor.png)　·　[主畫面示範](preview/watch-live.png)　·　[窄版示範](preview/watch-live-mobile.png)　·　示意掛單使用測試數據
 
 - 從傳奇掛單按「追蹤這件裝備的行情」，會帶入傳奇全名、底材、詞綴、聯盟與預算。舊卡若只有底材和傳奇稀有度，且標題與該底材的傳奇名稱完全相符，會自動補上名稱。舊樣本保留並標為「舊底材」。
 - Windows 按「開啟即時追價」先列出符合預算的現有掛單。監看窗上方顯示預算內的賣家數和最低價，按「查看掛單」回主畫面，官網的線上搜尋會繼續執行。
@@ -235,7 +235,7 @@ D、C、Ex 優先列最近完整小時，其餘有資料的通貨採近 24 小�
 
 ## 開發與驗證
 
-- 追價測試用 `node --test tests/watch.test.mjs`。安裝 Playwright 和 Edge 後執行 `node tests/watch-live-ui.cjs`，會以測試掛單驗證主畫面與追價卡，不使用正式交易帳號。`tests/WatchSignals.cs` 可用 .NET Framework 編譯並傳入建置完成的 XingHeng.exe 路徑，檢查追價訊號及匿名代號。`tests/WatchWindow.cs` 使用隔離的 WebView2 目錄與記憶體回應來驗證靜音時的掛單載入訊號。
+- 追價測試用 `node --test tests/watch.test.mjs`。安裝 Playwright 和 Edge 後執行 `node tests/watch-live-ui.cjs`，會以測試掛單驗證主畫面與追價卡，不使用正式交易帳號。`tests/WatchSignals.cs` 可用 .NET Framework 編譯，參照 System.Net.Http.dll、System.Web.Extensions.dll，傳入建置完成的 XingHeng.exe 路徑，檢查匿名查詢、追價訊號及定位代號。`tests/WatchWindow.cs` 使用隔離的 WebView2 目錄與記憶體回應來驗證靜音時的掛單載入訊號。
 
 - 用 `node tests/layout-ui.cjs` 驗證鎖定拖曳區、控制項排除和單列版面。`tests/OverlayChecks.cs` 在獨立的解壓縮副本執行，驗證 WinForms 與 WebView2 鎖定、移動及取消，無須啟動遊戲。
 
