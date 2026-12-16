@@ -77,9 +77,9 @@ export function watchJob(w,capped=true){
 export function matchingOffers(w,rows,capped=false){
   const name=w.body.query.name
   const eligible=filterListings(w,rows).filter(r=>r.currency===w.coin&&(!capped||r.amount/r.units<=w.limit)&&
-    (!name||!r.item?.name||r.item.name===name))
+    (typeof name!=='string'||!name||!r.item?.name||r.item.name===name))
   // 單次查價的 seller 編號會重用。跨批只用桌面端在這次執行期間產生的匿名代號。
-  return summarize(eligible.map(r=>r.watchSeller?{...r,seller:r.watchSeller}:r))[0]
+  return summarize(eligible.map(r=>r.watchId?{...r,seller:r.watchSeller||r.watchId}:r))[0]
 }
 
 // 初次取低價，收到即時訊號改取最新一批，避免第十一名以後的新掛單被低價頁擋住。
@@ -88,18 +88,21 @@ export function liveBatch(w,msg,previous,now=Date.now()){
   const keys=Array.isArray(msg.watchIds)?msg.watchIds:[]
   const ids=new Set(keys)
   const partial=msg.total>first.length
-  const incoming=new Set(first.map(row=>row.watchId))
+  const incoming=new Set([...keys.slice(0,msg.sample??first.length),...first.map(row=>row.watchId)])
+  const items=new Set(first.map(r=>r.watchItem).filter(Boolean))
   const carry=previous&&partial?previous.rows.filter(row=>
-    row.watchId&&!incoming.has(row.watchId)&&!keys.slice(0,msg.sample??first.length).includes(row.watchId)&&
+    row.watchId&&!incoming.has(row.watchId)&&!items.has(row.watchItem)&&
     now-row.seen<15*60*1000&&(ids.has(row.watchId)||msg.total>keys.length)):[]
   const rows=[...first.map(row=>({...row,seen:now})),...carry].slice(0,100)
   const offers=matchingOffers(w,rows,true)?.listings.filter(row=>row.item)||[]
-  const before=new Map(previous?.offers.map(row=>[row.watchSeller||row.watchId,row])||[])
-  for(const row of offers){
-    const old=before.get(row.watchSeller||row.watchId)
-    if(previous&&row.seen===now){
-      if(old&&row.price<old.price)row.change='降價'
-      else if(row.watchId&&row.watchId!==old?.watchId&&!previous.keys.includes(row.watchId))row.change='新增'
+  if(previous){
+    const byItem=new Map(previous.rows.filter(r=>r.watchItem).map(r=>[r.watchItem,r]))
+    const seen=new Map(previous.rows.map(r=>[r.watchId,r]))
+    for(const row of offers){
+      if(!row.watchId||!incoming.has(row.watchId))continue
+      const old=seen.get(row.watchId)||byItem.get(row.watchItem)
+      if(old?.currency===row.currency&&row.price<old.amount/old.units)row.change='降價'
+      else if(!old&&!previous.keys.includes(row.watchId))row.change='新增'
     }
   }
   return {rows,offers,keys,at:now,total:msg.total??rows.length}

@@ -15,6 +15,7 @@ namespace XingHeng {
         readonly Action<string> report;
         readonly Label note=new Label{AutoEllipsis=true};
         string headline="正在開啟…",summary="";
+        internal int Session {get;set;}
         DateTime last=DateTime.MinValue;
         bool silent;
         internal static bool Official(string url){

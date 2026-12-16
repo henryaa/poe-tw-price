@@ -204,9 +204,10 @@ body[data-theme=gilded] .tier.unknown,body[data-theme=gilded] .tier.plain{color:
 #livePrices{margin-top:12px;padding:10px 12px;background:var(--field);border:1px solid var(--border);border-radius:4px;min-width:0;overflow-wrap:anywhere}
 #livePrices summary{cursor:pointer;color:var(--gold);font-size:14px}
 #liveBrief{margin-left:12px;font-weight:500;color:var(--paper)}
-#liveControls{margin:6px 0;gap:8px}
-#liveSelect{flex:1;min-width:0;width:0;height:32px}
-#liveShow{margin-left:auto}
+#liveControls{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;margin:6px 0;gap:8px}
+#liveSelect{display:block;width:100%;height:32px;margin-bottom:4px;font-size:13px}
+#liveShow{font-size:13px}
+.watchChange.reduced{color:#a7dba2;border-color:#435537}
 #liveScope,#liveStatus,#liveRows small{display:block;font-size:12px;line-height:1.6;color:var(--muted)}
 #liveStatus{color:var(--jade)}
 #liveRows{max-height:clamp(110px,27dvh,265px);overflow:auto;margin-top:7px;border-top:1px solid var(--border);overscroll-behavior:contain}
