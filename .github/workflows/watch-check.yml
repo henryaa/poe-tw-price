@@ -32,6 +32,15 @@ jobs:
           & $compiler /nologo /target:exe /platform:x64 /codepage:65001 "/out:$PWD\build\WatchSignals.exe" "$PWD\tests\WatchSignals.cs"
           if ($LASTEXITCODE -ne 0) { throw 'WatchSignals' }
           & "$PWD\build\WatchSignals.exe" "$PWD\build\XingHeng\XingHeng.exe"
+          if ($LASTEXITCODE -ne 0) { throw '來源隔離驗證失敗' }
+      - name: 實測離線 WebView2 監看窗
+        shell: pwsh
+        run: |
+          $compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+          $out = Join-Path $PWD 'build/XingHeng'
+          & $compiler /nologo /target:exe /platform:x64 /codepage:65001 "/out:$out\WatchWindow.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Net.Http.dll "/r:$out\Microsoft.Web.WebView2.Core.dll" "/r:$out\Microsoft.Web.WebView2.WinForms.dll" "$PWD\tests\WatchWindow.cs"
+          if ($LASTEXITCODE -ne 0) { throw 'WatchWindow' }
+          & "$out\WatchWindow.exe" "$PWD\build"
       - name: 測試追價清單及主畫面
         if: always()
         shell: pwsh
