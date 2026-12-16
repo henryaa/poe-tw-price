@@ -1,0 +1,53 @@
+name: 星衡追價驗收
+on:
+  push:
+    branches: ['check/watch-live-165']
+permissions:
+  contents: read
+jobs:
+  watch:
+    runs-on: windows-2025
+    if: startsWith(github.event.head_commit.message, '驗證追價')
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - name: 檢查追價模組及條件
+        shell: pwsh
+        run: |
+          node --version
+          node --check docs/watch-ui.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'watch-ui' }
+          node --check docs/finder-ui.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'finder-ui' }
+          node --check docs/app.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'app' }
+          node --test tests/watch.test.mjs
+      - name: 建置 Windows 版並核對官方訊號來源
+        shell: pwsh
+        run: |
+          ./build.ps1
+          $compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+          & $compiler /nologo /target:exe /platform:x64 /codepage:65001 /out:build/WatchSignals.exe tests/WatchSignals.cs
+          if ($LASTEXITCODE -ne 0) { throw 'WatchSignals' }
+          ./build/WatchSignals.exe build/XingHeng/XingHeng.exe
+      - name: 測試追價清單及主畫面
+        if: always()
+        shell: pwsh
+        env:
+          WATCH_PREVIEW: '1'
+        run: |
+          npm install --no-audit --no-fund --no-save --ignore-scripts playwright@1.66.0
+          if ($LASTEXITCODE -ne 0) { throw 'Playwright' }
+          node tests/watch-live-ui.cjs
+      - name: 保存測試包與介面預覽
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: XingHeng-watch-win-x64
+          retention-days: 14
+          if-no-files-found: error
+          path: |
+            build/XingHeng-win-x64.zip
+            build/XingHeng-Setup-x64.exe
+            build/watch-preview/*.png
