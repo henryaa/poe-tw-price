@@ -89,19 +89,19 @@ export function liveBatch(w,msg,previous,now=Date.now()){
   const ids=new Set(keys)
   const partial=msg.total>first.length
   const incoming=new Set([...keys.slice(0,msg.sample??first.length),...first.map(row=>row.watchId)])
+  const items=new Set(first.map(r=>r.watchItem).filter(Boolean))
   const carry=previous&&partial?previous.rows.filter(row=>
-    row.watchId&&!incoming.has(row.watchId)&&
+    row.watchId&&!incoming.has(row.watchId)&&!items.has(row.watchItem)&&
     now-row.seen<15*60*1000&&(ids.has(row.watchId)||msg.total>keys.length)):[]
   const rows=[...first.map(row=>({...row,seen:now})),...carry].slice(0,100)
   const offers=matchingOffers(w,rows,true)?.listings.filter(row=>row.item)||[]
   if(previous){
-    const sellers=new Map(previous.offers.map(r=>[r.watchSeller||r.watchId,r]))
+    const byItem=new Map(previous.rows.filter(r=>r.watchItem).map(r=>[r.watchItem,r]))
     const seen=new Map(previous.rows.map(r=>[r.watchId,r]))
     for(const row of offers){
       if(!row.watchId||!incoming.has(row.watchId))continue
-      const old=seen.get(row.watchId)
-      const prior=sellers.get(row.watchSeller||row.watchId)
-      if((old?.currency===row.currency&&row.price<old.amount/old.units)||(prior&&row.price<prior.price))row.change='降價'
+      const old=seen.get(row.watchId)||byItem.get(row.watchItem)
+      if(old?.currency===row.currency&&row.price<old.amount/old.units)row.change='降價'
       else if(!old&&!previous.keys.includes(row.watchId))row.change='新增'
     }
   }

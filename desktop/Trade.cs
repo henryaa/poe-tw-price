@@ -11,6 +11,9 @@ using System.Web.Script.Serialization;
 using Map = System.Collections.Generic.Dictionary<string, object>;
 
 namespace XingHeng {
+    sealed class SortRejected : InvalidOperationException {
+        internal SortRejected():base("交易站暫時不接受最新掛單排序。"){}
+    }
     sealed class TradeWait : Exception {
         internal readonly int Seconds;
         public TradeWait(int seconds):base("查詢間隔未到，請稍候。"){Seconds=seconds;}
@@ -81,7 +84,7 @@ namespace XingHeng {
             if(game!=1 && game!=2) throw new ArgumentException();
             return Site+(game==2?"trade2/":"trade/");
         }
-        async Task<Map> Read(int game,string key,string path,string body) {
+        async Task<Map> Read(int game,string key,string path,string body,bool latest=false) {
             Check("*");Check(key);
             Cooldown(key,key=="exchange"?4:key=="fetch"?1:2);
             using(var req=new HttpRequestMessage(body==null?HttpMethod.Get:HttpMethod.Post, Prefix(game)+path)) {
@@ -94,6 +97,7 @@ namespace XingHeng {
                         Cooldown("*",30);
                         throw new InvalidOperationException("台服暫時無法提供匿名報價。可按「交易站」至官方網頁查看或完成驗證。");
                     }
+                    if(latest&&code==400)throw new SortRejected();
                     if(code==400 || code==404)throw new InvalidOperationException("交易站不接受這組條件，請檢查聯盟、物品名稱與詞綴。");
                     if(!res.IsSuccessStatusCode || res.Content.Headers.ContentType==null ||
                             res.Content.Headers.ContentType.MediaType!="application/json")
@@ -244,6 +248,7 @@ namespace XingHeng {
                     online==null?"離線":Text(online,"status")=="afk"?"暫離":"在線";
                 rows.Add(new {currency=Text(price,"currency"),amount=price["amount"],units=1,locate=Remember(q,entry,ids),
                     watchId=q.Watching?WatchKey("id:",Text(entry,"id")):null,
+                    watchItem=q.Watching?WatchKey("item:",Text(Part(entry,"item"),"id")):null,
                     watchSeller=q.Watching?WatchKey("seller:",Text(acc,"name").Trim().ToUpperInvariant()):null,
                     seller=q.Seller(listing),indexed=Text(listing,"indexed"),state,item=Details(Part(entry,"item"))});
             }
@@ -277,7 +282,8 @@ namespace XingHeng {
                 var query=Part(req,"query");
                 if(query==null)throw new ArgumentException();
                 if(!bulk)Check("fetch");
-                var data=await Read(game,op,op+"/"+Uri.EscapeDataString(league),body);
+                bool latest=!bulk&&id<=-1000000&&Text(Part(req,"sort"),"indexed")=="desc";
+                var data=await Read(game,op,op+"/"+Uri.EscapeDataString(league),body,latest);
                 var q=new Query{Game=game,Total=Convert.ToInt32(data["total"]),League=league,Body=body};
                 if(bulk){
                     var have=new HashSet<string>(List(query,"have").OfType<string>());

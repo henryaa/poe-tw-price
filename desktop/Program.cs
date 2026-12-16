@@ -319,7 +319,7 @@ namespace XingHeng {
                         ex is HttpRequestException?"連線失敗，請確認網路或改用交易站。":
                         "無法讀取這筆報價，請檢查條件或改用交易站。";
                     if(action=="openLocated"&&!(ex is InvalidOperationException))detail="無法啟動預設瀏覽器，請檢查瀏覽器設定。";
-                    Reply(new {type=action=="locate"||action=="openLocated"?"located":"result",id,error=detail,retry=delay==null?0:delay.Seconds});
+                    Reply(new {type=action=="locate"||action=="openLocated"?"located":"result",id,error=detail,sortRejected=ex is SortRejected,retry=delay==null?0:delay.Seconds});
                 }else if(action=="update")Reply(new {type="update",error=true});
                 else if(action=="leagues")Reply(new {type="toast",text="聯盟暫時無法更新，目前使用內建清單。"});
                 else Reply(new {type="toast",text="操作未完成，請稍後再試。"});

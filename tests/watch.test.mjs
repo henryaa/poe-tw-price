@@ -130,3 +130,17 @@ test('原本超過預算的同件掛單降到目標內，和全新刊登分開�
  const next=liveBatch(w,page([tagged('high',7),tagged('new',8)]),old,20)
  assert.deepEqual(next.offers.map(row=>row.change),['降價','新增'])
 })
+
+test('同一賣家換件時標示新增，原件更新掛單代號時正確辨識降價',()=>{
+ const w=makeWatch(watchTarget(find,uniqueRow),budget)
+ const offerA={...tagged('first',7,'one'),watchItem:'item1'}
+ const offerB={...tagged('second',6,'one'),watchItem:'item2'}
+ const old=liveBatch(w,page([offerA]),null,1)
+ const next=liveBatch(w,page([offerB]),old,2)
+ assert.equal(next.offers[0].change,'新增')
+ const listed={...tagged('third',5,'one'),watchItem:'item2'}
+ const current=liveBatch(w,{...page([listed]),total:150},next,3)
+ assert.equal(current.rows.length,1)
+ assert.equal(current.offers[0].change,'降價')
+ assert.equal(current.offers[0].locate,'loc-third')
+})

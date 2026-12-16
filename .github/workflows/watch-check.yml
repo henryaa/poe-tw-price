@@ -34,6 +34,8 @@ jobs:
           & "$PWD\build\WatchSignals.exe" "$PWD\build\XingHeng\XingHeng.exe"
           if ($LASTEXITCODE -ne 0) { throw '來源隔離驗證失敗' }
       - name: 實測離線 WebView2 監看窗
+        env:
+          WATCH_PREVIEW: '1'
         shell: pwsh
         run: |
           $compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
@@ -41,6 +43,8 @@ jobs:
           & $compiler /nologo /target:exe /platform:x64 /codepage:65001 "/out:$out\WatchWindow.exe" /r:System.Windows.Forms.dll /r:System.Drawing.dll /r:System.Net.Http.dll "/r:$out\Microsoft.Web.WebView2.Core.dll" "/r:$out\Microsoft.Web.WebView2.WinForms.dll" "$PWD\tests\WatchWindow.cs"
           if ($LASTEXITCODE -ne 0) { throw 'WatchWindow' }
           & "$out\WatchWindow.exe" "$PWD\build"
+          if ($LASTEXITCODE -ne 0) { throw 'WebView2' }
+          Write-Output ("BARPNG=" + [Convert]::ToBase64String([IO.File]::ReadAllBytes("$PWD\build\watch-preview\monitor.png")))
       - name: 測試追價清單及主畫面
         if: always()
         shell: pwsh
@@ -57,13 +61,30 @@ jobs:
             $shot = [System.IO.File]::ReadAllBytes("$PWD\build\watch-preview\$width.png")
             Write-Output ("PREVIEW" + $width + "=" + [Convert]::ToBase64String($shot))
           }
+      - name: 核對版本及封裝內容
+        shell: pwsh
+        run: |
+          $archive = Join-Path $PWD 'build/XingHeng-win-x64.zip'
+          $setup = Join-Path $PWD 'build/XingHeng-Setup-x64.exe'
+          $expanded = Join-Path $PWD 'build/verify-watch'
+          Expand-Archive -LiteralPath $archive -DestinationPath $expanded
+          $exe = Join-Path $expanded 'XingHeng.exe'
+          if ([Reflection.AssemblyName]::GetAssemblyName($exe).Version.ToString() -ne '1.6.5.0') { throw '程式版本不符' }
+          if ([Reflection.AssemblyName]::GetAssemblyName($setup).Version.ToString() -ne '1.6.5.0') { throw '安裝程式版本不符' }
+          if (Get-ChildItem -LiteralPath $expanded -Filter 'Watch*.exe' -Recurse) { throw '測試程式不應出現在套件中' }
+          $lines = foreach ($file in @($archive, $setup)) {
+            (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash + '  ' + [IO.Path]::GetFileName($file)
+          }
+          $lines | Set-Content -LiteralPath "$PWD\build\SHA256SUMS.txt" -Encoding ascii
+          $lines
       - name: 保存測試包與介面預覽
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
-          name: XingHeng-watch-win-x64
-          retention-days: 14
+          name: XingHeng-v1.6.5-watch-win-x64
+          retention-days: 90
           if-no-files-found: error
           path: |
             build/XingHeng-win-x64.zip
             build/XingHeng-Setup-x64.exe
+            build/SHA256SUMS.txt
             build/watch-preview/*.png

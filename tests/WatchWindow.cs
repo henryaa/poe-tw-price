@@ -54,6 +54,16 @@ class WatchWindow {
                 !states.Contains("livePage")||!label.Text.Contains("最低 5 神聖石"))
                 throw new Exception("離線追價窗收到 "+hits+" 次掛單請求，狀態 "+string.Join(",",states));
             var controls=form.Controls.OfType<Panel>().SelectMany(p=>p.Controls.OfType<FlowLayoutPanel>()).First();
+            foreach(var button in controls.Controls.OfType<Button>())
+                if(!controls.ClientRectangle.Contains(button.Bounds))throw new Exception("按鈕超出監看窗 "+button.Text);
+            if(Environment.GetEnvironmentVariable("WATCH_PREVIEW")=="1"){
+                var folder=Directory.CreateDirectory(Path.Combine(Path.GetFullPath(args[0]),"watch-preview"));
+                var bar=form.Controls.OfType<Panel>().First();
+                using(var png=new System.Drawing.Bitmap(bar.Width,bar.Height)){
+                    bar.DrawToBitmap(png,bar.ClientRectangle);
+                    png.Save(Path.Combine(folder.FullName,"monitor.png"),System.Drawing.Imaging.ImageFormat.Png);
+                }
+            }
             controls.Controls.OfType<Button>().First(b=>b.Text=="查看掛單").PerformClick();
             if(!states.Contains("view")||form.IsDisposed)throw new Exception("查看掛單不應關閉追價");
             Console.WriteLine("Windows WebView2 靜音追價、顯示預算內摘要與查看掛單通過，全部使用離線回應。");

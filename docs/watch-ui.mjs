@@ -227,7 +227,7 @@ export class WatchPanel{
     if(this.job){toast('上一筆追價查詢尚未完成。');return}
     if(sync){
       if(!this.sessions.has(w.key))return
-      query.body.sort={indexed:'desc'}
+      if(!this.live.get(w.key).priceOnly)query.body.sort={indexed:'desc'}
     }
     const id=--this.serial
     this.job={key:w.key,id,mode,query,retried}
@@ -247,6 +247,13 @@ export class WatchPanel{
     if(!w||w.paused||sync&&!this.sessions.has(w.key))return
     const k=w.key
     if(msg.error){
+      if(sync&&msg.sortRejected&&job.query.body.sort.indexed&&!this.live.get(k).priceOnly){
+        // 開啟時同一條件已成功。若市集不支援時間排序，退回原來的低價排序，不放寬過濾條件。
+        this.live.get(k).priceOnly=true
+        this.queue.set(k,{due:this.nextSync,retried:job.retried})
+        this.note(k,'交易站未接受最新掛單排序，改為同步低價掛單。',true)
+        return
+      }
       if(msg.retry>0){
         this.nextSync=Math.max(this.nextSync,Date.now()+msg.retry*1000+300)
         if(sync&&!job.retried&&msg.retry<=120){
@@ -262,6 +269,7 @@ export class WatchPanel{
     const capped=job.mode!=='sample',now=Date.now()
     const batch=launch||sync?liveBatch(w,msg,sync?this.live.get(k):null,now):null
     if(batch){
+      batch.priceOnly=sync&&!!this.live.get(k)?.priceOnly
       this.live.set(k,batch)
       if(launch){this.selected=k;this.expanded.add(k);$('livePrices').open=true}
     }
@@ -330,7 +338,7 @@ export class WatchPanel{
     $('liveScope').textContent=scope(w)+' · ≤ '+price(w.limit,w.coin)
     const state=this.pages.get(w.key),pending=this.queue.has(w.key)||this.job?.key===w.key&&this.job.mode==='sync'
     const info=!state?'尚未連線':state==='error'||state==='site'?'已暫停同步，請回到原追價頁':
-      pending?'待同步':batch.warning||(state==='opening'?'正在開啟官網':'等待官網新掛單')
+      pending?'待同步':batch.warning||(state==='opening'?'正在開啟官網':batch.priceOnly?'僅同步低價頁':'等待官網新掛單')
     $('liveStatus').textContent=shortTime(batch.at)+' · '+offers.length+' 位賣家 · 單價由低至高 · '+info
     if(this.shown===batch)return
     const position=this.shownKey===w.key?list.scrollTop:0
