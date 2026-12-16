@@ -1,112 +1,63 @@
-name: 星衡正式發布
+name: 星衡公開下載核對
 on:
   push:
     branches: ['check/watch-live-165']
-permissions: 
-  contents: write
-  actions: read
+permissions: {}
 jobs:
   release:
-    if: github.repository == 'henryaa/poe-tw-price' && github.event.head_commit.message == '正式發布聽潮 b2252924786314397d6513f0bfcd966f9dbe6ff7'
+    if: github.repository == 'henryaa/poe-tw-price' && github.event.head_commit.message == '核對聽潮公開下載 b2252924786314397d6513f0bfcd966f9dbe6ff7'
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
-      - name: 核對已驗收的套件並發布 v1.6.5
+      - name: 從公開網址核對四個下載檔及網頁版
         shell: bash
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
           python3 - <<'PY'
-          import os, io, json, hashlib, urllib.request, urllib.error, zipfile
-          from urllib.parse import urlparse, quote
-          bundle={"id":17062782425,"digest":"sha256:e269c86754f50d1cff71893b2017db891346c4371d68cdfe5c00c41e6bf034af","bytes":10080668,"run":49935688958,"sums":{"XingHeng-win-x64.zip":"540ae53de31060cbfff65b786c43c35746179266b61d536361c8650dff938737","XingHeng-Setup-x64.exe":"223d83405eee6281bdcc2276c0458bba811a917499fe84c0821f57dbceb12bf1","XingHeng-Manual-v1.6.5.pdf":"8d4a648e8ca913fe30c4b78369ed956305f1d29bc87139d59134b61188211096"},"commit":"b2252924786314397d6513f0bfcd966f9dbe6ff7","tree":"e5cb5b047f36fa925f839330c802c52ee3098bb7","buildRef":"5cf08efbe9768c1754f5ed74b302d09af7a26842"}
-          tag="v1.6.5"
-          project="henryaa/poe-tw-price"
-          commit=bundle["commit"]
-          name="星衡 v1.6.5《聽潮》｜傳奇實名追價與主畫面即時掛單"
-          notes="## 追價同步\n\n以「卡迪羅的詭計」為例，從掛單按「追蹤這件裝備的行情」，搜尋會帶入傳奇全名和底材「灌注箭袋」。追價卡可以另外取名，實際送出的品名與底材會列在標題下方。舊卡若已限定傳奇，且標題和底材都能在同代資料中對上，就會自動補正。過去的樣本會標成「舊底材」。\n\n1. 在 Windows 版按「開啟即時追價」。星衡會先列出符合預算的現有掛單，監看窗上方也會顯示最低價和賣家數。\n2. 登入台服交易站，確認按鈕顯示「停用線上搜尋」後保留視窗。官網即時頁會等候新單，按「查看掛單」可回到星衡。\n3. 收到新單訊號後，主畫面和追價卡會按單價由低到高排列。同一賣家只列最低價。新上架和原件降價會分別標示「新增」、「降價」。\n\n[追價手冊](https://henryaa.github.io/poe-tw-price/manual/#watch)　·　[主畫面示範](https://github.com/henryaa/poe-tw-price/blob/v1.6.5/preview/watch-live.png)　·　[監看窗頂欄](https://github.com/henryaa/poe-tw-price/blob/v1.6.5/preview/watch-monitor.png)　·　[版本差異](https://github.com/henryaa/poe-tw-price/compare/v1.6.4...v1.6.5)\n\n### 同步範圍\n\n- 即時同步需要星衡內建監看窗保持登入及連線。網頁版和一般瀏覽器請在官網查看新掛單。\n- 監看窗收到掛單載入、提示音或通知後，星衡才會用已儲存的條件重新查詢。連續訊號會合併，每批最多讀取 10 筆明細。短時間大量上架、交易站限流或斷線可能導致延遲或漏單。\n- 已用測試掛單驗證傳奇名稱、預算、價格排序、舊卡、限流和 WebView2 靜音訊號。尚未登入台服驗證真實新掛單。\n\n### 下載與更新\n\n- [Windows x64 安裝版](https://github.com/henryaa/poe-tw-price/releases/download/v1.6.5/XingHeng-Setup-x64.exe)　·　[免安裝 ZIP](https://github.com/henryaa/poe-tw-price/releases/download/v1.6.5/XingHeng-win-x64.zip)　·　[17 頁圖解手冊 PDF](https://github.com/henryaa/poe-tw-price/releases/download/v1.6.5/XingHeng-Manual-v1.6.5.pdf)\n- 請先結束舊版。免安裝版需完整解壓縮。啟動後可在「更多 → 設定」確認版本為 **星衡 v1.6.5 · 聽潮**。\n- Windows 版需要 .NET Framework 4.8 和 WebView2。安裝程式與主程式未簽章，請比對同版本的 [SHA256SUMS.txt](https://github.com/henryaa/poe-tw-price/releases/download/v1.6.5/SHA256SUMS.txt)。\n\n星衡是非官方工具，與 Grinding Gear Games 無隸屬關係。掛價以實際交易站為準，購買由玩家自行確認。"
-          repo_path="/repos/"+project
-          base="https://api.github.com"+repo_path
-          token=os.environ["GH_TOKEN"]
-          class NoRedirect(urllib.request.HTTPRedirectHandler):
-              def redirect_request(self,*args):return None
-          client=urllib.request.build_opener(NoRedirect)
-          def check(cond,message):
-              if not cond:raise RuntimeError(message)
-          def api(method,path,payload=None,mime=None):
-              binary=mime is not None
-              prefix=("https://uploads.github.com"+repo_path) if binary else base
-              if binary:check(method=="POST" and path.startswith("/releases/") and "/assets?name=" in path,"upload path")
-              headers={"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json","User-Agent":"XingHeng-Release-1.6.5","X-GitHub-Api-Version":"2026-03-10"}
-              data=None
-              if payload is not None:
-                  data=payload if binary else json.dumps(payload,ensure_ascii=False).encode("utf-8")
-                  headers["Content-Type"]=mime or "application/json"
-              req=urllib.request.Request(prefix+path,data=data,headers=headers,method=method)
-              try:
-                  with client.open(req,timeout=100) as response:return json.load(response)
-              except urllib.error.HTTPError as e:
-                  if method=="GET" and path=="/actions/artifacts/"+str(bundle["id"])+"/zip" and e.code==302:
-                      link=e.headers["Location"]
-                      check(urlparse(link).scheme=="https","artifact link")
-                      with urllib.request.urlopen(link,timeout=100) as download:
-                          return download.read(bundle["bytes"]+1)
-                  print("API failure",method,path,e.code,e.read(500).decode("utf-8","replace"),flush=True)
-                  raise RuntimeError("GitHub request failed") from None
-          get=lambda path:api("GET",path)
-          hash256=lambda raw:hashlib.sha256(raw).hexdigest()
-          def check_head():
-              check(get("/git/ref/heads/main")["object"]["sha"]==commit,"main changed")
-              check(get("/git/commits/"+commit)["tree"]["sha"]==bundle["tree"],"tree changed")
-              check(not any(t["ref"]=="refs/tags/"+tag for t in get("/git/matching-refs/tags/"+tag)),"tag exists")
-          check(os.environ["GITHUB_REPOSITORY"]==project and os.environ["GITHUB_REF"]=="refs/heads/check/watch-live-165","scope")
-          check_head()
-          job=get("/actions/runs/"+str(bundle["run"]))
-          check(job["head_sha"]==bundle["buildRef"] and job["conclusion"]=="success","unverified build")
-          artifact="/actions/artifacts/"+str(bundle["id"])
-          meta=get(artifact)
-          check(not meta["expired"] and meta["workflow_run"]["id"]==bundle["run"] and meta["digest"]==bundle["digest"],"artifact changed")
-          blob=get(artifact+"/zip")
-          check(len(blob)==bundle["bytes"] and "sha256:"+hash256(blob)==bundle["digest"],"artifact archive digest")
-          required=set(bundle["sums"])|{"SHA256SUMS.txt"}
-          with zipfile.ZipFile(io.BytesIO(blob)) as z:
-              check(len(z.infolist())==4 and set(z.namelist())==required and sum(i.file_size for i in z.infolist())<25000000,"file list")
-              files={f:z.read(f) for f in sorted(required)}
-          actual={f:hash256(data) for f,data in files.items()}
-          checksums={p:h.lower() for h,p in [l.split() for l in files["SHA256SUMS.txt"].decode("ascii").splitlines() if l.strip()]}
-          check(checksums==bundle["sums"] and all(actual[k]==v for k,v in checksums.items()),"SHA256SUMS changed")
-          print("CHECK_BUNDLE",bundle["id"],actual,flush=True)
-          existing=[r for r in get("/releases?per_page=100") if r["tag_name"]==tag]
-          resume_id=0
-          if resume_id:
-              check(len(existing)==1 and existing[0]["id"]==resume_id and existing[0]["draft"] and existing[0]["target_commitish"]==commit and existing[0]["name"]==name and existing[0]["body"].strip()==notes.strip(),"conflicting draft")
-              release=existing[0]
-          else:
-              check(not existing,"release already exists")
-              release=api("POST","/releases",{"tag_name":tag,"target_commitish":commit,"name":name,"body":notes,"draft":True,"prerelease":False,"generate_release_notes":False})
-          rid=release["id"]
-          releasePath="/releases/"+str(rid)
-          check(release["draft"] and release["tag_name"]==tag and release["target_commitish"]==commit,"draft metadata")
-          print("RELEASE_DRAFT",rid,flush=True)
-          types={".zip":"application/zip",".exe":"application/octet-stream",".pdf":"application/pdf",".txt":"text/plain"}
-          def verify(a):
-              key=a["name"]
-              check(key in files and a["state"]=="uploaded" and a["size"]==len(files[key]) and a.get("digest")=="sha256:"+actual[key],"asset mismatch "+key)
-          present=set()
-          for a in release["assets"]:
-              verify(a)
-              present.add(a["name"])
-          for key,data in files.items():
-              if key in present:continue
-              asset=api("POST",releasePath+"/assets?name="+quote(key),data,types[os.path.splitext(key)[1]])
-              verify(asset)
-              print("ASSET_CHECK",key,asset["size"],asset["digest"],flush=True)
-          draft=get(releasePath)
-          check(draft["draft"] and len(draft["assets"])==4 and {a["name"] for a in draft["assets"]}==required,"incomplete release")
-          for a in draft["assets"]:verify(a)
-          check_head()
-          final=api("PATCH",releasePath,{"draft":False,"prerelease":False,"target_commitish":commit,"make_latest":"true"})
-          check(not final["draft"] and not final["prerelease"] and final["tag_name"]==tag and len(final["assets"])==4,"publication state")
-          print("RELEASE_PUBLIC",final["html_url"],final["published_at"],flush=True)
-          
+          import hashlib,urllib.request,urllib.parse,io,zipfile,secrets,time
+          expected={"SHA256SUMS.txt":{"size":272,"sha":"280847d5bfa93c6d799abf62c8ba514c2867976782b2882fa3c9b06d4f817349"},"XingHeng-Manual-v1.6.5.pdf":{"size":2879132,"sha":"8d4a648e8ca913fe30c4b78369ed956305f1d29bc87139d59134b61188211096"},"XingHeng-Setup-x64.exe":{"size":3720192,"sha":"223d83405eee6281bdcc2276c0458bba811a917499fe84c0821f57dbceb12bf1"},"XingHeng-win-x64.zip":{"size":3687100,"sha":"540ae53de31060cbfff65b786c43c35746179266b61d536361c8650dff938737"}}
+          website={"index.html":"9f2b03a255a96d8d06e6768b966f145afec465de","manual/img/watch-live.png":"00a9a98d4fa801b3cecc58e4861ec3e96a387d45","manual/index.html":"8e63d464a9bd2fe023b681c37a7464030bea089e","ui.mjs":"ec1cd128d44abe5838f8005e3a6ce6dbf3820c7a","watch-ui.mjs":"6ac0fcb9ea0d500ef97d587db8e82cea4542c561","watch.mjs":"395512630c674daecae00c804b45fbdfcda7cebb"}
+          base="https://github.com/henryaa/poe-tw-price/releases/"
+          origin="https://henryaa.github.io/poe-tw-price/"
+          def read(url):
+              for attempt in range(3):
+                  try:
+                      req=urllib.request.Request(url,headers={"User-Agent":"XingHeng-Release-Verification/1.6.5","Accept-Encoding":"identity"})
+                      with urllib.request.urlopen(req,timeout=50) as r:
+                          assert r.status==200 and r.geturl().startswith("https://")
+                          return r.read(13000000)
+                  except Exception:
+                      if attempt>=2:raise
+                      time.sleep(3)
+          downloads={}
+          for name,info in expected.items():
+              raw=read(base+"download/v1.6.5/"+name)
+              assert len(raw)==info['size'] and hashlib.sha256(raw).hexdigest()==info["sha"],name
+              downloads[name]=raw
+              if name.endswith(".pdf"):assert raw.startswith(b"%PDF-") and b"%%EOF" in raw[-128:]
+              if name.endswith(".exe"):assert raw.startswith(b"MZ")
+              if name.endswith(".zip"):
+                  with zipfile.ZipFile(io.BytesIO(raw)) as z:
+                      assert z.testzip() is None
+                      assert "XingHeng.exe" in z.namelist() and "WebView2Loader.dll" in z.namelist()
+              print("PUBLIC_FILE",name,len(raw),hashlib.sha256(raw).hexdigest(),flush=True)
+          lines=downloads["SHA256SUMS.txt"].decode("ascii").splitlines()
+          assert len(lines)==3
+          for line in lines:
+              checksum,filename=line.split()
+              assert checksum.lower()==hashlib.sha256(downloads[filename]).hexdigest()
+          for name in ["XingHeng-win-x64.zip","XingHeng-Setup-x64.exe"]:
+              assert read(base+"latest/download/"+name)==downloads[name]
+              print("PUBLIC_LATEST",name,"OK",flush=True)
+          for file,sha in website.items():
+              path=file[:-10] if file.endswith("index.html") else file
+              for n in range(3):
+                  raw=read(origin+path+("" if n==0 else "?release=1.6.5-"+str(n)))
+                  digest=hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\x00"+raw).hexdigest()
+                  if digest==sha:break
+                  time.sleep(3)
+              assert digest==sha,(file,digest,sha)
+              if file.endswith("index.html"):
+                  assert b"XingHeng-Manual-v1.6.5.pdf" in raw
+              print("PAGE_MATCH",file,sha,"OK",flush=True)
+          print("CHECK_PUBLIC_OK")
           PY
