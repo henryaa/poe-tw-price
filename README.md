@@ -2,7 +2,7 @@
 
 [下載 Windows 安裝版](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-Setup-x64.exe)　·　[免安裝 ZIP](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-win-x64.zip)　·　[手機與電腦網頁版](https://henryaa.github.io/poe-tw-price/)　·　[發行紀錄與校驗檔](https://github.com/henryaa/poe-tw-price/releases/latest)
 
-**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[v1.6.5 離線 PDF，17 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.6.5/XingHeng-Manual-v1.6.5.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
+**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[v1.6.6 離線 PDF，18 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.6.6/XingHeng-Manual-v1.6.6.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
 
 第一次使用可從[第一件裝備查價](https://henryaa.github.io/poe-tw-price/manual/#price)開始。想買裝備時，可先[直接找裝備](https://henryaa.github.io/poe-tw-price/manual/#finder)，再看[詞綴 T 級](https://henryaa.github.io/poe-tw-price/manual/#tiers)、[定位購買](https://henryaa.github.io/poe-tw-price/manual/#buy)、[預算追價](https://henryaa.github.io/poe-tw-price/manual/#watch)和[換裝比較](https://henryaa.github.io/poe-tw-price/manual/#compare)。
 
@@ -11,6 +11,14 @@
 ![星衡桌面版 · 台服掛單比較](https://raw.githubusercontent.com/henryaa/poe-tw-price/main/preview/windows.png)
 
 上圖為 2026 年 12 月 16 日的掛單範例。價格隨時可能改變，請重新查詢。
+
+## v1.6.6《星途》輿圖推薦
+
+選 **PoE 2 → 更多 → 輿圖推薦**，或用手機[直接開啟星途](https://henryaa.github.io/poe-tw-price/starpath.html)。Windows 版已內建圖表，可離線查閱。
+
+- 主樹共 75 點，分為起步、補強與後段。點圖上編號或拖動滑桿，可查看前置點、建議選項與任務限制。
+- 分樹包含深淵、裂痕、譫妄、祭祀、探險和阿茲里的神廟。每棵樹的編號都是獨立順序，切換後可接著看。
+- 路線依遊戲 1.0 資料整理，僅供參考。星途不讀取角色，也不會改動遊戲配點。若尚未解鎖，請先走其他連通支線。
 
 ## v1.6.5《聽潮》追價同步
 
@@ -93,7 +101,7 @@ D、C、Ex 優先列最近完整小時，其餘有資料的通貨採近 24 小�
 ## 第一次使用
 
 1. Windows 10 或 11 x64 需有 .NET Framework 4.8 與 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。兩種下載檔都未簽章，建議先比對發行頁 `SHA256SUMS.txt`。
-2. 安裝版可選位置，會建立 `XingHeng\v1.6.5`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
+2. 安裝版可選位置，會建立 `XingHeng\v1.6.6`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
 3. 選好 PoE 1 或 PoE 2 及台服聯盟。桌面版會載入聯盟清單，失敗時使用內建清單。兩代分別保留聯盟偏好，網頁版可手動輸入新聯盟名稱。
 4. 將游標移到遊戲物品上按 **Ctrl + D**。若遊戲有不同執行權限或使用獨佔全螢幕，可改用視窗化，或在遊戲按 **Ctrl + C** 再回星衡按 **Ctrl + V**。二代建議用 **Ctrl + Alt + C** 複製進階說明。直接輸入繁中全名也能查價。
 

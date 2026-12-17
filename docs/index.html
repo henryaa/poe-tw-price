@@ -59,6 +59,7 @@
           <button id="toolbox" class="miniBtn"><svg><use href="#stars"/></svg>工具箱</button>
           <button id="openBoard" class="miniBtn" title="二代商店和祭祀，辨識整頁並依價格排序"><svg><use href="#boardIcon"/></svg>整頁掃價</button>
           <button id="travel" class="miniBtn" title="二代章節助手、流派計畫與計時"><svg><use href="#trailIcon"/></svg>旅程</button>
+          <button id="openStarpath" class="miniBtn" aria-haspopup="dialog" aria-controls="starpath" hidden><svg><use href="#stars"/></svg>輿圖推薦</button>
           <button id="prefs" class="miniBtn"><svg><use href="#prefsIcon"/></svg>設定</button>
           <button id="dbLogin" class="miniBtn" title="登入台服並更新編年史角色"><svg><use href="#up"/></svg>編年史登入</button>
           <button id="help" class="miniBtn"><svg><use href="#question"/></svg>使用說明</button>
@@ -179,6 +180,10 @@
 <aside id="routeMini" aria-label="二代旅程速覽" hidden><button id="routeMiniOpen"></button><span id="routeMiniTime"></span><button id="routeMiniHide" class="link" aria-label="取消釘選">×</button></aside>
 <dialog id="journey" aria-labelledby="journeyTitle"><div class="heading"><h2 id="journeyTitle"><svg><use href="#stars"/></svg>二代旅程</h2><div class="flex"><button class="chip" id="pinRoute">釘選旅程</button><button class="link" data-close>關閉</button></div></div><div id="journeyBody"></div></dialog>
 <aside id="pinnedGuide" aria-label="釘選的速查圖" hidden></aside>
+<dialog id="starpath" aria-labelledby="starpathTitle">
+  <div class="heading"><h2 id="starpathTitle">星途　·　輿圖推薦</h2><button class="link" data-close>關閉</button></div>
+  <iframe title="流亡黯道 2 輿圖主樹與六棵分樹"></iframe>
+</dialog>
 <dialog id="watches"><div class="heading"><h2><svg><use href="#bell"/></svg>裝備追價</h2><button class="link" data-close>關閉</button></div><div id="watchHost"></div></dialog>
 <dialog id="gear"><div class="heading"><h2><svg><use href="#balance"/></svg>換裝驗算</h2><button class="link" data-close>關閉</button></div><div id="gearBody"></div></dialog>
 <dialog id="detail"><div class="heading"><h2 id="detailPrice">物品明細</h2><button class="link" data-close>關閉</button></div><div id="detailBody"></div></dialog>
@@ -232,7 +237,7 @@
   <div class="flex"><button class="chip" id="startSync">在瀏覽器調整 ↗</button><button class="link" id="stopSync" hidden>結束連線</button></div>
   <p id="syncState" role="status">目前未連線。</p>
 </div>
-<div class="prefGroup"><h3>星衡 v1.6.5 · 聽潮</h3>
+<div class="prefGroup"><h3>星衡 v1.6.6 · 星途</h3>
   <div class="flex"><button class="chip" id="updates">查看新版</button><button class="chip" id="report">回報問題</button><button class="chip" id="restore">還原預設設定</button></div>
   <p id="updateStatus" role="status"></p>
   <details id="logPanel"><summary>本次執行記錄</summary>
@@ -313,7 +318,7 @@
 <dialog id="utility"><div class="heading"><h2><svg><use href="#stars"/></svg>星衡工具</h2><button class="link" data-close>關閉</button></div>
 <div id="utilityTabs" class="tabs"></div><div id="utilityBody"></div></dialog>
 <dialog id="guide"><div class="heading"><h2>使用星衡</h2><button class="link" id="close">關閉</button></div>
-<p class="manualLink"><a href="./manual/" target="_blank" rel="noopener">開啟圖解使用手冊 ↗</a>　<a href="https://github.com/henryaa/poe-tw-price/releases/download/v1.6.5/XingHeng-Manual-v1.6.5.pdf">下載 PDF（v1.6.5）</a></p>
+<p class="manualLink"><a href="./manual/" target="_blank" rel="noopener">開啟圖解使用手冊 ↗</a>　<a href="https://github.com/henryaa/poe-tw-price/releases/download/v1.6.6/XingHeng-Manual-v1.6.6.pdf">下載 PDF（v1.6.6）</a></p>
 <ol><li>先選擇遊戲與台服聯盟。新聯盟可自訂完整名稱。右上「更多」（⋯）可開啟工具箱、設定與使用說明。</li>
 <li>二代商店和祭祀可按「更多 → 整頁掃價」。Windows 在遊戲內按 Ctrl + Shift + G，只擷取一次，會換算 D、C、Ex，列出最低與最高掛價。手動框選可修正格線。底材報價不含隨機詞綴，請核對原件。網頁版可選截圖辨識，單件前往交易站查價。</li>
 <li>沒裝備可貼時，按「找裝備」。選部位，或輸入底材、傳奇名稱後從清單挑選。可選「跑速能盾鞋」試用，點常用條件或「＋ 自選詞綴」指定數值。填最高單價時也要選通貨，按「＋ 追價」可沿用這些條件。</li>
@@ -330,6 +335,7 @@
 <li>二代按「更多 → 旅程」選章節、勾選步驟和規劃寶石。分段計時由第一章開始，最後一段請手動完成。Windows 可在「連動設定」選擇 Client.txt，僅在本機比對區域與升級訊息。</li>
 <li>選取二代物品後在「更多」按「編年史」或「Wiki」查看資料。Windows 的預設快捷鍵分別為 Ctrl + Alt + B 和 Ctrl + Alt + W。稀有裝備依底材查找，英文網站可能要求驗證。</li>
 <li>按「換裝」貼上現裝與候選裝備，或從掛單明細比較。二代可在「靈鑑 · 角色紀錄」讀取裝備、技能與天賦。</li>
+<li>二代「更多 → 輿圖推薦」可逐點查看主樹與六棵分樹。依遊戲內的解鎖進度選擇路線，星衡不會替你配點。</li>
 <li>二代「更多 → 編年史登入」會開啟外部網站。選「登入 台服 帳號」並匯入角色，完成後回到這裡重新讀取，或貼上新的 PoB 2 匯出碼。請核對來源時間。</li>
 <li>從傳奇掛單追價會帶入名稱和底材。「開啟即時追價」先顯示預算內的掛單，請登入官網並保持線上搜尋。星衡監看窗收到新掛單訊號後，主畫面會同步按單價排序。網頁版與外部瀏覽器請在官網看新掛單。</li>
 <li>「更多 → 工具箱」提供倉庫搜尋字串與書籤。桌面版可按 Shift + Space 開啟工具，按 Ctrl + Shift + R 在二代遊戲中做一次畫面辨識。</li>
