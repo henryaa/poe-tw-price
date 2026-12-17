@@ -2,7 +2,7 @@
 
 [下載 Windows 安裝版](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-Setup-x64.exe)　·　[免安裝 ZIP](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-win-x64.zip)　·　[手機與電腦網頁版](https://henryaa.github.io/poe-tw-price/)　·　[發行紀錄與校驗檔](https://github.com/henryaa/poe-tw-price/releases/latest)
 
-**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[v1.6.6 離線 PDF，18 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.6.6/XingHeng-Manual-v1.6.6.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
+**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[v1.6.7 離線 PDF，19 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.6.7/XingHeng-Manual-v1.6.7.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
 
 第一次使用可從[第一件裝備查價](https://henryaa.github.io/poe-tw-price/manual/#price)開始。想買裝備時，可先[直接找裝備](https://henryaa.github.io/poe-tw-price/manual/#finder)，再看[詞綴 T 級](https://henryaa.github.io/poe-tw-price/manual/#tiers)、[定位購買](https://henryaa.github.io/poe-tw-price/manual/#buy)、[預算追價](https://henryaa.github.io/poe-tw-price/manual/#watch)和[換裝比較](https://henryaa.github.io/poe-tw-price/manual/#compare)。
 
@@ -11,6 +11,27 @@
 ![星衡桌面版 · 台服掛單比較](https://raw.githubusercontent.com/henryaa/poe-tw-price/main/preview/windows.png)
 
 上圖為 2026 年 12 月 16 日的掛單範例。價格隨時可能改變，請重新查詢。
+
+## v1.6.7《摘階》詞綴上下限與底材多選
+
+[手機圖解](https://henryaa.github.io/poe-tw-price/manual/#ranges)　·　[直接找裝備](https://henryaa.github.io/poe-tw-price/#finder)
+
+### 底材多選
+
+開啟「找裝備 → 多選底材」，選擇裝備類別、勾選底材，再按「套用」。可用中英文搜尋，換關鍵字時會保留勾選。按底材旁的 × 可移除，剩一種會回到單選。單選傳奇仍可用原本的名稱欄。
+
+- 一代、二代皆支援。所選底材共用相同詞綴、掛單狀態和預算。二代選 T 級沿用已選底材的參考數值，有衝突的級別請改用手填。
+- Windows 版每次最多 12 種，依序查詢並合併樣本，同幣別的同一賣家只保留最低價。可取消，也能續讀下一批。若遇限流或提早結束，請看已完成的底材數量。
+- 網頁版和「交易站」會列出各底材的獨立連結。按「追價」會分別建立一張卡，共用預算，行情各自記錄。
+
+### 詞綴上下限選 T 級
+
+在 PoE 2 貼上物品或開啟「找裝備」，選好底材或部位後勾選詞綴。按數字下方的「選 T」，下限會取該級最小值，上限會取最大值。兩邊可分開選，直接輸入數字會取消該側的階級連動。
+
+以戒指的一般混沌抗性為例，下限 T3、上限 T1 會查 16%～27%。兩邊都選 T2 則查 20%～23%。追價卡會沿用這組數值。
+
+- 選單依內建二代一般詞綴資料換算，「單條參考」表示合計條件借用單一詞綴的數值範圍。查詢依數值篩選，無法保證掛單實際階級。
+- 切換部位會重新換算已選階級，無對應時清除該側自動值，保留手填值。傳奇、一代和無可靠階級的條件維持原有操作。
 
 ## v1.6.6《星途》輿圖推薦
 
@@ -101,7 +122,7 @@ D、C、Ex 優先列最近完整小時，其餘有資料的通貨採近 24 小�
 ## 第一次使用
 
 1. Windows 10 或 11 x64 需有 .NET Framework 4.8 與 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。兩種下載檔都未簽章，建議先比對發行頁 `SHA256SUMS.txt`。
-2. 安裝版可選位置，會建立 `XingHeng\v1.6.6`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
+2. 安裝版可選位置，會建立 `XingHeng\v1.6.7`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
 3. 選好 PoE 1 或 PoE 2 及台服聯盟。桌面版會載入聯盟清單，失敗時使用內建清單。兩代分別保留聯盟偏好，網頁版可手動輸入新聯盟名稱。
 4. 將游標移到遊戲物品上按 **Ctrl + D**。若遊戲有不同執行權限或使用獨佔全螢幕，可改用視窗化，或在遊戲按 **Ctrl + C** 再回星衡按 **Ctrl + V**。二代建議用 **Ctrl + Alt + C** 複製進階說明。直接輸入繁中全名也能查價。
 

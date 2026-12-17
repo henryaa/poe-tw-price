@@ -96,9 +96,10 @@
   <section id="finder" aria-label="直接搜尋裝備" hidden>
     <div class="findTarget">
       <label>裝備類別<select id="findSlot"></select></label>
-      <label>底材或傳奇名稱 <small>選填</small><input id="findName" type="search" placeholder="輸入名稱、部位或關鍵字" autocomplete="off" maxlength="100" aria-controls="findChoices" aria-autocomplete="list" aria-expanded="false" role="combobox"></label>
+      <div class="baseField"><div><label for="findName">底材或傳奇</label><button id="pickBases" class="chip" aria-haspopup="dialog">多選底材</button></div><input id="findName" type="search" placeholder="輸入名稱、部位或關鍵字" autocomplete="off" maxlength="100" aria-controls="findChoices" aria-autocomplete="list" aria-expanded="false" role="combobox"></div>
     </div>
     <div id="findSelected" hidden><div><strong id="findSelectedTitle"></strong><small id="findSelectedBase"></small></div><button class="link" id="removeTarget">解除指定</button></div>
+    <div id="chosenBases" hidden></div>
     <div id="findChoices" role="listbox" aria-label="符合的裝備" hidden></div>
     <div id="findStart">
       <div class="findLabel">常用部位</div><div id="findShortcuts"></div>
@@ -163,6 +164,19 @@
 </div>
 <div id="toast" role="status" hidden></div>
 <aside id="peek" hidden></aside>
+<dialog id="basePicker" aria-labelledby="baseTitle">
+  <div class="heading"><h2 id="baseTitle">多選底材</h2><button class="link" data-close>取消</button></div>
+  <div class="baseTools"><select id="baseSlot" aria-label="裝備類別"></select><input id="baseSearch" type="search" placeholder="搜尋中英文底材" aria-label="搜尋底材" maxlength="100"></div>
+  <div class="baseBar"><span id="baseCount" aria-live="polite"></span><button class="link" id="baseClear">清空</button></div>
+  <div id="baseTags"></div>
+  <div id="baseList" aria-label="可選底材"></div>
+  <div class="baseBar"><small id="baseHint"></small><button class="primary" id="baseApply">套用</button></div>
+</dialog>
+<dialog id="baseLinks" aria-labelledby="baseLinksTitle">
+  <div class="heading"><h2 id="baseLinksTitle">各底材交易站</h2><button class="link" data-close>關閉</button></div>
+  <p>已套用相同的詞綴和預算。點選底材，分別開啟交易站。</p>
+  <div id="baseUrls"></div>
+</dialog>
 <dialog id="affixPicker" aria-labelledby="affixTitle">
   <div class="heading"><h2 id="affixTitle"><svg><use href="#sliders"/></svg>自選詞綴 <small id="affixGame"></small></h2><button class="link" data-close>取消</button></div>
   <div class="affixTools">
@@ -237,7 +251,7 @@
   <div class="flex"><button class="chip" id="startSync">在瀏覽器調整 ↗</button><button class="link" id="stopSync" hidden>結束連線</button></div>
   <p id="syncState" role="status">目前未連線。</p>
 </div>
-<div class="prefGroup"><h3>星衡 v1.6.6 · 星途</h3>
+<div class="prefGroup"><h3>星衡 v1.6.7 · 摘階</h3>
   <div class="flex"><button class="chip" id="updates">查看新版</button><button class="chip" id="report">回報問題</button><button class="chip" id="restore">還原預設設定</button></div>
   <p id="updateStatus" role="status"></p>
   <details id="logPanel"><summary>本次執行記錄</summary>
@@ -318,7 +332,7 @@
 <dialog id="utility"><div class="heading"><h2><svg><use href="#stars"/></svg>星衡工具</h2><button class="link" data-close>關閉</button></div>
 <div id="utilityTabs" class="tabs"></div><div id="utilityBody"></div></dialog>
 <dialog id="guide"><div class="heading"><h2>使用星衡</h2><button class="link" id="close">關閉</button></div>
-<p class="manualLink"><a href="./manual/" target="_blank" rel="noopener">開啟圖解使用手冊 ↗</a>　<a href="https://github.com/henryaa/poe-tw-price/releases/download/v1.6.6/XingHeng-Manual-v1.6.6.pdf">下載 PDF（v1.6.6）</a></p>
+<p class="manualLink"><a href="./manual/" target="_blank" rel="noopener">開啟圖解使用手冊 ↗</a>　<a href="https://github.com/henryaa/poe-tw-price/releases/download/v1.6.7/XingHeng-Manual-v1.6.7.pdf">下載 PDF（v1.6.7）</a></p>
 <ol><li>先選擇遊戲與台服聯盟。新聯盟可自訂完整名稱。右上「更多」（⋯）可開啟工具箱、設定與使用說明。</li>
 <li>二代商店和祭祀可按「更多 → 整頁掃價」。Windows 在遊戲內按 Ctrl + Shift + G，只擷取一次，會換算 D、C、Ex，列出最低與最高掛價。手動框選可修正格線。底材報價不含隨機詞綴，請核對原件。網頁版可選截圖辨識，單件前往交易站查價。</li>
 <li>沒裝備可貼時，按「找裝備」。選部位，或輸入底材、傳奇名稱後從清單挑選。可選「跑速能盾鞋」試用，點常用條件或「＋ 自選詞綴」指定數值。填最高單價時也要選通貨，按「＋ 追價」可沿用這些條件。</li>
@@ -329,6 +343,8 @@
 <li>整頁掃價收起後按「回到掃價」可接續原頁。同版面再截圖會先核對格線，吻合時沿用框選。按「清除此頁」會停止查價並釋放本頁畫面。</li>
 <li>在「查價條件」按「調整」可切換同類或底材，設定容差、通貨、上架時間與物等。收合後仍會套用，詞綴勾選和上下限可直接修改。</li>
 <li>在「查價條件」按「＋ 自選詞綴」，搜尋原裝沒有的詞綴，可一次選多條。例如選一般混沌抗性、合計空前綴，加入後下限分別填 20 和 1。留白只要求有這條詞綴。追價會沿用勾選條件，換物品或重設會清除自選項目。</li>
+<li>在「找裝備」按「多選底材」，選同一部位的底材後按「套用」。Windows 依序查詢並合併結果，網頁版可逐一開啟各底材的交易站。儲存追價時每種底材各一張卡。</li>
+<li>二代查價和找裝備時，勾選有階級資料的詞綴，按數值下方的「選 T」。下限取該階最低值，上限取最高值，也可以直接改數字。合計條件的「單條參考」只借用一般詞綴數值，查詢仍比對合計值。</li>
 <li>展開「詞綴階級」可看每條前後綴的 T 級。「推定」依本機資料估計，請核對遊戲進階說明。缺少資料時顯示「階級未知」。</li>
 <li>桌面版點擊掛單可看裝備。雙幣模式只篩選讀到的掛單，樣本有限。網頁版前往官方交易站查價，必要時需登入。</li>
 <li>Windows 版在掛單、換裝候選或追價清單按「定位購買」，會核對原掛單與價格，前往台服交易站。若同一賣家有多件符合，請核對原件的詞綴。購買由你在官網確認。</li>

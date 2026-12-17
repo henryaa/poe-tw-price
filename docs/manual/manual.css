@@ -249,3 +249,11 @@ body:has(#viewer[open]){overflow:hidden}
  .hotkeys td:nth-child(2){width:30%}
  .zoom{color:inherit}
 }
+
+#ranges figure{max-width:310px;margin-inline:auto}
+@media print{
+ #ranges{--gap:3.5mm}
+ #ranges figure{max-width:none}
+ #ranges .zoom{width:57mm;margin-inline:auto}
+ #ranges .stack{gap:2mm}
+}

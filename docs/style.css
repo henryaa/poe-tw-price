@@ -392,3 +392,24 @@ dialog .primary,dialog .secondary{font-size:14px;padding:9px 13px;min-height:38p
  #affixPicker[open]{gap:7px;padding-block:12px}
  #affixQuick{display:none}
 }
+
+.mod .tierBounds{
+ grid-column:2/4;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:inherit;position:relative;margin-top:-3px
+}
+.mod:not(.selected) .tierBounds{display:none}
+.tierBound{position:relative;display:grid;place-items:center;min-height:28px;color:var(--gold);
+ border:1px solid var(--border);border-radius:5px;background:var(--field)}
+.tierBound.chosen,.tierBound:hover{color:var(--jade);border-color:currentColor}
+.tierBound:focus-within{outline:2px solid var(--gold);outline-offset:1px}
+.mod .tierBound span{font-size:13px;line-height:1.2;white-space:nowrap}
+.tierBound span:after{content:' ▾';font-size:11px}
+.mod .tierBound select,#findRows .mod .tierBound select{
+ position:absolute;inset:0;opacity:0;height:100%;width:100%;margin:0;padding:0
+}
+.mod .tierNote{position:absolute;right:calc(100% + 8px);top:50%;transform:translateY(-50%);white-space:nowrap;color:var(--muted);font-size:12px}
+@media(max-width:810px){.tierBound{min-height:32px}}
+@media(max-width:370px){
+ .customMod .tierBounds{grid-column:1/3}
+ .customMod .tierNote{position:static;grid-column:1/3;transform:none}
+}
