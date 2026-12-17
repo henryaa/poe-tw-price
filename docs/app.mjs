@@ -29,6 +29,12 @@ function setNav(open,restore=false){
   if(restore)navButton.focus({preventScroll:true})
 }
 navButton.onclick=()=>setNav(navPanel.hidden)
+$('openStarpath').onclick=()=>{
+  if(game!==2)return
+  showDialog('starpath')
+  const frame=$('starpath').querySelector('iframe')
+  if(!frame.hasAttribute('src'))frame.src='./starpath.html'
+}
 navButton.onkeydown=e=>{
   if(e.key==='ArrowDown'){
     e.preventDefault()
@@ -176,7 +182,7 @@ async function switchGame(num){
   if(num!==game)gear.roles.resetWatch()
   board.clear()
   journey.changeGame(num)
-  game=num;$('openBoard').hidden=$('dbLogin').hidden=game!==2;store('game',num);market=null;sheet=null;currentText=''
+  game=num;$('openBoard').hidden=$('openStarpath').hidden=$('dbLogin').hidden=game!==2;store('game',num);market=null;sheet=null;currentText=''
   if(native)send({action:'setGame',game:num})
   $('input').value=''
   for(const i of [1,2])$('poe'+i).setAttribute('aria-pressed',String(i===game))
