@@ -64,7 +64,7 @@ const results=new Results(state)
 results.gear=gear
 sellerControls(results)
 const panel=new FilterPanel({changed:()=>results.idle(),reparse:opts=>parse(currentText,true,opts)})
-finder=new Finder(panel.picker,refreshTarget)
+finder=new Finder(panel.picker,refreshTarget,()=>gear.db)
 const currentQuery=()=>finder.visible?finder.query(league()):panel.query(league())
 const watch=new WatchPanel(state,currentQuery,results)
 results.watch=watch
@@ -152,7 +152,7 @@ function render(keepAffixes=false){
   const activeGear=gear.item
   gear.hint(activeGear)
   $('follow').hidden=!sheet||!!sheet.bulk
-  panel.mount(sheet,game,activeGear?.grades,market?.db.trade,keepAffixes)
+  panel.mount(sheet,game,activeGear?.grades,market?.db.trade,keepAffixes,gear.db)
   if(!keepAffixes)entryFields.scrollTop=0
   results.idle()
 }

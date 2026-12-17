@@ -111,3 +111,63 @@ export function rankNumbers(labels){
   const found=labels.flatMap(text=>text?.match(/\bT\d+\b/g)||[])
   return [...new Set(found)].sort((a,b)=>Number(a.slice(1))-Number(b.slice(1)))
 }
+
+// 合計條件沿用原交易 ID，只借用相同屬性的單條數值，不能把合計當作實際階級。
+const references={
+  pseudo_total_life:'#tomaximumlife',pseudo_total_mana:'#tomaximummana',
+  pseudo_increased_movement_speed:'#%increasedmovementspeed',
+  pseudo_total_fire_resistance:'#%tofireresistance',pseudo_total_cold_resistance:'#%tocoldresistance',
+  pseudo_total_lightning_resistance:'#%tolightningresistance',pseudo_total_chaos_resistance:'#%tochaosresistance',
+  pseudo_total_strength:'#tostrength',pseudo_total_dexterity:'#todexterity',pseudo_total_intelligence:'#tointelligence'
+}
+const tierIndexes=new WeakMap()
+function patternsById(db,trade){
+  if(tierIndexes.has(trade))return tierIndexes.get(trade)
+  const map=new Map()
+  for(const [label,ids] of Object.entries(trade.labels)){
+    const pattern=db.mods[label]?.toLowerCase().replace(/[\s+]/g,'')
+    if(!pattern||pattern.split('#').length!==2)continue
+    for(const id of ids)if(id.startsWith('explicit.')){
+      map.set(id,map.has(id)&&map.get(id)!==pattern?null:pattern)
+    }
+  }
+  for(const [id,pattern] of Object.entries(references))map.set('pseudo.'+id,pattern)
+  tierIndexes.set(trade,map)
+  return map
+}
+
+// 使用搜尋目標的完整一般詞綴池，不用貼上物品的物等截掉可搜尋的高階詞綴。
+export function tierRanges(db,trade,bases){
+  if(!db?.tiers||!trade)return null
+  const pools=new Set()
+  for(const base of bases){
+    const key=db.bases[base]?.tierSet??db.bases[db.byName.get(base)]?.tierSet
+    if(key!=null)pools.add(key)
+  }
+  if(!pools.size)return null
+  const patterns=patternsById(db,trade),tables=new Map()
+  for(const pool of pools)for(const index of db.tiers.pools[pool]){
+    const [pattern,code,,bounds]=db.tiers.rows[index]
+    if(bounds.length!==2)continue
+    if(!tables.has(pattern))tables.set(pattern,new Map())
+    const table=tables.get(pattern),prev=table.get(code)
+    // 同一部位的不同底材若在同級有不同數值，指定底材後才提供該級。
+    if(!table.has(code))table.set(code,bounds)
+    else if(prev&&(prev[0]!==bounds[0]||prev[1]!==bounds[1]))table.set(code,null)
+  }
+  const choices=new Map()
+  for(const [pattern,table] of tables){
+    const list=[]
+    for(const [code,bounds] of table)if(bounds){
+      const [min,max]=bounds
+      list.push({code,min,max,tier:'T'+code.slice(1),kind:kinds[code[0]]})
+    }
+    list.sort((a,b)=>a.code[0].localeCompare(b.code[0])||Number(a.code.slice(1))-Number(b.code.slice(1)))
+    if(list.length)choices.set(pattern,list)
+  }
+  return stat=>{
+    if(!stat.roll||stat.roll.tradeInvert||stat.roll.isNegated||!stat.tradeId?.length)return
+    const first=patterns.get(stat.tradeId[0])
+    if(first&&stat.tradeId.every(id=>patterns.get(id)===first))return choices.get(first)
+  }
+}

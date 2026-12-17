@@ -84,7 +84,11 @@ export class WatchPanel{
   start(row){
     try{
       const sheet=this.state().sheet
-      const query=watchTarget(row?this.results.query:this.query(),row?.item,sheet)
+      const source=row?this.results.query:this.query()
+      const exact=row&&source.parts?source.parts.find(p=>p.body.query.type===row.searchBase):source
+      if(!exact)throw Error('查無該筆掛單的底材，請重新搜尋。')
+      const query=watchTarget(exact,row?.item,sheet)
+      const parts=row?null:source.parts
       const base=row?.item?.base||row?.item?.baseType
       const price=query.body.query.filters.trade_filters?.filters?.price
       const selected=sheet.finder?price?.option:$('currency').value
@@ -92,8 +96,8 @@ export class WatchPanel{
         watchCoins.includes(this.results.chosen)?this.results.chosen:query.game===1?'chaos':'divine'
       const candidate=row?.item?.name||sheet.name||sheet.base
       const summary=sheet.finder?sheet.summary:keptConditions()
-      const label=query.body.query.name||(row?candidate:sheet.base||candidate)
-      this.edit({query,title:label,category:sheet.category,coin,limit:row?.price||(sheet.finder?price?.max:null)||'',summary,
+      const label=query.body.query.name||(row?candidate:parts?sheet.category:sheet.base||candidate)
+      this.edit({query,parts,title:label,category:sheet.category,coin,limit:row?.price||(sheet.finder?price?.max:null)||'',summary,
         base:base||(!query.body.query.type?sheet.base:''),preferBase:!!row})
     }catch(e){toast(e.message)}
   }
@@ -107,7 +111,9 @@ export class WatchPanel{
     const group=node('div','','pair')
     group.append(labeled('最高單價',limit),labeled('指定通貨',coin))
     const label=node('div','','profileBlock')
-    label.append(node('strong',scope({...query,category:seed.category})))
+    const parts=seed.parts
+    label.append(node('strong',parts?'分開儲存 '+parts.length+' 張追價卡':scope({...query,category:seed.category})))
+    if(parts)tags(label,parts.map(p=>p.body.query.type))
     tags(label,seed.summary)
     const selectBase=!!seed.base&&!query.body.query.type
     const pick=drop('watchBase',[['','沿用目前同類條件'],[seed.base||'','限定底材 · '+seed.base]],seed.preferBase?seed.base:'')
@@ -115,18 +121,24 @@ export class WatchPanel{
     const buttons=node('div','','flex')
     const save=()=>{
       try{
-        const item=makeWatch(query,{title:name.value,category:seed.category,limit:limit.value,coin:coin.value,
-          summary:seed.summary,exactBase:selectBase?pick.value:'',prior})
-        if(!prior&&this.rows.length>=40)throw Error('最多保存 40 組條件，請先移除不用的項目。')
-        if(this.rows.some(r=>r.key!==item.key&&r.game===item.game&&r.league===item.league&&r.coin===item.coin&&r.limit===item.limit&&JSON.stringify(r.body)===JSON.stringify(item.body)))throw Error('這組條件和預算已經在追價清單。')
-        const next=prior?this.rows.map(w=>w.key===item.key?item:w):[item,...this.rows]
+        const items=(parts||[query]).map(part=>{
+          const base=part.body.query.type
+          const title=parts?[name.value.trim(),base].filter(Boolean).join(' · '):name.value
+          const item=makeWatch(part,{title,category:seed.category,limit:limit.value,coin:coin.value,
+            summary:seed.summary,exactBase:selectBase?pick.value:'',prior})
+          if(this.rows.some(r=>r.key!==item.key&&r.game===item.game&&r.league===item.league&&r.coin===item.coin&&r.limit===item.limit&&JSON.stringify(r.body)===JSON.stringify(item.body)))throw Error((parts?base+' · ':'')+'這組條件和預算已經在追價清單。')
+          return item
+        })
+        const item=items[0]
+        if(!prior&&this.rows.length+items.length>40)throw Error('最多保存 40 組條件，請先移除不用的項目。')
+        const next=prior?this.rows.map(w=>w.key===item.key?item:w):[...items,...this.rows]
         if(!this.write(next))return
         if(prior)this.stop(item.key)
         this.show()
       }catch(e){warning.textContent=e.message}
     }
     buttons.append(button(prior?'儲存變更':'儲存追價',save,'primary'),button('返回清單',()=>this.show(),'secondary'))
-    this.host.replaceChildren(node('h3',prior?'調整追價':'新增追價'),labeled('追價名稱（只改標題）',name),group)
+    this.host.replaceChildren(node('h3',prior?'調整追價':'新增追價'),labeled(parts?'追價名稱（自動加上各底材）':'追價名稱（只改標題）',name),group)
     if(selectBase)this.host.append(labeled('搜尋範圍',pick))
     this.host.append(label,node('small','沿用查價頁已勾選的條件，固定單一通貨。稀有物品依條件追蹤，不綁定單一賣家。'),
       node('small',prior?'調整後請重新啟動官網即時搜尋。更換通貨會另計紀錄。':'先儲存，再從清單啟動即時搜尋。條件與價格歷史只留在此裝置。'),warning,buttons)

@@ -42,7 +42,7 @@ namespace XingHeng {
                 AllowAutoRedirect = false, UseCookies = false,
                 AutomaticDecompression = DecompressionMethods.Deflate | DecompressionMethods.GZip
             }) { Timeout = TimeSpan.FromSeconds(18), MaxResponseContentBufferSize = 8000000 };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("PoETWPrice/1.6.6 (contact: https://github.com/henryaa/poe-tw-price)");
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("PoETWPrice/1.6.7 (contact: https://github.com/henryaa/poe-tw-price)");
             http.DefaultRequestHeaders.Accept.ParseAdd("application/json");
         }
 
@@ -133,7 +133,7 @@ namespace XingHeng {
         sealed class Query {
             public string Key=Guid.NewGuid().ToString("N"),Id,Live="",League,Body;
             public int Game,Total,Offset;
-            public bool Watching;
+            public bool Watching,MultiBase;
             public DateTime Expires=DateTime.UtcNow.AddMinutes(2);
             public List<string> Ids=new List<string>();
             public Dictionary<string,int> Sellers=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
@@ -249,7 +249,7 @@ namespace XingHeng {
                 rows.Add(new {currency=Text(price,"currency"),amount=price["amount"],units=1,locate=Remember(q,entry,ids),
                     watchId=q.Watching?WatchKey("id:",Text(entry,"id")):null,
                     watchItem=q.Watching?WatchKey("item:",Text(Part(entry,"item"),"id")):null,
-                    watchSeller=q.Watching?WatchKey("seller:",Text(acc,"name").Trim().ToUpperInvariant()):null,
+                    watchSeller=(q.Watching||q.MultiBase)?WatchKey("seller:",Text(acc,"name").Trim().ToUpperInvariant()):null,
                     seller=q.Seller(listing),indexed=Text(listing,"indexed"),state,item=Details(Part(entry,"item"))});
             }
             q.Rows.AddRange(rows);
@@ -271,7 +271,7 @@ namespace XingHeng {
                 return Response(q,id);
             }finally{busy=false;}
         }
-        public async Task<object> Price(int id,int game,string league,string op,string body) {
+        public async Task<object> Price(int id,int game,string league,string op,string body,bool multiBase=false) {
             if(busy)throw new TradeWait(2);
             if((op!="search"&&op!="exchange")||string.IsNullOrWhiteSpace(league)||league.Length>60||
                Regex.IsMatch(league,@"[\\/?#\x00-\x1F]|^\.+$")||body.Length>32000)throw new ArgumentException();
@@ -306,6 +306,7 @@ namespace XingHeng {
                 }else{
                     q.Ids=List(data,"result").Take(100).Select(SafeId).ToList();
                     q.Watching=id<=-1000000;
+                    q.MultiBase=multiBase&&id>0;
                     if(q.Watching)q.Live=LiveMarket.LiveLink(game,league,Text(data,"id"));
                     if(q.Ids.Count>0){
                         q.Id=SafeId(data["id"]);

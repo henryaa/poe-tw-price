@@ -1,7 +1,7 @@
 import {ages,allRows,describeStat,markStat,mechanismNames,plan,presetLabels} from './analysis.mjs'
 import {affixKinds,extraRow,sameTradeIds} from './affixes.mjs'
 import {AffixPicker} from './affix-ui.mjs'
-import {filterGrade} from './tiers.mjs'
+import {filterGrade,tierRanges} from './tiers.mjs'
 import {gradeTag} from './ui.mjs'
 import {money} from './core.mjs'
 import {$,button,choices,drop,error,labeled,node,native,store} from './ui.mjs'
@@ -21,6 +21,67 @@ export class StatRows {
     if(active.disabled)return
     for(const other of this.rowMap.keys()){
       if(active!==other&&(active.custom||other.custom)&&sameTradeIds(other.tradeId,active.tradeId))other.disabled=true
+    }
+  }
+  // 選擇狀態只屬於畫面，送到交易站與追價卡的仍是數值上下限。
+  tierPicks=new WeakMap()
+  updateTiers(stat,controls){
+    const list=this.ranges?.(stat)
+    if(controls.list===list)return
+    const {row,fields,title}=controls
+    controls.list=list
+    controls.bounds?.remove()
+    controls.bounds=null
+    controls.resetTier={}
+    const picks=this.tierPicks.get(stat)||{}
+    this.tierPicks.set(stat,picks)
+    const dual=list?.some(t=>t.kind!==list[0].kind)
+    const total=stat.tradeId[0].startsWith('pseudo.')
+    const group=node('div','','tierBounds')
+    for(const [index,key,edge] of [[0,'min','下限'],[1,'max','上限']]){
+      const input=fields[index]
+      const put=value=>{
+        stat.roll[key]=value
+        input.value=value??''
+      }
+      // 換底材時依原先選的 T 級重算，只清除失去對照的自動值。
+      if(picks[key]){
+        const next=list?.find(t=>t.code===picks[key])
+        put(next?.[key])
+        if(!next)delete picks[key]
+      }
+      if(!list)continue
+      const wrap=node('div','','tierBound'),caption=node('span')
+      const label=title+edge+'階級'+(total?'（單條詞綴參考）':'')
+      const options=list.map(t=>[t.code,t.kind+' '+t.tier+'　'+(t.min===t.max?t.min:t.min+'–'+t.max)+'　'+edge+' '+t[key]])
+      const select=drop('',[['','不限'+edge],...options],picks[key]||'')
+      select.setAttribute('aria-label',label)
+      select.dataset.edge=key
+      caption.setAttribute('aria-hidden','true')
+      const paint=()=>{
+        const t=list.find(v=>v.code===select.value)
+        caption.textContent=t?(dual?t.kind[0]:'')+t.tier:'選 T'
+        wrap.classList.toggle('chosen',!!t)
+        select.title=label+' · '+(t?select.selectedOptions[0].textContent:'選取後填入'+edge)
+      }
+      select.onchange=()=>{
+        const t=list.find(v=>v.code===select.value)
+        if(t)picks[key]=t.code
+        else delete picks[key]
+        put(t?.[key]);paint();this.changed()
+      }
+      controls.resetTier[key]=()=>{
+        delete picks[key]
+        select.value='';paint()
+      }
+      paint()
+      wrap.append(caption,select)
+      group.append(wrap)
+    }
+    if(list){
+      if(total)group.prepend(node('small','單條參考','tierNote'))
+      controls.bounds=group
+      row.append(group)
     }
   }
   makeRow(stat,simple=false){
@@ -54,6 +115,7 @@ export class StatRows {
       num.type='number';num.step='any';num.placeholder=edge;num.value=stat.roll[key]??''
       num.setAttribute('aria-label',title+edge)
       num.oninput=()=>{
+        this.rowMap.get(stat).resetTier?.[key]?.()
         stat.roll[key]=num.value===''?undefined:Number(num.value)
         this.changed()
       }
@@ -73,12 +135,15 @@ export class StatRows {
       remove.title='移除這條自選詞綴'
       row.append(remove)
     }
-    this.rowMap.set(stat,{ck,mech,row,fields})
+    this.rowMap.set(stat,{ck,mech,row,fields,title,list:this.tierPicks.has(stat)?null:undefined})
     return row
   }
   sync(){
     let n=0
-    for(const [stat,{ck,mech,row,fields}] of this.rowMap){
+    for(const [stat,controls] of this.rowMap){
+      const {ck,mech,row,fields}=controls
+      if(stat.roll)this.updateTiers(stat,controls)
+      if(controls.bounds)for(const el of controls.bounds.querySelectorAll('select'))el.disabled=stat.disabled
       ck.checked=!stat.disabled;ck.value=stat.tradeId?.[0]||''
       if(ck.checked)n++
       row.classList.toggle('selected',ck.checked)
@@ -108,7 +173,8 @@ export class FilterPanel extends StatRows {
     }
   }
 
-  mount(sheet,game,grades,trade,keepAffixes){
+  mount(sheet,game,grades,trade,keepAffixes,equipment){
+    this.ranges=game===2&&sheet&&!sheet.unique&&!sheet.bulk?tierRanges(equipment,trade,[sheet.base]):null
     if($('affixPicker').open)$('affixPicker').close()
     if(!keepAffixes||this.game!==game||!sheet||sheet.bulk)this.custom=[]
     this.trade=trade

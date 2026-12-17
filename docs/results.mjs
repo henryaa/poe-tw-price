@@ -18,7 +18,23 @@ export function groupsFor(res,query){
   const rows=filterListings(query,res.rows)
   return summarize(query.coins?rows.filter(r=>query.coins.includes(r.currency)):rows)
 }
+// 查詢各自有獨立的賣家序號與累計分頁。以這次執行的匿名賣家代號跨底材去重。
+export function combinedBases(parts,pages){
+  const rows=[]
+  let total=0,sample=0,remaining=0,next
+  for(const [i,page] of pages.entries()){
+    const base=parts[i].body.query.type
+    total+=page.total;sample+=page.sample;remaining+=page.remaining||0
+    if(page.ticket&&(!next||next.sample>page.sample))next=page
+    for(const row of page.rows){
+      if(row.item?.base&&row.item.base!==base)continue
+      rows.push({...row,searchBase:base,seller:row.watchSeller||(row.seller==null?null:i+':'+row.seller)})
+    }
+  }
+  return {rows,total,sample,remaining,ticket:next?.ticket||'',pages}
+}
 function scopeText(s){
+  if(s.multi)return '多選底材 · '+s.name
   if(s.finder)return s.unique?'傳奇 · '+s.name+(s.base?' · '+s.base:''):s.base?'底材 · '+s.base:'同類 · '+s.name
   if(s.bulk)return '大宗 · '+s.name+' × '+s.stack
   if(s.candidate)return '未鑑定 · '+s.name
@@ -108,7 +124,7 @@ export class Results {
     this.currencyJob=null
     $('exchangeValue').hidden=true;$('exchangeValue').replaceChildren()
     this.caps=new Map();this.pageNotes=new Map();this.fill=null
-    this.pending=null;this.res=null;this.query=null
+    this.pending=null;this.res=null;this.query=null;this.basePages=null
     clearInterval(this.timer)
     this.timer=null
     closePreview()
@@ -133,6 +149,17 @@ export class Results {
     $('output').append(conditionSummary(sheet))
   }
   open(query){
+    if(query.parts){
+      $('baseUrls').replaceChildren(...query.parts.map(part=>{
+        const label=part.body.query.type
+        const b=button(label+' ↗',()=>{
+          try{this.open(part);b.textContent=label+' ✓'}catch(e){toast(e.message)}
+        })
+        return b
+      }))
+      showDialog('baseLinks')
+      return
+    }
     const url=publicLink(query)
     if(url.length>18500)throw Error('交易連結過長，請減少勾選條件後再試。')
     go(url)
@@ -145,7 +172,7 @@ export class Results {
     this.query=query
     const {game,league,op,coins}=query
     const body=JSON.stringify(formatQueryBody(query))
-    this.key=JSON.stringify([game,league,op,body,coins])
+    this.key=JSON.stringify([game,league,op,body,coins,query.parts?.map(p=>p.body.query.type)])
     if(game===2&&op==='exchange'&&query.body.query.want?.length===1){
       const id=this.sequence
       this.currencyJob={id,tag:query.body.query.want[0],league}
@@ -154,12 +181,14 @@ export class Results {
     this.chosen=''
     this.retries=0
     this.autoPages=0
+    if(force&&query.parts)this.cache.delete(this.key)
     const saved=this.cache.get(this.key)
     if(!force && saved && Date.now()-saved.time<30000){this.render(saved,true);return}
     const {sheet}=this.getState()
     blank('正在查詢台服掛單…',league+' · '+(sheet.unique?sheet.name:sheet.base||sheet.name))
     if(innerWidth<=760)$('output').scrollIntoView({block:'start'})
-    this.start({action:'price',game,league,op,body})
+    if(query.parts)this.basePages=[]
+    this.start({action:'price',game,league,op,body,...(query.parts?{multiBase:true}:{})})
   }
   exchangeValue(msg){
     const job=this.currencyJob
@@ -231,7 +260,7 @@ export class Results {
     const stalled=!initial&&res.sample<=f.sample
     f.sample=res.sample
     this.res=res
-    if(f.added>=10||f.stopping||!res.ticket||stalled||res.sample>=100){
+    if(f.added>=10||f.stopping||!res.ticket||stalled||res.sample>=100*(res.pages?.length||1)){
       const reason=f.added>=10?'':f.stopping?'已停止續讀':stalled?'未取得下一批':
         res.total>res.sample?'已讀完交易站這次提供的 '+res.sample+' 筆':'已讀完全部掛單'
       this.stopFill(reason)
@@ -264,14 +293,37 @@ export class Results {
     $('progress').hidden=true
     if(this.moreButton){this.moreButton.disabled=true;this.moreButton.textContent='載入中…'}
     if(this.fill)this.fillProgress()
+    else if(this.basePages){
+      const i=this.basePages.length
+      $('progress').replaceChildren(node('span',this.baseStatus(i)),button('停止查詢',()=>this.stopBases('已停止查詢'),'link'))
+      $('progress').hidden=false
+    }
     const {active,...msg}=this.pending
     send(msg)
+  }
+  baseStatus(i){
+    const parts=this.query.parts
+    return '底材 '+(i+1)+' / '+parts.length+' · '+parts[i].body.query.type
+  }
+  stopBases(reason){
+    const pages=this.basePages
+    if(!pages)return
+    this.basePages=null
+    clearInterval(this.timer)
+    this.invalidateWait()
+    $('progress').hidden=true
+    const text=reason+'。已完成 '+pages.length+' / '+this.query.parts.length+' 種底材，請重查以取得完整結果。'
+    if(pages.length){
+      this.render({...combinedBases(this.query.parts,pages),time:Date.now(),partial:text})
+      error(text)
+    }else blank('未完成查詢',text)
   }
   waitFor(seconds,auto=false){
     const id=this.sequence, payload=this.pending
     const end=Date.now()+seconds*1000
     const box=$('progress'),label=node('span')
     const stop=()=>{
+      if(this.basePages){this.stopBases('已停止查詢');return}
       if(this.fill){this.stopFill('已停止續讀');return}
       clearInterval(this.timer)
       this.invalidateWait()
@@ -283,7 +335,7 @@ export class Results {
     const tick=()=>{
       if(this.sequence!==id){clearInterval(this.timer);return}
       const left=Math.ceil((end-Date.now())/1000)
-      label.textContent=(this.fill?this.fillText()+'　':auto?'正在補足雙幣樣本，':'交易站查詢間隔，')+Math.max(0,left)+' 秒後繼續'
+      label.textContent=(this.basePages?this.baseStatus(this.basePages.length)+'　':this.fill?this.fillText()+'　':auto?'正在補足雙幣樣本，':'交易站查詢間隔，')+Math.max(0,left)+' 秒後繼續'
       if(left<=0){
         clearInterval(this.timer)
         this.pending=null
@@ -305,10 +357,12 @@ export class Results {
       this.retries++
       this.waitFor(msg.retry);return
     }
+    const ticket=this.pending.ticket
     this.pending=null
     $('price').disabled=false
     if(msg.error){
       const text=msg.retry?'交易站有頻率限制，請等 '+msg.retry+' 秒再試。':msg.error
+      if(this.basePages){this.stopBases(this.baseStatus(this.basePages.length)+' · '+text);return}
       if(this.fill){this.stopFill(this.fill.stopping?'已停止續讀':text);return}
       if(this.res){
         if(this.moreButton){this.moreButton.disabled=false;this.moreButton.textContent='載入更多'}
@@ -316,9 +370,27 @@ export class Results {
       }else blank('暫時無法查價',text)
       return
     }
+    if(this.basePages){
+      const {parts,game,league,op}=this.query
+      const pages=this.basePages
+      pages.push(msg)
+      if(pages.length<parts.length){
+        this.retries=0
+        const body=JSON.stringify(formatQueryBody(parts[pages.length]))
+        this.pending={id:this.sequence,action:'price',game,league,op,body,multiBase:true,active:true}
+        $('price').disabled=true
+        this.waitFor(2+this.getState().prefs.buffer)
+        return
+      }
+      this.basePages=null
+      msg=combinedBases(parts,pages)
+    }else if(ticket&&this.res?.pages){
+      const pages=this.res.pages.map(page=>page.ticket===ticket?msg:page)
+      msg={...combinedBases(this.query.parts,pages),partial:this.res.partial}
+    }
     msg.time=this.res?.time||Date.now()
     if(this.cache.size>=35)this.cache.delete(this.cache.keys().next().value)
-    this.cache.set(this.key,msg)
+    if(!msg.partial)this.cache.set(this.key,msg)
     if(this.fill){this.retries=0;this.advance(msg);return}
     this.render(msg)
     const enough=groupsFor(msg,this.query).reduce((n,g)=>n+g.listings.length,0)>=5
@@ -343,6 +415,7 @@ export class Results {
   }
   render(res,cached=false){
     this.res=res
+    if(res.partial)error(res.partial)
     const {sheet,db}=this.getState()
     const checked=filterListings(this.query,res.rows)
     const skipped=res.rows.length-checked.length
@@ -435,7 +508,7 @@ export class Results {
         if(r.item){
           row.classList.add('withItem')
           const identity=node('span','','offerIdentity')
-          const name=r.item.name||r.item.baseType
+          const name=r.searchBase?[r.item.name,r.searchBase].filter(Boolean).join(' · '):r.item.name||r.item.baseType
           identity.append(node('span',name,'offerTitle'))
           const meta=node('span','','offerMeta')
           if(+r.item.ilvl)meta.append(node('span','物等 '+r.item.ilvl))

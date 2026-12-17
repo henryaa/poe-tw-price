@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import {readFile} from 'node:fs/promises'
 import {analyze,openMarket,allRows,statTiers} from '../docs/analysis.mjs'
 import {equipmentData,gearFromText,gearFromListing} from '../docs/equipment.mjs'
-import {filterGrade,gradeGroups,rankNumbers,gradeStyle,tradeTier,listingGrade} from '../docs/tiers.mjs'
+import {tierRanges,filterGrade,gradeGroups,rankNumbers,gradeStyle,tradeTier,listingGrade} from '../docs/tiers.mjs'
 import {examples} from '../docs/core.mjs'
 const read=name=>readFile(new URL('../docs/'+name,import.meta.url))
 const db=equipmentData(JSON.parse(await read('data/equipment.json')))
@@ -89,4 +89,26 @@ test('進階範例移除階級後逐條回查，可推定者仍須與遊戲標�
   }
   assert.equal(total,23)
   assert.ok(matched>=14)
+})
+
+test('選 T 級採用對應部位的完整數值，明確區分前後綴與合計參考',()=>{
+  const make=(id,roll={})=>({tradeId:[id],roll})
+  const ring=tierRanges(db,market.db.trade,['藍玉戒指'])
+  const boots=tierRanges(db,market.db.trade,['Adherent Leggings','Ancient Leggings'])
+  const life=make('explicit.stat_3299347043')
+  assert.equal(ring(life)[0].min,120)
+  assert.equal(boots(life)[0].min,140)
+  assert.equal(boots(life)[0].max,159)
+  assert.deepEqual(boots(make('pseudo.pseudo_total_life')),boots(life))
+  const chaos=ring(make('explicit.stat_2923486259'))
+  assert.deepEqual(chaos.map(t=>[t.min,t.max]),[[24,27],[20,23],[16,19],[12,15],[8,11],[4,7]])
+  assert.equal(boots(make('pseudo.pseudo_increased_movement_speed'))[0].min,35)
+  assert.deepEqual(ring(make('explicit.stat_3917489142')).filter(x=>x.tier==='T1').map(t=>t.kind),['前綴','後綴'])
+})
+test('缺少可靠階級時不借用其他詞綴或部位',()=>{
+  const ring=tierRanges(db,market.db.trade,['藍玉戒指'])
+  assert.equal(tierRanges(db,market.db.trade,['無此底材']),null)
+  for(const id of ['implicit.stat_2923486259','desecrated.stat_2923486259','property.es','pseudo.pseudo_total_elemental_resistance','explicit.stat_2250533757'])
+    assert.equal(ring({tradeId:[id],roll:{}}),undefined)
+  assert.equal(ring({tradeId:['explicit.stat_2923486259'],roll:{tradeInvert:true}}),undefined)
 })
