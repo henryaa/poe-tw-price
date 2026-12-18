@@ -1,3 +1,4 @@
+import {international} from './realm.mjs'
 import {sellerBadge} from './sellers.mjs'
 import {exchangeBook,exchangeLabel,exchangeNote,exchangeQuote,exchangeSource} from './exchange.mjs'
 import {listingBooks} from './library.mjs'
@@ -138,13 +139,14 @@ export class Results {
     const {sheet,finding}=this.getState()
     if(finding){
       if(!sheet)return blank('想找哪一件裝備？','直接選部位，或輸入底材、傳奇名稱後從清單挑選。')
-      blank(scopeText(sheet),native?'搜尋後可查看掛單、和現裝比較，或定位到交易站。':'帶著這些條件前往台服交易站。官網可能要求登入。')
+      blank(scopeText(sheet),international?'已套用國際服條件，按下方按鈕前往官方交易站。':native?'搜尋後可查看掛單、和現裝比較，或定位到交易站。':'帶著這些條件前往台服交易站。官網可能要求登入。')
       $('output').append(conditionSummary(sheet))
       return
     }
     if(!sheet)return blank('等候物品資料',native?'將游標移到物品上，按查價熱鍵。也可以在這裡貼上遊戲物品文字。':'遊戲裡按 Ctrl + C 複製物品，再貼到這裡。也可以選一個範例試試看。')
     const name='「'+(sheet.unique?sheet.name:sheet.base||sheet.name)+'」'
-    if(!native)blank('已準備搜尋'+name,'按「前往台服查價」即可查看官方掛單。交易站可能要求登入。',true)
+    if(international)blank('已準備搜尋'+name,'國際服 · '+this.getState().league+'　｜　請在官方交易站查看掛單。')
+    else if(!native)blank('已準備搜尋'+name,'按「前往台服查價」即可查看官方掛單。交易站可能要求登入。',true)
     else blank('已辨識'+name,sheet.rare?'請核對搜尋範圍與自動勾選的詞綴。':'確認聯盟和交易條件後，就能查詢台服掛單。')
     $('output').append(conditionSummary(sheet))
   }
@@ -166,7 +168,8 @@ export class Results {
   }
   search(query,{external=false,force=false}={}){
     error('')
-    if(external||!native){this.open(query);return}
+    if((query.realm==='intl')!==international)throw Error('交易伺服器不符，請重新選擇。')
+    if(international||external||!native){this.open(query);return}
     if(this.pending?.active)return
     this.invalidate()
     this.query=query

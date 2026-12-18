@@ -13,8 +13,8 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using Map = System.Collections.Generic.Dictionary<string, object>;
 
-[assembly: AssemblyTitle("星衡 · 流亡黯道台服查價器")]
-[assembly: AssemblyVersion("1.6.7.0")]
+[assembly: AssemblyTitle("星衡 · 寰星")]
+[assembly: AssemblyVersion("1.7.0.0")]
 [assembly: AssemblyProduct("XingHeng")]
 [assembly: AssemblyCompany("henryaa")]
 
@@ -46,7 +46,7 @@ namespace XingHeng {
         readonly NotifyIcon tray=new NotifyIcon();
         readonly bool isolated;
         Options options=new Options();
-        bool capturing,closed,regionNext,dialog,computing;
+        bool capturing,closed,regionNext,dialog,computing,international;
         string pobArchive;
         int selectedGame=2;
         readonly Stopwatch sinceOverlay=new Stopwatch();
@@ -54,7 +54,7 @@ namespace XingHeng {
         // 隔離驗收時不用全域熱鍵、系統匣或其他應用程式的視窗。
         internal PanelWindow(string profilePath,bool isolated){
             profile=profilePath;this.isolated=isolated;
-            Text="星衡　·　摘階　｜　流亡黯道台服查價器";
+            Text="星衡　·　寰星";
             Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
             BackColor=Color.FromArgb(16,15,13);
             StartPosition=FormStartPosition.CenterScreen;
@@ -69,7 +69,7 @@ namespace XingHeng {
                 hotkeys=new GameKeys(Triggered,s=>Reply(new {type="hotkeys",warning=s}),n=>{
                     if(n!=selectedGame)Reply(new {type="frontGame",game=n});
                 });
-                tray.Text="星衡 · 台服查價器";
+                tray.Text="星衡 · 寰星";
                 tray.Icon=Icon;
                 tray.ContextMenuStrip=new ContextMenuStrip();
                 tray.ContextMenuStrip.Items.Add("開啟星衡",null,delegate{ShowMain();});
@@ -179,7 +179,23 @@ namespace XingHeng {
                 OverlayStatus();
             }else ShowMain();
         }
+        void DisplayLanguage(Map m){
+            bool en=m.ContainsKey("english")&&true.Equals(m["english"]);
+            Text=en?"XingHeng · Huanxing | "+(international?"Global":"TW"):"星衡　·　寰星　｜　"+(international?"國際服":"台服");
+            if(tray.ContextMenuStrip==null)return;
+            tray.Text=en?"XingHeng · Huanxing":"星衡 · 寰星";
+            string[] names=en?new[]{"Open XingHeng","Tools","Price alerts","Exit"}:new[]{"開啟星衡","查價工具","裝備追價","結束星衡"};
+            for(int i=0;i<names.Length;i++)tray.ContextMenuStrip.Items[i].Text=names[i];
+        }
+        internal static bool InternationalTrade(string url){
+            Uri uri;
+            if(string.IsNullOrEmpty(url)||url.Length>18500||!Uri.TryCreate(url,UriKind.Absolute,out uri)
+               ||uri.Scheme!="https"||!uri.IsDefaultPort||uri.UserInfo!=""||uri.Fragment!="")return false;
+            return (uri.Host=="www.pathofexile.com"&&Regex.IsMatch(url,@"\Ahttps://www\.pathofexile\.com/trade/(?:search|exchange)/(?!\.{1,2}\?)[^/\\\s?#""]+\?q=%7B[^\s""#\\]+%7D\z"))
+                || (uri.Host=="pathofexile2.com"&&Regex.IsMatch(url,@"\Ahttps://pathofexile2\.com/trade/(?:search|exchange)/poe2/(?!\.{1,2}/)[^/\\\s?#""]+/H4sI[A-Za-z0-9_-]+\z"));
+        }
         internal static bool CanOpen(string url){
+            if(InternationalTrade(url))return true;
             if(CanReadBook(url))return true;
             if(LiveMarket.Allowed(url)||url==PoB.Release||url=="https://poe2db.tw/tw/account"||url==Project||url==Project+"/issues/new"||url==Project+"/releases/latest")return true;
             Uri uri;
@@ -190,7 +206,7 @@ namespace XingHeng {
         async Task CheckVersion(){
             using(var http=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false})){
                 http.Timeout=TimeSpan.FromSeconds(12);http.MaxResponseContentBufferSize=500000;
-                http.DefaultRequestHeaders.UserAgent.ParseAdd("XingHeng/1.6.7");
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("XingHeng/1.7.0");
                 var raw=await http.GetStringAsync("https://api.github.com/repos/henryaa/poe-tw-price/releases/latest");
                 var data=(Map)json.DeserializeObject(raw);
                 string tag=(string)data["tag_name"];
@@ -208,9 +224,13 @@ namespace XingHeng {
                 var m=(Map)json.DeserializeObject(payload);
                 action=(string)m["action"];
                 if(action!="calculate"&&payload.Length>72000)return;
+                if(international&&Regex.IsMatch(action,@"\A(?:price|more|leagues|boardRates|exchangeValue|profile|watchPage|locate|openLocated)\z"))return;
                 switch(action){
                     case "ready":case "configure":Configure(m["options"] as Map);break;
+                    case "language":DisplayLanguage(m);break;
                     case "setGame":
+                        international=m.ContainsKey("realm")&&"intl".Equals(m["realm"]);
+                        DisplayLanguage(m);
                         int selected=Convert.ToInt32(m["game"]);
                         if(selected==1||selected==2)selectedGame=selected;
                         if(selectedGame!=2){StopJourney();regionNext=false;}
@@ -249,6 +269,7 @@ namespace XingHeng {
                         break;
                     case "open":
                         string url=(string)m["url"];
+                        if(international&&url!=null&&url.StartsWith("https://pathofexile.tw/",StringComparison.OrdinalIgnoreCase))break;
                         if(CanOpen(url)&&!isolated)Process.Start(new ProcessStartInfo(url){UseShellExecute=true});
                         break;
                     case "copy":
@@ -413,6 +434,7 @@ namespace XingHeng {
             try{
                 if(kind>=4&&game!=2)return;
                 if(floating.Visible)HideFloating(false);
+                if(kind==12&&international){Reply(new{type="toast",text="整頁掃價目前只支援台服。"});return;}
                 if(kind==12){await CaptureBoard(target,needClear);return;}
                 if(kind>=6){
                     if(kind==6)ShowPanel(target,true);

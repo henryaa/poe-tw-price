@@ -1,8 +1,9 @@
+import {international} from './realm.mjs'
 import {gradeStyle} from './tiers.mjs'
 export const $=id=>document.getElementById(id)
 export const native=location.host==='xingheng.local'?window.chrome?.webview:null
 export const repo='https://github.com/henryaa/poe-tw-price'
-export const version='1.6.7'
+export const version='1.7.0'
 const history=[]
 export function record(line){
   if(line)history.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+'　'+line)
@@ -10,10 +11,15 @@ export function record(line){
   $('logText').textContent=['星衡 v'+version+'　'+(native?'Windows':'Web'),...history].join('\n')
 }
 export function clearLog(){history.length=0;record('')}
-export const send=msg=>native?.postMessage(JSON.stringify(msg))
+const localTrade=new Set(['price','more','watchPage','boardRates','exchangeValue','leagues','profile','locate','openLocated'])
+export function send(msg){
+  if(international&&localTrade.has(msg.action))return
+  return native?.postMessage(JSON.stringify(msg))
+}
 export const store=(key,value)=>{
   try{
-    key='xingheng.tw.'+key
+    const shared=['settings','lastReleaseCheck','availableRelease','skipRelease','game'].includes(key)
+    key=(international&&!shared?'xingheng.intl.':'xingheng.tw.')+key
     if(value===undefined)return localStorage.getItem(key)
     if(value===null)localStorage.removeItem(key)
     else localStorage.setItem(key,value)
@@ -64,6 +70,9 @@ export function drop(id,items,value,fn){
   return el
 }
 export function go(url){
+  if(international&&/^https:\/\/(?:www\.)?pathofexile\.tw\//i.test(url)){
+    toast('已阻止跨服查詢，請確認交易伺服器。');return
+  }
   if(native)send({action:'open',url})
   else window.open(url,'_blank','noopener,noreferrer')
 }

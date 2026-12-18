@@ -130,7 +130,7 @@ namespace XingHeng {
                 if(owner!=IntPtr.Zero&&GetWindowThreadProcessId(owner,out writer)!=0&&writer!=pid)return "";
                 try{
                     var text=Clipboard.GetText();
-                    return text.Length<=16000&&Regex.IsMatch(text,@"(?m)^稀有度\s*[:：]")?text:"";
+                    return text.Length<=16000&&Regex.IsMatch(text,@"(?m)^(?:稀有度|Rarity)\s*[:：]")?text:"";
                 }catch(ExternalException){return "";}
             }
             return "";

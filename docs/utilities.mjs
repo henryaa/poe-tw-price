@@ -1,3 +1,4 @@
+import {international} from './realm.mjs'
 import {$,button,check,copyText,drop,labeled,native,node,readSetting,send,showDialog,store,toast} from './ui.mjs'
 import {allRows,analyze,describeStat,formatQueryBody,plan} from './analysis.mjs'
 import {Atlas} from './atlas-ui.mjs'
@@ -50,7 +51,7 @@ export class Utilities{
       ['計時器','分段 · 碼表 · 倒數',leave(()=>this.journey.open('time')),prefs.split],
       ['流派計畫','選擇寶石與角色等級',leave(()=>this.journey.open('plan'))],
       ['換裝驗算','現裝 · 靈鑑 · PoB 2',leave(()=>$('compareGear').click())],
-      ['裝備追價','查目前行情與定位購買',leave(()=>this.watch.show())],
+      ['裝備追價',international?'儲存條件與官網搜尋':'查目前行情與定位購買',leave(()=>this.watch.show())],
       ['整頁掃價','商店 · 祭祀 · 價格排序',leave(()=>$('openBoard').click()),prefs.board],
       ['畫面辨識','靈魂之井 · 符文塑形',()=>this.open('ocr'),prefs.scan],
       ['倉庫搜尋','產生正則與儲存關鍵字',()=>this.open('search')],
@@ -65,7 +66,7 @@ export class Utilities{
         const card=Array.from(document.querySelectorAll('.watchCard')).find(c=>c.dataset.key===w.key)
         if(card){card.scrollIntoView({block:'center'});card.classList.add('fromQuick')}
       })])
-    ]
+    ].filter(([name])=>!international||!['整頁掃價','編年史登入'].includes(name))
     let selected=0
     const highlight=at=>{
       const buttons=[...list.querySelectorAll('button')]
@@ -237,7 +238,7 @@ export class Utilities{
       }
     }else{
       output.append(node('h3','符文塑形 · '+result.hits.length+' 個可查項目'))
-      output.append(node('p','查整批時略過模糊辨識，逐件以台服首批掛單中位數估算整疊總價。'))
+      output.append(node('p',international?'國際服請逐件開啟官網查價。':'查整批時略過模糊辨識，逐件以台服首批掛單中位數估算整疊總價。'))
       const work=[]
       const run=button('查整批',()=>{
         if(this.queue){this.cancel();return}
@@ -248,7 +249,7 @@ export class Utilities{
         this.next()
       },'chip')
       run.id='batchRun'
-      if(native)output.append(run)
+      if(native&&!international)output.append(run)
       for(const hit of result.hits){
         const el=node('div','','bookRow')
         const text=node('span',hit.name+(hit.fuzzy?'（推定）':''))

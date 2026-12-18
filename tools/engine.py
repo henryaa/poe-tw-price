@@ -73,8 +73,9 @@ def dependencies(base):
     return DEPS/compiler/('esbuild.exe' if target=='win32' else 'bin/esbuild')
 
 
-def bundle(base, compiler, g):
+def bundle(base, compiler, g, english=False):
     game='poe'+str(g)
+    asset=game+('-en' if english else '')
     data=base/'data'/game
     paths={'@/*':[str(base/game/'src'/'*')], 'client/*':[str(data/'*')], 'src/*':[str(base/'*')]}
     exports=json.loads((base/'core/package.json').read_bytes())['exports']
@@ -93,6 +94,8 @@ export { setHostOptions } from "@/index"
 export { matchReveal, desecrationData, matchLine } from "@/desecration"
 export { matchRunesRows } from "@/runeshape/match"
 ''')
+    if english:
+        extra+='\nexport { tradeWebUrl } from "@exile-appraiser/core/realm"\n'
     entry.write_text('''
 import { poeGAMEAdapter as adapter, createPresets, createTradeRequest, apiToSatisfySearch } from "@/index"
 import { ITEMS_ITERATOR, ITEM_BY_REF } from "@/assets/data"
@@ -119,25 +122,55 @@ export async function start(bytes) {
     async text(rel){return decoder.decode(read(rel))},
     async binary(rel){return read(rel).slice().buffer},
     async module(rel){return rel.startsWith("en/")?en:zh}
-  },"cmn-Hant")
+  },"LANG")
 }
-'''.replace('poeGAMEAdapter',game+'Adapter')+extra,encoding='utf-8')
+'''.replace('poeGAMEAdapter',game+'Adapter').replace('LANG','en' if english else 'cmn-Hant')+extra,encoding='utf-8')
     args=[compiler,entry,'--bundle','--format=esm','--platform=browser','--target=es2022',
           '--tsconfig='+str(config),'--charset=utf8','--legal-comments=inline','--minify',
           '--banner:js=/* ExileAppraiser v0.6.9 · MIT · see NOTICE.md and licenses/ */',
-          '--outfile='+str(OUT/(game+'.mjs')),'--metafile='+str(BUILD/(game+'.meta.json'))]
+          '--outfile='+str(OUT/(asset+'.mjs')),'--metafile='+str(BUILD/(asset+'.meta.json'))]
     subprocess.run(args,check=True,env={**os.environ,'NODE_PATH':str(DEPS)},cwd=BUILD)
     # 地圖詞綴原文在換行之前有一個空白，顯式跳脫以保留比對鍵。
-    js=OUT/(game+'.mjs')
+    js=OUT/(asset+'.mjs')
     js.write_bytes(js.read_bytes().replace(b' \n# use remaining',b'\\x20\n# use remaining'))
     files=['item-drop.json','cmn-Hant/items.ndjson','cmn-Hant/stats.ndjson']
     files+=['cmn-Hant/'+n+'.index.bin' for n in ('items-ref','items-name','stats-matcher','stats-ref')]
     if g==2:
         files+=['desecration/tiers.json','desecration/base_profiles.json','runeshape/recipes.json','trade/intl/stats.json','trade/intl/items.json']
-    with zipfile.ZipFile(OUT/(game+'.pack'),'w') as z:
+    if english:
+        files=[p.replace('cmn-Hant/','en/') for p in files]
+    with zipfile.ZipFile(OUT/(asset+'.pack'),'w') as z:
         for name in files:
             z.writestr(zipfile.ZipInfo(name), (data/name).read_bytes(),compress_type=zipfile.ZIP_DEFLATED,compresslevel=9)
-    print(game,'pack', (OUT/(game+'.pack')).stat().st_size)
+    print(game,'pack', (OUT/(asset+'.pack')).stat().st_size)
+    if english:
+        # 同名歧義不依清單順序猜測。交易名稱以該代資料的 refName 配對。
+        names,unique_bases={},{}
+        for line in (data/'cmn-Hant/items.ndjson').read_text('utf-8').splitlines():
+            if not line.strip():continue
+            item=json.loads(line)
+            if item['namespace'] not in ('GEM','ITEM','UNIQUE','DIVINATION_CARD'):continue
+            zh,en=item.get('name'),item.get('refName')
+            if zh and en:names.setdefault(zh,set()).add(en)
+            base_ref=(item.get('unique') or {}).get('base')
+            if en and base_ref:unique_bases.setdefault(en,set()).add(base_ref)
+        mapping={k:sorted(v) for k,v in names.items()}
+        stats={}
+        for line in (data/'en/stats.ndjson').read_text('utf-8').splitlines():
+            if not line.strip():continue
+            item=json.loads(line)
+            if not item.get('ref'):continue
+            for ids in ((item.get('trade') or {}).get('ids') or {}).values():
+                for key in ids:stats.setdefault(key,item['ref'])
+        if g==2:
+            for group in json.loads((data/'trade/intl/stats.json').read_bytes())['result']:
+                for row in group['entries']:
+                    if row.get('text'):stats.setdefault(row['id'],row['text'])
+                    for opt in (row.get('option') or {}).get('options',[]):
+                        if opt.get('text'):stats.setdefault(row['id']+'|'+str(opt['id']),opt['text'])
+        mapping=dict(names=mapping,stats=stats,bases={k:sorted(v) for k,v in unique_bases.items()})
+        (ROOT/'docs/data'/(asset+'.json')).write_text(json.dumps(mapping,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
+        return
     fixtures=[]
     folder=base/game/'test'
     for clip in sorted((folder/('fixtures' if g==1 else 'zhTW/fixtures')/'cmn-Hant').glob('*.txt')):
@@ -168,3 +201,4 @@ if __name__=='__main__':
     compiler=dependencies(base)
     for g in [1,2]:
         bundle(base,compiler,g)
+        bundle(base,compiler,g,True)

@@ -1,3 +1,4 @@
+import {international} from './realm.mjs'
 import {$,button,drop,labeled,native,node,gradeTag,readSetting,send,go,showDialog,store,toast} from './ui.mjs'
 import {gradeGroups,rankNumbers} from './tiers.mjs'
 import {locator} from './locator.mjs'
@@ -211,8 +212,8 @@ export class GearPanel{
     $('gear').scrollTop=0
     const tabs=node('div','','tabs gearTabs')
     const pages=[['compare','裝備差異'],['model','角色試算']]
-    if(game===2&&native)pages.push(['engine','PoB 2 驗算'])
-    if(game===2)pages.push(['roles','靈鑑 · 角色紀錄'])
+    if(game===2&&native&&!international)pages.push(['engine','PoB 2 驗算'])
+    if(game===2&&!international)pages.push(['roles','靈鑑 · 角色紀錄'])
     for(const [key,title] of pages){
       const b=button(title,()=>{this.page=key;this.draw()})
       b.setAttribute('aria-pressed',String(this.page===key));tabs.append(b)
@@ -235,7 +236,7 @@ export class GearPanel{
     host.append(strip)
     if(role){
       host.append(node('small','來源 '+role.source+'　'+(role.sourceTime||'時間未提供')+'　·　武器組 '+role.weapon+'　·　請核對遊戲現況。','wait'))
-    }else if(game===2&&!this.roles.all.size){
+    }else if(game===2&&!international&&!this.roles.all.size){
       const link=node('div','','flex')
       if(native)link.append(button('讀取靈鑑現裝',()=>{this.page='roles';this.draw();this.roles.request('local')},'chip'))
       link.append(button('匯入靈鑑或 PoB 2',()=>{this.page='roles';this.draw()},'link'))

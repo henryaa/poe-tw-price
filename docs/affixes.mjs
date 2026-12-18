@@ -40,7 +40,7 @@ function displayName(text,options){
 }
 
 export function affixIndex(trade){
-  if(cache.has(trade))return cache.get(trade)
+  if(cache.has(trade)&&cache.get(trade).english===trade.english)return cache.get(trade)
   const byId=new Map(),types=new Set()
   const add=(id,text,options)=>{
     const term=normalize(text)
@@ -61,6 +61,12 @@ export function affixIndex(trade){
   }
   for(const row of trade.extra)add(...row)
   for(const [label,ids] of Object.entries(trade.labels))for(const id of ids)add(id,label)
+  for(const [id,english] of Object.entries(trade.english||{})){
+    const entry=byId.get(id)
+    if(!entry)continue
+    entry.english=english
+    entry.terms.push(normalize(english))
+  }
   for(const ids of trade.equivalents){
     const entry=byId.get(ids[0])
     entry.ids=ids
@@ -85,7 +91,7 @@ export function affixIndex(trade){
       row.terms.push(code)
     }
   }
-  const result={byId,rows,kinds}
+  const result={byId,rows,kinds,english:trade.english}
   cache.set(trade,result)
   return result
 }
@@ -105,7 +111,7 @@ export function findAffixes(index,input='',kind=''){
 
 export function extraRow(entry){
   return {
-    custom:true,text:entry.label,tag:entry.kind,tradeId:[...entry.ids],disabled:false,
+    custom:true,english:entry.english,text:entry.label,tag:entry.kind,tradeId:[...entry.ids],disabled:false,
     roll:entry.numeric?{}:undefined,options:entry.options,option:entry.options?.[0][0]
   }
 }

@@ -1,3 +1,4 @@
+import {international} from './realm.mjs'
 import {ages,allRows,describeStat,markStat,mechanismNames,plan,presetLabels} from './analysis.mjs'
 import {affixKinds,extraRow,sameTradeIds} from './affixes.mjs'
 import {AffixPicker} from './affix-ui.mjs'
@@ -92,6 +93,7 @@ export class StatRows {
     ck.type='checkbox';ck.value=stat.tradeId?.[0]||''
     ck.onchange=()=>{stat.disabled=!ck.checked;this.enforceUnique(stat);this.sync();this.changed()}
     label.append(ck,node('span',title));box.append(label)
+    if(stat.english)label.lastChild.dataset.english=stat.english
     const sub=node('div','','modSub'),tier=simple?'':filterGrade(stat,sheet,this.grades)
     if(tier)sub.append(gradeTag(tier))
     const options=simple?[]:sheet.mod.mechanismOptions(stat,sheet.item)
@@ -192,7 +194,7 @@ export class FilterPanel extends StatRows {
     if(bulk&&(game===2||!['divine','chaos'].includes(sheet.tag)))coins.push(['multi','多幣比價'])
     if(!bulk){
       coins.unshift(['',sheet?.preset?.filters?.trade?.currency==='chaos_divine'?'預設 · 混沌／神聖':'預設計價'],['all','所有通貨'])
-      if(native)coins.push(['divine_chaos','神聖＋混沌'],['divine_exalted','神聖＋崇高'],['exalted_chaos','崇高＋混沌'])
+      if(native&&!international)coins.push(['divine_chaos','神聖＋混沌'],['divine_exalted','神聖＋崇高'],['exalted_chaos','崇高＋混沌'])
     }
     for(const [key,list] of [['status',statuses],['currency',coins],['listed',ages]]){
       choices($(key),list,store(pickKey(key,game,bulk)))

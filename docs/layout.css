@@ -221,3 +221,76 @@ body.canMoveOverlay dialog[open]>:is(.heading,.boardHead) h2::before{
  #starpath{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0}
  #starpath .heading{padding:8px 14px}
 }
+
+#realm{flex:none;width:90px;height:36px;margin:0;padding:4px 6px;color:var(--gold);font-size:14px}
+body.intl #realm{color:var(--jade);border-color:var(--jade)}
+#changeRealm p{line-height:1.7;margin-bottom:16px}
+#changeRealm .flex{justify-content:flex-end}
+#changeRealm .flex button{min-width:86px;width:auto}
+@media(max-width:900px){
+ #realm{width:77px;padding-inline:4px 0;font-size:13px}
+}
+@media(max-width:625px){
+ .brand{display:none}
+ .tools{gap:4px}
+ .bar{gap:5px}
+ #realm{width:68px;font-size:13px}
+}
+@media(max-width:440px){
+ #realm{width:61px;font-size:12px}
+ .barActions>.miniBtn,#navToggle,.barActions #overlayBar>.miniBtn{width:30px}
+ .switch button{padding-inline:3px}
+}
+@media(max-width:355px){
+ .switch button{padding-inline:2px}
+ .barActions,.tools{gap:2px}
+ #realm{width:57px;padding-left:2px}
+}
+
+/* 窄螢幕用代數切換，保留完整的聯盟選單。 */
+@media(max-width:355px){
+ .switch button{min-width:24px}
+ .switch button span{display:none}
+}
+/* 數字欄與 T 級選單共用左側詞綴說明的高度。 */
+@media(min-width:811px){
+ #mods .mod:not(.customMod){padding-block:2px;row-gap:5px}
+ #mods .mod:not(.customMod).selected:has(.tierBounds):not(:has(.tierNote)) .modInfo{grid-area:1/1/3/2}
+ #mods .mod:not(.customMod) input[type=number]{height:30px}
+ #mods .mod:not(.customMod) .tierBound{min-height:25px}
+ #mods .statGroup summary{padding-block:4px}
+}
+body.overlay #realm{display:none}
+
+#language,#menuLanguage{color:var(--gold);font-weight:600}
+#language{min-width:40px;letter-spacing:0}
+#menuLanguage{display:none}
+@media(max-width:980px){
+ #language{display:none}
+ #menuLanguage{display:inline-flex}
+}
+html:lang(en) .brand strong{font-size:18px;letter-spacing:.2px}
+html:lang(en) .brand span{display:none}
+html:lang(en) :is(button,.chip,.heading,h2,h3,.miniBtn){letter-spacing:normal}
+html:lang(en) #morePanel .miniBtn{padding-inline:5px}
+html:lang(en) #realm{width:82px}
+html:lang(en) .mod label span,html:lang(en) .chip{overflow-wrap:anywhere}
+html:lang(en) #watchHost .flex{flex-wrap:wrap}
+html:lang(en) #mods .tierNote,html:lang(en) #findRows .tierNote{font-size:11px}
+@media(max-width:980px){
+ html:lang(en) .barActions>.miniBtn>span,html:lang(en) #navToggle span{display:none}
+ html:lang(en) .brand strong{display:none}
+}
+@media(max-width:625px){
+ html:lang(en) #realm{width:72px}
+ html:lang(en) #finder .chip,html:lang(en) #finderBar button{padding-inline:6px}
+ html:lang(en) #finder label{font-size:12px}
+ html:lang(en) #mods .mod label,html:lang(en) #findRows .mod label{font-size:13px}
+}
+@media(max-width:440px){
+ html:lang(en) #realm{width:66px}
+ html:lang(en) .switch button span{display:none}
+ html:lang(en) .switch button{min-width:25px}
+ html:lang(en) .heading{flex-wrap:wrap}
+ html:lang(en) #morePanel{max-width:calc(100vw - 12px)}
+}

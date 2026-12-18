@@ -1,3 +1,5 @@
+import {languagePicker,english,marketLabels} from './locale.mjs'
+import {international,realmKey,globalLeagues} from './realm.mjs'
 import {examples,leagues} from './core.mjs'
 import {analyze,openMarket} from './analysis.mjs'
 import {FilterPanel} from './filters.mjs'
@@ -16,6 +18,20 @@ import {Utilities} from './utilities.mjs'
 import {$,button,choices,error,go,native,node,record,repo,send,setText,showDialog,store,toast} from './ui.mjs'
 
 const prefs=preferences()
+const region=international?'intl':'tw'
+$('realm').value=region
+document.body.classList.toggle('intl',international)
+if(international){
+  document.querySelector('.navInfo span').textContent='星衡 · 國際服'
+  $('league').setAttribute('aria-label','國際服聯盟')
+  $('affixSearch').placeholder='搜尋詞綴，例如跑速、maximum life'
+  $('customLine').querySelector('label').firstChild.textContent='自訂國際服聯盟 '
+  $('custom').placeholder='輸入英文聯盟全名'
+  $('input').placeholder='貼上英文或繁中物品文字，或輸入名稱\n例如 Headhunter、獵首、Divine Orb'
+  $('optBuffer').closest('label').hidden=true
+  $('flag-instant').closest('label').hidden=true
+}
+languagePicker(en=>send({action:'language',english:en}))
 const moveOverlay=native?bindOverlayDrag(send):null
 let overlaySession=null
 // 自訂聯盟或通知出現時，用它們的實際高度保留底部查價按鈕。
@@ -68,6 +84,23 @@ finder=new Finder(panel.picker,refreshTarget,()=>gear.db)
 const currentQuery=()=>finder.visible?finder.query(league()):panel.query(league())
 const watch=new WatchPanel(state,currentQuery,results)
 results.watch=watch
+function changeRegion(){
+  try{
+    localStorage.setItem(realmKey,international?'tw':'intl')
+  }catch{toast('無法儲存伺服器，請檢查本機儲存權限。');return}
+  for(const w of watch.rows)watch.stop(w.key)
+  location.reload()
+}
+$('realm').onchange=()=>{
+  $('realm').value=region
+  if(overlaySession!==null){toast('請先回主窗切換伺服器。');return}
+  if(!currentText&&!finder.target&&!watch.pages.size&&!results.pending)return changeRegion()
+  const dest=international?'台服':'國際服'
+  $('changeText').textContent='切換到'+dest+'會清除本次未儲存的查價條件'+(watch.pages.size?'，並關閉目前的追價監看窗':'')+'。已儲存的追價卡會按伺服器分開保留。'
+  $('changeConfirm').textContent='切換至'+dest
+  showDialog('changeRealm')
+}
+$('changeConfirm').onclick=changeRegion
 const utility=new Utilities(state,(text,query=false,hit)=>{parse(text,true,{hit});if(query&&sheet)search()})
 utility.journey=journey
 utility.watch=watch
@@ -85,7 +118,7 @@ function showMode(searching){
   $('finderBar').hidden=$('finder').hidden=!searching
   $('appraisalBody').hidden=searching
   $('editor').hidden=$('pasteHeading').hidden=searching||!!sheet&&!editing
-  $('price').querySelector('span').textContent=searching?(native?'搜尋台服掛單':'到交易站搜尋'):(native?'查詢台服價格':'前往台服查價')
+  $('price').querySelector('span').textContent=international?'前往國際服查價':searching?(native?'搜尋台服掛單':'到交易站搜尋'):(native?'查詢台服價格':'前往台服查價')
   if(!searching)finder.closeList()
 }
 function itemLinks(active){
@@ -123,7 +156,7 @@ $('closeFinder').onclick=()=>{
 $('findBoots').onclick=()=>finder.example('armour.boots')
 $('findRing').onclick=()=>finder.example('accessory.ring')
 function setLeagues(){
-  const list=live[game]||leagues[game]
+  const list=international?globalLeagues[game]:live[game]||leagues[game]
   const selected=userLeagues[game]||store('league'+game)||list[0]
   choices($('league'),[...list.map(s=>[s,s]),['*','自訂聯盟…']],list.includes(selected)?selected:'*')
   $('league').title=$('league').selectedOptions[0]?.textContent||'台服聯盟'
@@ -170,7 +203,7 @@ function parse(text,commit=true,opts={}){
   const word=text.trim()
   if(commit&&word)record('PoE '+game+' · '+(!sheet?'物品未辨識':sheet.limited?'基礎解析':sheet.simple?'名稱查詢':'完整解析 · 未辨識 '+sheet.unmatched.length+' 條'))
   if(!sheet&&word&&!word.includes('\n')&&word.length<32){
-    const picks=[...market.db.names.keys()].filter(n=>n.includes(word)).slice(0,6)
+    const picks=[...market.db.names.keys()].filter(n=>n.includes(word)||market.global?.names[n]?.some(x=>x.toLowerCase().includes(word.toLowerCase()))).slice(0,6)
     for(const pick of picks)$('suggest').append(button(pick,()=>parse(pick)))
     if(picks.length)failure=''
   }
@@ -182,32 +215,35 @@ async function switchGame(num){
   if(num!==game)gear.roles.resetWatch()
   board.clear()
   journey.changeGame(num)
-  game=num;$('openBoard').hidden=$('openStarpath').hidden=$('dbLogin').hidden=game!==2;store('game',num);market=null;sheet=null;currentText=''
-  if(native)send({action:'setGame',game:num})
+  game=num
+  $('openBoard').hidden=$('dbLogin').hidden=international||game!==2
+  $('openStarpath').hidden=game!==2;store('game',num);market=null;sheet=null;currentText=''
+  if(native)send({action:'setGame',game:num,realm:region,english})
   $('input').value=''
   for(const i of [1,2])$('poe'+i).setAttribute('aria-pressed',String(i===game))
   setLeagues();render()
   $('openFinder').disabled=$('input').disabled=true
   $('openBoard').disabled=$('toolbox').disabled=true
-  blank('正在載入繁中資料…','正在準備 PoE '+num+' 的物品與詞綴。')
+  blank(international?'正在載入中英文資料…':'正在載入繁中資料…','正在準備 PoE '+num+' 的物品與詞綴。')
   try{
-    pending[num]??=openMarket(num)
+    pending[num]??=openMarket(num,undefined,region)
     const loaded=await pending[num]
     if(num===2)await Promise.all([gear.ready,loadLibrary()])
     if(token!==loading)return false
     market=loaded
-    record('PoE '+game+' · 繁中資料已載入')
+    marketLabels(loaded)
+    record('PoE '+game+(international?' · 國際服中英文資料已載入':' · 繁中資料已載入'))
     $('openFinder').disabled=$('input').disabled=false
     $('openBoard').disabled=$('toolbox').disabled=false
     parse(currentText)
-    if(native&&!live[num])send({action:'leagues',game:num})
+    if(native&&!international&&!live[num])send({action:'leagues',game:num})
     return true
   }catch(e){
     record('PoE '+game+' · 資料載入失敗')
     delete pending[num]
     if(token!==loading)return false
     blank('暫時無法載入資料','請點上方遊戲版本重試，或重新開啟星衡。')
-    error('繁中資料載入失敗，請重新選擇版本。')
+    error(international?'國際服資料載入失敗，請重新載入。':'繁中資料載入失敗，請重新選擇版本。')
     console.error('資料載入失敗',e)
     return false
   }
@@ -242,7 +278,7 @@ async function onDesktop(msg){
     journey.accept(msg);return
   }
   if(msg.type==='itemBook'){
-    const [engine]=await Promise.all([pending[2]??=openMarket(2),loadLibrary()])
+    const [engine]=await Promise.all([pending[2]??=openMarket(2,undefined,region),loadLibrary()])
     if(!fromShortcut(msg.text,engine,msg.site))send({action:'bookFailed'})
     return
   }
@@ -280,7 +316,7 @@ async function onDesktop(msg){
     }
     return
   }
-  if(msg.type==='leagues'&&msg.list?.length){
+  if(!international&&msg.type==='leagues'&&msg.list?.length){
     live[msg.game]=msg.list
     if(game===msg.game&&$('league').value!=='*'){
       const old=league();setLeagues()
@@ -313,7 +349,7 @@ async function onDesktop(msg){
   }
   parse(msg.text||'')
   if(!msg.text)error('未複製到物品。請確認游標位置及遊戲權限，或手動貼上。')
-  if(prefs.instant&&sheet?.known&&!sheet.unid&&!sheet.limited&&(sheet.unique||sheet.bulk||sheet.gem))search()
+  if(!international&&prefs.instant&&sheet?.known&&!sheet.unid&&!sheet.limited&&(sheet.unique||sheet.bulk||sheet.gem))search()
   window.scrollTo(0,0)
 }
 if(native){
@@ -327,7 +363,13 @@ if(native){
   $('price').querySelector('span').textContent='前往台服查價'
   $('hint').textContent='在新分頁查看掛單，交易站可能要求登入'
 }
-$('dbLogin').onclick=()=>{if(game===2)gear.roles.login()}
+if(international){
+  $('mode').textContent='國際服官方交易站'
+  $('trade').hidden=true
+  $('resultTitle').textContent='國際服交易站'
+  $('hint').textContent='開啟國際服官網查看掛單，可能需要登入'
+}
+$('dbLogin').onclick=()=>{if(!international&&game===2)gear.roles.login()}
 $('pin').onclick=()=>send({action:'pin'})
 $('hide').onclick=()=>send({action:'minimize'})
 $('returnMain').onclick=$('boardMain').onclick=()=>{
@@ -356,7 +398,12 @@ document.addEventListener('keydown',e=>{
     e.preventDefault();if(state().sheet&&!$('price').disabled)search()
   }
 })
-for(const b of document.querySelectorAll('.examples button'))b.onclick=()=>parse(examples[b.textContent](game))
+const englishExamples={
+  傳奇:()=> 'Item Class: Belts\nRarity: Unique\nHeadhunter\n'+(game===2?'Heavy Belt':'Leather Belt')+'\n--------\nItem Level: 82',
+  稀有:()=> 'Item Class: Rings\nRarity: Rare\nDusk Loop\nSapphire Ring\n--------\nItem Level: 82\n--------\n+24% to Cold Resistance (implicit)\n--------\n+85 to maximum Life\n+32% to Fire Resistance\n+27 to Dexterity',
+  通貨:()=> 'Item Class: Stackable Currency\nRarity: Currency\nDivine Orb\n--------\nStack Size: 3/10'
+}
+for(const b of document.querySelectorAll('.examples button'))b.onclick=()=>parse((english&&international?englishExamples:examples)[b.dataset.example](game))
 for(const num of [1,2])$('poe'+num).onclick=async()=>{
   if(game===num&&market)return
   const keepFinder=finder.visible,serial=++eventSerial
