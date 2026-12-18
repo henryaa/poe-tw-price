@@ -1,3 +1,4 @@
+import {languagePicker} from './locale.mjs'
 import {plots} from './starpath-data.mjs'
 
 if(window.self!==window.top){
@@ -48,3 +49,5 @@ plots.forEach((p,i)=>{const b=document.createElement('button');b.textContent=p.t
 q('step').oninput=e=>go(+e.target.value);q('minus').onclick=()=>go(steps[selected]-1);q('plus').onclick=()=>go(steps[selected]+1);
 for(const k of ['chart','list','jumps'])q(k).onclick=e=>{let a=e.target.closest('[data-step]');if(a&&+a.dataset.step){go(+a.dataset.step);if(k==='list'&&window.innerWidth<=810)q('lead').scrollIntoView({block:'start'})}};
 show(0);window.addEventListener('resize',()=>go(steps[selected]))
+
+languagePicker()

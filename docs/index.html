@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>星衡 · 流亡黯道台服查價器</title>
+<title>星衡 · 寰星｜流亡黯道查價器</title>
 <link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="gear.css">
@@ -36,14 +36,16 @@
 <symbol id="minIcon" viewBox="0 0 24 24"><path d="M4 17h16m-13-9 5 5 5-5"/></symbol>
 </defs></svg>
 <header><div class="bar">
-  <div class="brand" title="星衡 · 流亡黯道台服查價器"><img src="mark.svg" width="30" height="30" alt="" draggable="false"><strong>星衡</strong><span>台服</span>
+  <div class="brand" title="星衡 · 寰星｜流亡黯道查價器"><img src="mark.svg" width="30" height="30" alt="" draggable="false"><strong>星衡</strong><span>寰星</span>
     <div id="overlayGrip"><svg viewBox="0 0 12 20" aria-hidden="true"><circle cx="3" cy="4" r="1.55"/><circle cx="9" cy="4" r="1.55"/><circle cx="3" cy="10" r="1.55"/><circle cx="9" cy="10" r="1.55"/><circle cx="3" cy="16" r="1.55"/><circle cx="9" cy="16" r="1.55"/></svg>拖曳</div>
   </div>
   <div class="tools">
-    <div class="switch" role="group" aria-label="遊戲版本"><button id="poe2" aria-pressed="true">PoE 2</button><button id="poe1" aria-pressed="false">PoE 1</button></div>
+    <div class="switch" role="group" aria-label="遊戲版本"><button id="poe2" aria-label="PoE 2" aria-pressed="true"><span>PoE </span>2</button><button id="poe1" aria-label="PoE 1" aria-pressed="false"><span>PoE </span>1</button></div>
+    <select id="realm" aria-label="交易伺服器" title="切換交易伺服器"><option value="tw">台服</option><option value="intl">國際服</option></select>
     <select id="league" aria-label="台服聯盟"></select>
   </div>
   <div class="barActions">
+    <button type="button" id="language" class="miniBtn" data-language="EN" translate="no" lang="en" title="Switch to English">EN</button>
     <button id="compareGear" class="miniBtn" aria-label="換裝驗算" title="換裝驗算"><svg><use href="#balance"/></svg><span>換裝</span></button>
     <button id="watchlist" class="miniBtn" title="裝備追價" aria-label="裝備追價"><svg><use href="#bell"/></svg><span>追價</span><small id="watchCount" aria-live="polite">0</small></button>
     <div id="overlayBar" hidden>
@@ -57,6 +59,7 @@
         <div class="navInfo"><span>星衡 · 台服</span><span id="mode">官方交易站搜尋</span></div>
         <div class="navGrid">
           <button id="toolbox" class="miniBtn"><svg><use href="#stars"/></svg>工具箱</button>
+          <button type="button" id="menuLanguage" class="miniBtn" data-language="English" translate="no" title="Switch to English">English</button>
           <button id="openBoard" class="miniBtn" title="二代商店和祭祀，辨識整頁並依價格排序"><svg><use href="#boardIcon"/></svg>整頁掃價</button>
           <button id="travel" class="miniBtn" title="二代章節助手、流派計畫與計時"><svg><use href="#trailIcon"/></svg>旅程</button>
           <button id="openStarpath" class="miniBtn" aria-haspopup="dialog" aria-controls="starpath" hidden><svg><use href="#stars"/></svg>輿圖推薦</button>
@@ -89,7 +92,7 @@
   <div id="editor">
     <textarea id="input" maxlength="16000" spellcheck="false" aria-label="物品文字或名稱" placeholder="貼上物品文字，或輸入名稱&#10;例如「獵首」或「神聖石」"></textarea>
     <div id="suggest"></div>
-    <div class="examples"><span>試用範例</span><button>傳奇</button><button>稀有</button><button>通貨</button></div>
+    <div class="examples"><span>試用範例</span><button data-example="傳奇">傳奇</button><button data-example="稀有">稀有</button><button data-example="通貨">通貨</button></div>
   </div>
   <div class="entryFields">
   <div id="error" role="alert" hidden></div>
@@ -164,6 +167,11 @@
 </div>
 <div id="toast" role="status" hidden></div>
 <aside id="peek" hidden></aside>
+<dialog id="changeRealm" aria-labelledby="changeTitle">
+  <div class="heading"><h2 id="changeTitle">切換交易伺服器</h2></div>
+  <p id="changeText"></p>
+  <div class="flex"><button class="primary" id="changeConfirm">切換</button><button class="secondary" data-close>取消</button></div>
+</dialog>
 <dialog id="basePicker" aria-labelledby="baseTitle">
   <div class="heading"><h2 id="baseTitle">多選底材</h2><button class="link" data-close>取消</button></div>
   <div class="baseTools"><select id="baseSlot" aria-label="裝備類別"></select><input id="baseSearch" type="search" placeholder="搜尋中英文底材" aria-label="搜尋底材" maxlength="100"></div>
@@ -251,7 +259,7 @@
   <div class="flex"><button class="chip" id="startSync">在瀏覽器調整 ↗</button><button class="link" id="stopSync" hidden>結束連線</button></div>
   <p id="syncState" role="status">目前未連線。</p>
 </div>
-<div class="prefGroup"><h3>星衡 v1.6.7 · 摘階</h3>
+<div class="prefGroup"><h3>星衡 · 寰星</h3>
   <div class="flex"><button class="chip" id="updates">查看新版</button><button class="chip" id="report">回報問題</button><button class="chip" id="restore">還原預設設定</button></div>
   <p id="updateStatus" role="status"></p>
   <details id="logPanel"><summary>本次執行記錄</summary>
@@ -332,8 +340,9 @@
 <dialog id="utility"><div class="heading"><h2><svg><use href="#stars"/></svg>星衡工具</h2><button class="link" data-close>關閉</button></div>
 <div id="utilityTabs" class="tabs"></div><div id="utilityBody"></div></dialog>
 <dialog id="guide"><div class="heading"><h2>使用星衡</h2><button class="link" id="close">關閉</button></div>
-<p class="manualLink"><a href="./manual/" target="_blank" rel="noopener">開啟圖解使用手冊 ↗</a>　<a href="https://github.com/henryaa/poe-tw-price/releases/download/v1.6.7/XingHeng-Manual-v1.6.7.pdf">下載 PDF（v1.6.7）</a></p>
-<ol><li>先選擇遊戲與台服聯盟。新聯盟可自訂完整名稱。右上「更多」（⋯）可開啟工具箱、設定與使用說明。</li>
+<p class="manualLink"><a href="./manual/" target="_blank" rel="noopener">開啟圖解使用手冊 ↗</a>　<a href="https://github.com/henryaa/poe-tw-price/releases/download/v1.7.0/XingHeng-Manual-v1.7.0.pdf">下載 PDF（v1.7.0）</a></p>
+<ol><li>先選遊戲、伺服器和聯盟。國際服可貼上英文或繁中物品，會在官方網站查價及追蹤。星衡不會代為登入。內建掛單、整頁掃價與編年史登入限台服。</li>
+<li>新聯盟可自訂完整名稱。右上「更多」（⋯）可開啟工具箱、設定與使用說明。</li>
 <li>二代商店和祭祀可按「更多 → 整頁掃價」。Windows 在遊戲內按 Ctrl + Shift + G，只擷取一次，會換算 D、C、Ex，列出最低與最高掛價。手動框選可修正格線。底材報價不含隨機詞綴，請核對原件。網頁版可選截圖辨識，單件前往交易站查價。</li>
 <li>沒裝備可貼時，按「找裝備」。選部位，或輸入底材、傳奇名稱後從清單挑選。可選「跑速能盾鞋」試用，點常用條件或「＋ 自選詞綴」指定數值。填最高單價時也要選通貨，按「＋ 追價」可沿用這些條件。</li>
 <li>在遊戲裡把游標移到物品上，按 Ctrl + C，再到這裡按 Ctrl + V。二代可用 Ctrl + Alt + C 複製進階詞綴。</li>

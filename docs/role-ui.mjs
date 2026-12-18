@@ -1,3 +1,4 @@
+import {international} from './realm.mjs'
 import {$,button,check,drop,go,labeled,native,node,send,store,toast} from './ui.mjs'
 import {characterName,localRoles,parseProfile,slotLabel,statNames,changes,roleTime} from './profiles.mjs'
 import {gearFromText} from './equipment.mjs'
@@ -14,6 +15,7 @@ export class RoleBook{
     this.ready=this.load()
   }
   async load(){
+    if(international)return
     try{
       const rows=await localRoles('list')
       this.all=new Map(rows.map(r=>[r.key,r]))
@@ -23,6 +25,7 @@ export class RoleBook{
   get history(){return this.all.get(this.current)?.history||[]}
   get map(){return this.owner.db}
   login(){
+    if(international)return
     go('https://poe2db.tw/tw/account')
     this.awaiting=true
     this.preview=null
@@ -45,6 +48,7 @@ export class RoleBook{
     this.message=''
   }
   request(mode,name='',automatic=false){
+    if(international)return
     if(this.pending||this.owner.state().game!==2)return
     if(!automatic)this.resetWatch()
     const ticket=++this.serial

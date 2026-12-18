@@ -52,7 +52,7 @@ export class AffixPicker {
     this.shown=0
     const title=input||type?'符合條件':'常用優先'
     $('affixStatus').textContent=this.found.length?title+' · '+this.found.length.toLocaleString('zh-TW')+' 條':'沒有符合的詞綴，請縮短關鍵字或切換類型。'
-    for(const b of $('affixQuick').children)b.setAttribute('aria-pressed',String(b.textContent===input&&!type))
+    for(const [i,b] of [...$('affixQuick').children].entries())b.setAttribute('aria-pressed',String(shortcuts[i]===input&&!type))
     const list=$('affixList')
     list.replaceChildren()
     this.more()
@@ -66,7 +66,10 @@ export class AffixPicker {
       const b=button('',()=>this.toggle(entry),'affixChoice')
       b.dataset.stat=id
       b.disabled=this.enabled.has(id)
-      b.append(node('small',affixKinds[kind]),node('span',label),node('strong'))
+      if(entry.english)b.title=entry.english
+      const bilingual=entry.english&&/[a-z]/i.test($('affixSearch').value)
+      b.append(node('small',affixKinds[kind]),node('span',bilingual?label+' · '+entry.english:label),node('strong'))
+      if(entry.english)b.children[1].dataset.english=entry.english+(entry.label.match(/〔.+〕$/)?.[0]||'')
       list.append(b)
       this.shown++
     }

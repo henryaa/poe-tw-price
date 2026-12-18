@@ -1,4 +1,5 @@
 import {summarize,money} from './core.mjs'
+import {globalLink} from './realm.mjs'
 import {formatQueryBody} from './analysis.mjs'
 import {filterListings} from './equipment.mjs'
 export const watchCoins=['divine','chaos','exalted','regal','alch','vaal','mirror']
@@ -12,7 +13,7 @@ export function rulesFor(query){
   if(!q.filters||!Array.isArray(q.stats)||JSON.stringify(body).length>30000)throw Error('查價條件不完整或過長。')
   if(!['available','online','securable','any'].includes(q.status?.option))throw Error('請確認掛單狀態。')
   body.sort={price:'asc'}
-  return {game:query.game,league:query.league,body,...(query.finder===true?{finder:true}:{})}
+  return {game:query.game,league:query.league,body,...(query.realm==='intl'?{realm:'intl'}:{}),...(query.finder===true?{finder:true}:{})}
 }
 // 卡片標題可自由改名。只有已辨識的傳奇才應把名稱交給市集，稀有裝仍依可交易條件搜尋。
 export function watchTarget(query,item,sheet={}){
@@ -22,7 +23,7 @@ export function watchTarget(query,item,sheet={}){
   const rarity=q.filters.type_filters?.filters?.rarity?.option
   const unique=item?(item.rarity?/^(unique|傳奇)$/i.test(item.rarity):rarity==='unique'):sheet.unique
   const hidden=item?item.flags?.includes('未鑑定'):sheet.unid
-  if(name&&unique&&!hidden&&q.filters.misc_filters?.filters?.identified?.option!=='false'){
+  if(query.realm!=='intl'&&name&&unique&&!hidden&&q.filters.misc_filters?.filters?.identified?.option!=='false'){
     q.name=name
     if(base)q.type=base
   }
@@ -71,7 +72,7 @@ export function watchJob(w,capped=true){
   const price={option:w.coin}
   if(capped)price.max=w.limit
   body.query.filters.trade_filters.filters.price=price
-  const url='https://pathofexile.tw/'+(game===2?'trade2/search/poe2/':'trade/search/')+encodeURIComponent(league)+'?q='+encodeURIComponent(JSON.stringify(body))
+  const url=w.realm==='intl'?globalLink({...rules,op:'search'}):'https://pathofexile.tw/'+(game===2?'trade2/search/poe2/':'trade/search/')+encodeURIComponent(league)+'?q='+encodeURIComponent(JSON.stringify(body))
   return {...rules,op:'search',url}
 }
 export function matchingOffers(w,rows,capped=false){

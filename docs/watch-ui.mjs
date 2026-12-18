@@ -1,3 +1,4 @@
+import {international} from './realm.mjs'
 import {sellerBadge} from './sellers.mjs'
 import {$,amount,button,choices,conditionText,drop,go,labeled,native,node,readSetting,send,showDialog,store,toast} from './ui.mjs'
 import {locator} from './locator.mjs'
@@ -35,6 +36,7 @@ export class WatchPanel{
     this.host=$('watchHost')
     const stored=readSetting(key,[])
     this.rows=Array.isArray(stored)?stored.slice(0,40).flatMap(row=>{try{return [restoreWatch(row)]}catch{return []}}):[]
+    this.rows=this.rows.filter(w=>(w.realm==='intl')===international)
     this.serial=-1000001
     this.pages=new Map();this.notices=new Map()
     this.sessions=new Map();this.live=new Map()
@@ -115,7 +117,7 @@ export class WatchPanel{
     label.append(node('strong',parts?'分開儲存 '+parts.length+' 張追價卡':scope({...query,category:seed.category})))
     if(parts)tags(label,parts.map(p=>p.body.query.type))
     tags(label,seed.summary)
-    const selectBase=!!seed.base&&!query.body.query.type
+    const selectBase=!international&&!!seed.base&&!query.body.query.type
     const pick=drop('watchBase',[['','沿用目前同類條件'],[seed.base||'','限定底材 · '+seed.base]],seed.preferBase?seed.base:'')
     const warning=node('small','','bad')
     const buttons=node('div','','flex')
@@ -230,7 +232,7 @@ export class WatchPanel{
     }
     const sync=mode==='sync'
     const query=watchJob(w,mode!=='sample')
-    if(!native){
+    if(!native||international){
       if(query.url.length>18500){toast('查詢網址太長，請減少詞綴。');return}
       go(query.url)
       this.note(w.key,'已送出官網連結。請在交易站登入並啟動即時搜尋。')
@@ -364,7 +366,7 @@ export class WatchPanel{
     const y=$('watches').scrollTop
     const info=node('div','','watchIntro')
     info.append(node('strong','已存 '+this.rows.length+' 組　·　單價到達預算即符合'),
-      node('small',native?'開啟後先列出預算內的掛單。請在星衡監看窗登入、啟用線上搜尋並保持開啟。收到新掛單訊號後，主畫面和這裡會同步依單價排序。一般瀏覽器分頁不會回傳訊號。':'在台服官網登入後，請按該頁的即時搜尋並保留分頁。網頁版僅保存條件，由官方頁面顯示即時價格。'))
+      node('small',international?'國際服追價卡只保存查詢條件與預算。請在官方網站登入並啟動即時搜尋，價格和通知顯示在官網。':native?'開啟後先列出預算內的掛單。請在星衡監看窗登入、啟用線上搜尋並保持開啟。收到新掛單訊號後，主畫面和這裡會同步依單價排序。一般瀏覽器分頁不會回傳訊號。':'在台服官網登入後，請按該頁的即時搜尋並保留分頁。網頁版僅保存條件，由官方頁面顯示即時價格。'))
     const tools=node('div','','flex')
     if(this.state().sheet&&!this.state().sheet.bulk)tools.append(button('＋ 追蹤目前裝備',()=>this.start(),'chip'))
     if(this.rows.length)tools.append(button('暫停全部',()=>{
@@ -383,7 +385,9 @@ export class WatchPanel{
     const box=node('article','','watchCard')
     box.dataset.key=w.key
     const title=node('div','','gearActions')
-    title.append(node('strong',w.title),node('strong','≤ '+price(w.limit,w.coin),'watchPrice'))
+    const watchName=node('strong',w.title)
+    watchName.translate=false
+    title.append(watchName,node('strong','≤ '+price(w.limit,w.coin),'watchPrice'))
     const head=node('small',scope(w))
     box.append(title,head)
     const page=this.pages.get(w.key),pending=this.job?.key===w.key
@@ -410,7 +414,7 @@ export class WatchPanel{
       const b=button(label,fn,type);b.disabled=disable;actions.append(b)
     }
     if(!w.paused){
-      if(native){
+      if(native&&!international){
         add(page?'查看即時窗':'開啟即時追價',()=>this.request(w,'window'),'primary',!!pending)
         add('查目前行情',()=>this.request(w,'sample'),'chip',!!pending)
         add('一般瀏覽器',()=>this.request(w,'browser'),'chip',!!pending)
@@ -444,7 +448,7 @@ export class WatchPanel{
     extra.ontoggle=()=>{if(!extra.isConnected)return;if(extra.open)this.opened.add(w.key);else this.opened.delete(w.key)}
     extra.append(node('summary','條件與歷史 · '+w.history.length+' 筆'))
     tags(extra,w.summary)
-    if(!w.paused&&native)extra.append(button('開啟官網搜尋 ↗',()=>{
+    if(!w.paused&&native&&!international)extra.append(button('開啟官網搜尋 ↗',()=>{
       const link=watchJob(w).url
       if(link.length>18500)toast('查詢網址太長，請減少詞綴。')
       else go(link)

@@ -1,4 +1,5 @@
 // 只有本機解析會接觸整份物品文字。交易站只接收結構化條件。
+import {globalLink,inMarket,languageData} from './realm.mjs'
 import {parseItem,request,catalog} from './core.mjs'
 
 export const defaults={realm:'tw',clientLanguage:'cmn-Hant',currency:null,collapseListings:'api',activateStockFilter:false,merchantOnly:false}
@@ -26,7 +27,7 @@ const percent=new Set(['item.block','item.crit','item.base_percentile'])
 export const pairCoins={divine_chaos:['divine','chaos'],divine_exalted:['divine','exalted'],exalted_chaos:['exalted','chaos']}
 export const ages=[['','不限時間'],['1day','1 天內'],['3days','3 天內'],['1week','1 週內'],['2weeks','2 週內'],['1month','1 個月內'],['2months','2 個月內']]
 
-export async function openMarket(game,read) {
+export async function openMarket(game,read,realm='tw') {
   if(game!==1 && game!==2)throw Error('遊戲版本無效。')
   const get=read|| (async path=>{
     const r=await fetch(new URL(path,import.meta.url))
@@ -38,7 +39,12 @@ export async function openMarket(game,read) {
   ])
   const db=catalog(JSON.parse(new TextDecoder().decode(raw)))
   await mod.start(pack)
-  return {game,mod,db}
+  if(realm!=='intl')return {game,mod,db}
+  const [english,data,names]=await Promise.all([
+    import('./engine/poe'+game+'-en.mjs'),get('engine/poe'+game+'-en.pack'),get('data/poe'+game+'-en.json')
+  ])
+  await english.start(data)
+  return {game,mod,db,global:languageData(english,JSON.parse(new TextDecoder().decode(names)),db)}
 }
 
 // 兩種常見的繁中排版差異。只調整數字詞綴，不改名牌、需求或敘述。
@@ -52,27 +58,38 @@ function plainAlt(text) {
 function safelyParse(mod,text){
   try{return mod.parse(text)}catch{return {ok:false}}
 }
-export function analyze(text,market,{league='標準模式',tolerance=10,candidate='',presetId='',hit}={}) {
-  const {game,db,mod}=market
+export function analyze(text,market,options={}){
+  const sheet=analyzeItem(text,market,options)
+  if(sheet&&market.global)sheet.global=market.global
+  return sheet
+}
+function analyzeItem(text,market,{league='標準模式',tolerance=10,candidate='',presetId='',hit}={}) {
+  const {game,db,global}=market
   if(!text.trim())return null
   if(text.length>16000||text.split('\n').length>260||(text.match(/\(rune\)/g)||[]).length>15)throw Error('物品文字過長，請一次貼上一件。')
   if(!Number.isInteger(tolerance)||tolerance<0||tolerance>50)throw Error('容差請填 0 至 50 的整數。')
   const clean=text.replace(/^\ufeff/,'').replace(/\r/g,'').trim()
-  if((clean.match(rarityLine)||[]).length>1)throw Error('請一次只貼上一件物品。')
+  const en=/^Rarity\s*:/mi.test(clean)
+  if(en&&!global)throw Error('偵測到英文物品，請先切換到國際服。')
+  const mod=en?global.engine:market.mod
+  const language=en?'en':'cmn-Hant'
+  if((clean.match(/^(?:稀有度|Rarity)\s*[:：]/gmi)||[]).length>1)throw Error('請一次只貼上一件物品。')
   if(!clean.includes('\n')){
-    const item={...parseItem(clean,db),game,simple:true}
+    const word=global?.lookup.get(clean.toLowerCase())||clean
+    const item={...parseItem(word,db),game,simple:true}
+    if(global)item.ref=global.names[word]?.find(n=>n.toLowerCase()===clean.toLowerCase())
     if(hit?.name===item.name){
       if(item.gem&&hit.level>0&&hit.level<100)item.level=hit.level
       if(item.bulk&&hit.quantity>=1&&hit.quantity<100000)item.stack=hit.quantity
     }
     return item
   }
-  if(!clean.match(rarityLine))throw Error('找不到物品稀有度，請複製完整物品。')
-  if(/^稀有度\s*[:：]\s*任務/m.test(clean))throw Error('任務物品無法查價。')
+  if(!en&&!clean.match(rarityLine))throw Error('找不到物品稀有度，請複製完整物品。')
+  if(/^(?:稀有度\s*[:：]\s*任務|Rarity\s*:\s*Quest)/mi.test(clean))throw Error('任務物品無法查價。')
   const input=clean.replace(/^\{[^\n}]+\}$/gm,l=>l.replace(/(?:階級|階層)\s*[:：]\s*(\d+)/g,'階層：$1')).replace(/^(物品種類|稀有度|物品等級|堆疊數量)\s*[:：]\s*/gm,'$1: ')
-  mod.setHostOptions?.({language:'cmn-Hant',uiLanguage:'cmn-Hant',searchStatRange:tolerance})
+  mod.setHostOptions?.({language,uiLanguage:'cmn-Hant',searchStatRange:tolerance})
   let parsed=safelyParse(mod,input)
-  if(game===2&&!input.includes('{')&&(!parsed.ok||!parsed.item.newMods?.length||parsed.unknownModifiers?.length)){
+  if(!en&&game===2&&!input.includes('{')&&(!parsed.ok||!parsed.item.newMods?.length||parsed.unknownModifiers?.length)){
     const alt=plainAlt(input)
     if(alt!==input){
       const p=safelyParse(mod,alt)
@@ -80,7 +97,7 @@ export function analyze(text,market,{league='標準模式',tolerance=10,candidat
     }
   }
   let basic
-  try{basic=parseItem(clean,db)}catch{}
+  if(!en)try{basic=parseItem(clean,db)}catch{}
   if(!parsed.ok){
     if(!basic||!basic.known)throw Error('尚未辨識這件物品。請確認遊戲版本，或輸入物品、底材全名。')
     return {...basic,game,simple:true,limited:true}
@@ -90,7 +107,7 @@ export function analyze(text,market,{league='標準模式',tolerance=10,candidat
   const variants=unique&&unid?mod.candidates(original):[]
   const chosen=candidate&&variants.find(x=>x.refName===candidate)
   const item=chosen?(game===1?mod.makeIdentifiedUnique(chosen,original):{...original,info:chosen}):original
-  const {presets,active}=mod.createPresets(item,{...defaults,tolerance,searchStatRange:tolerance,league})
+  const {presets,active}=mod.createPresets(item,{...defaults,realm:global?'intl':'tw',clientLanguage:language,tolerance,searchStatRange:tolerance,league})
   const preset=presets.find(p=>p.id===(presetId||active))||presets[0]
   if(!preset)throw Error('沒有適用的查詢條件，請改用完整物品名稱。')
   const f=preset.filters
@@ -179,7 +196,7 @@ export function plan(sheet,league,options={}){
       simple.body.query.have=(game===2?['divine','exalted','chaos']:['divine','chaos']).filter(c=>c!==sheet.tag)
       simple.url=simple.url.split('?')[0]+'?q='+encodeURIComponent(JSON.stringify({exchange:simple.body.query}))
     }
-    return simple
+    return inMarket(simple,sheet.global)
   }
   let body=simple.body
   if(!sheet.simple){
@@ -210,7 +227,7 @@ export function plan(sheet,league,options={}){
   }
   if(!q.name&&!q.type&&!q.filters?.type_filters?.filters?.category)throw Error('無法確認底材或類別，請切換比對方式。')
   const url=simple.url.split('?')[0]+'?q='+encodeURIComponent(JSON.stringify(body))
-  return {...simple,body,url,coins}
+  return inMarket({...simple,body,url,coins},sheet.global,sheet.ref||sheet.item?.info.refName)
 }
 export function formatQueryBody(query){
   const body=JSON.parse(JSON.stringify(query.body))
@@ -221,6 +238,7 @@ export function formatQueryBody(query){
   return body
 }
 export function publicLink(query){
+  if(query.realm==='intl')return globalLink(query,formatQueryBody(query))
   if(query.op==='exchange')return query.url
   return query.url.split('?')[0]+'?q='+encodeURIComponent(JSON.stringify(formatQueryBody(query)))
 }

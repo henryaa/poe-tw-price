@@ -1,12 +1,22 @@
-# 星衡 · 流亡黯道台服查價器
+# 星衡 · XingHeng｜流亡黯道 1、2 查價器
 
 [下載 Windows 安裝版](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-Setup-x64.exe)　·　[免安裝 ZIP](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-win-x64.zip)　·　[手機與電腦網頁版](https://henryaa.github.io/poe-tw-price/)　·　[發行紀錄與校驗檔](https://github.com/henryaa/poe-tw-price/releases/latest)
 
-**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[v1.6.7 離線 PDF，19 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.6.7/XingHeng-Manual-v1.6.7.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
+**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[v1.7.0 離線 PDF，20 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.7.0/XingHeng-Manual-v1.7.0.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
 
 第一次使用可從[第一件裝備查價](https://henryaa.github.io/poe-tw-price/manual/#price)開始。想買裝備時，可先[直接找裝備](https://henryaa.github.io/poe-tw-price/manual/#finder)，再看[詞綴 T 級](https://henryaa.github.io/poe-tw-price/manual/#tiers)、[定位購買](https://henryaa.github.io/poe-tw-price/manual/#buy)、[預算追價](https://henryaa.github.io/poe-tw-price/manual/#watch)和[換裝比較](https://henryaa.github.io/poe-tw-price/manual/#compare)。
 
-《星衡》支援《流亡黯道》一代和二代的繁體中文台灣伺服器。**Windows 版直接顯示台服掛單，網頁版把選好的條件帶到官方交易站。** 官方網頁可能要求登入。
+## v1.7.0《寰星》國際服與英文介面
+
+按主窗的 **EN** 或「⋯ → English」切換英文，按「繁中」切回。介面語言和交易伺服器分開儲存。切換伺服器會清除未儲存的條件，追價卡和聯盟分服保存。
+
+- 台服沿用繁中物品解析與 Windows 內建掛單、即時追價及整頁掃價。網頁版在官網查價。
+- 國際服請選「國際服」及英文聯盟，必要時自訂全名。支援繁中、英文物品，裝備搜尋、底材多選與二代 T 級。每種底材各開一個官網連結。儲存追價後請在官網登入並啟用即時搜尋，價格和提醒顯示在官網。
+- 英文介面涵蓋主要操作。部分遊戲資料、攻略、診斷與圖解手冊保留繁中。國際服聯盟清單需手動更新。實際登入與遊戲熱鍵仍待玩家驗證。
+
+### English quick start
+
+Select **EN** in the main window or **… → English** on narrow screens. Choose **Global** and your league separately. Use **Custom league** if needed. Paste an English or Traditional Chinese item, or choose **Find gear**. Select **Search Global Trade** to view listings. For alerts, save the search and enable live search on the official site. Keep that page open. In-app listings, live monitoring and grid pricing require TW on Windows. Some game data, guides and diagnostics remain in Traditional Chinese.
 
 ![星衡桌面版 · 台服掛單比較](https://raw.githubusercontent.com/henryaa/poe-tw-price/main/preview/windows.png)
 
@@ -122,7 +132,7 @@ D、C、Ex 優先列最近完整小時，其餘有資料的通貨採近 24 小�
 ## 第一次使用
 
 1. Windows 10 或 11 x64 需有 .NET Framework 4.8 與 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。兩種下載檔都未簽章，建議先比對發行頁 `SHA256SUMS.txt`。
-2. 安裝版可選位置，會建立 `XingHeng\v1.6.7`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
+2. 安裝版可選位置，會建立 `XingHeng\v1.7.0`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
 3. 選好 PoE 1 或 PoE 2 及台服聯盟。桌面版會載入聯盟清單，失敗時使用內建清單。兩代分別保留聯盟偏好，網頁版可手動輸入新聯盟名稱。
 4. 將游標移到遊戲物品上按 **Ctrl + D**。若遊戲有不同執行權限或使用獨佔全螢幕，可改用視窗化，或在遊戲按 **Ctrl + C** 再回星衡按 **Ctrl + V**。二代建議用 **Ctrl + Alt + C** 複製進階說明。直接輸入繁中全名也能查價。
 

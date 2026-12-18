@@ -1,3 +1,4 @@
+import {international} from './realm.mjs'
 import {$,button,choices,go,native,node,send,setText,showDialog,toast} from './ui.mjs'
 import {publicLink} from './analysis.mjs'
 import {exchangeLabel,exchangeNote,exchangeSource} from './exchange.mjs'
@@ -183,6 +184,7 @@ export class BoardPanel {
     if(!this.loading&&q.running)$('boardBrief').append(node('span','　'+q.message,'boardJob'))
   }
   open(msg){
+    if(international){toast('整頁掃價目前只支援台服。');return}
     const {game,market,league,prefs}=this.state()
     if(game!==2||!market){toast('整頁掃價請先選擇 PoE 2。');return}
     try{ratesFor(league)}catch(e){toast(e.message);return}

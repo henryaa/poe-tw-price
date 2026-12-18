@@ -1,5 +1,6 @@
 import {$,button,choices,conditionText,native,node,showDialog,toast} from './ui.mjs'
 import {StatRows} from './filters.mjs'
+import {inMarket,international} from './realm.mjs'
 import {tierRanges} from './tiers.mjs'
 import {extraRow,sameTradeIds} from './affixes.mjs'
 import {ages} from './analysis.mjs'
@@ -18,6 +19,7 @@ export function finderData(){
 
 function removeBase(t,remove){
   const b=button(t.base+' ×',remove,'chip')
+  if(t.ref)b.dataset.english=t.ref+' ×'
   b.setAttribute('aria-label','移除'+t.base)
   return b
 }
@@ -129,7 +131,11 @@ export class Finder extends StatRows {
         const pick=button('',()=>this.select(t),'findPick')
         pick.id='findChoice'+t.id;pick.tabIndex=-1
         pick.setAttribute('role','option');pick.setAttribute('aria-selected','false')
-        pick.append(node('span',targetName(t)),node('small',describe(t)))
+        pick.append(node('span',targetName(t)),node('small',describe(t)+(international&&t.ref?' · '+t.ref:'')))
+        if(t.ref){
+          pick.firstChild.dataset.english=t.ref
+          pick.lastChild.dataset.english=describe(t)
+        }
         list.append(pick)
       }
       shown+=batch.length
@@ -149,17 +155,17 @@ export class Finder extends StatRows {
     const picks=new Map(this.bases.map(t=>[t.base,t]))
     const sync=()=>{
       const n=picks.size
-      $('baseCount').textContent='已選 '+n+(native?' / 12':'')+' 種'
+      $('baseCount').textContent='已選 '+n+(native&&!international?' / 12':'')+' 種'
       $('baseClear').disabled=!n
       $('baseApply').disabled=!slot.value
       $('baseApply').textContent=n?'套用 '+n+' 種':'不限底材'
-      $('baseHint').textContent=!slot.value?'先選一個部位':n>1?(native?'依序查詢，合併比價':'每種底材各有交易連結'):'同一部位可勾選多種'
+      $('baseHint').textContent=!slot.value?'先選一個部位':n>1?(native&&!international?'依序查詢，合併比價':'每種底材各有交易連結'):'同一部位可勾選多種'
       $('baseTags').replaceChildren(...[...picks.values()].map(t=>removeBase(t,()=>toggle(t))))
       for(const el of list.querySelectorAll('button'))el.setAttribute('aria-pressed',String(picks.has(el.dataset.base)))
     }
     const toggle=t=>{
       if(picks.has(t.base))picks.delete(t.base)
-      else if(native&&picks.size>=12){toast('桌面版最多同時保留 12 組分頁，請分批查詢。');return}
+      else if(native&&!international&&picks.size>=12){toast('桌面版最多同時保留 12 組分頁，請分批查詢。');return}
       else picks.set(t.base,t)
       sync()
     }
@@ -169,7 +175,7 @@ export class Finder extends StatRows {
       const bases=new Map(matches.filter(t=>t.kind==='base'&&t.slot.code===slot.value).map(t=>[t.base,t]))
       list.replaceChildren(...[...bases.values()].map(t=>{
         const b=button(t.base,()=>toggle(t),'baseChoice')
-        b.title=t.ref;b.dataset.base=t.base
+        b.title=t.ref;b.dataset.base=t.base;b.dataset.english=t.ref
         return b
       }))
       if(!bases.size)list.append(node('p',slot.value?'沒有符合的底材，試試其他關鍵字。':'選擇裝備類別後，會列出可用底材。'))
@@ -215,6 +221,7 @@ export class Finder extends StatRows {
     }
     this.refreshTiers()
     if(t){
+      $('findSelectedTitle').dataset.english=t.ref||''
       $('findSelectedTitle').textContent=targetName(t)
       $('findSelectedBase').textContent=describe(t)
       this.stats=finderStats(this.index,t)
@@ -291,7 +298,7 @@ export class Finder extends StatRows {
     $('findCount').textContent='已選 '+active.length+' 條'
     const needsCheck=active.some(s=>s.tag==='property'&&!['property.ilvl','property.quality','property.links','property.rune_sockets','property.lvl'].includes(s.tradeId[0]))
     $('findHelp').hidden=!!this.custom.length&&!needsCheck
-    $('findHelp').textContent=needsCheck?(native?'官網數值可能含品質加成，這裡會再核對掛單的實際面板。':'官網數值可能含品質加成，請打開掛單核對裝備目前的數值。'):'點選常用條件，再填下限或上限。沒有指定詞綴也能搜尋。'
+    $('findHelp').textContent=needsCheck?(native&&!international?'官網數值可能含品質加成，這裡會再核對掛單的實際面板。':'官網數值可能含品質加成，請打開掛單核對裝備目前的數值。'):'點選常用條件，再填下限或上限。沒有指定詞綴也能搜尋。'
     for(const b of $('findQuick').children)b.setAttribute('aria-pressed',String(active.some(s=>s.tradeId.includes(b.dataset.stat))))
     $('findSummary').textContent=['findStatus','findListed','findCorrupt'].map(current).join(' · ')
     if(this.visible)this.notify()
@@ -321,9 +328,9 @@ export class Finder extends StatRows {
         throw Error(input.id==='findBudget'?'請填正數預算，或留白不限。':'請檢查指定條件的數值。')
       }
     }
-    const build=t=>findQuery(this.index,league,t,{currency:$('findCoin').value,budget:$('findBudget').value,
+    const build=t=>inMarket(findQuery(this.index,league,t,{currency:$('findCoin').value,budget:$('findBudget').value,
       rarity:$('findRarity').value,listed:$('findListed').value,status:$('findStatus').value,
-      corrupted:$('findCorrupt').value,rows:this.custom})
+      corrupted:$('findCorrupt').value,rows:this.custom}),this.market.global,t.ref)
     if(this.bases.length<2)return build(this.target)
     const parts=this.bases.map(build)
     return {...parts[0],parts}
