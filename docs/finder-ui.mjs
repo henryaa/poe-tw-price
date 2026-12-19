@@ -318,7 +318,7 @@ export class Finder extends StatRows {
     const info=[multi?this.bases.map(b=>b.base).join('、'):t.name?describe(t):t.kind==='base'?'指定底材':t.slot.label+' · 所有底材',current('findStatus'),
       price?'最高 '+price+' '+($('findCoin').value?coin:'（請選通貨）'):coin].join('　·　')
     return {game:this.index.game,finder:true,category:t.slot.label,item:{category:t.slot.type},name:multi?t.slot.label+' · '+this.bases.length+' 種底材':targetName(t),multi,
-      base:t.base,unique:!!t.name,simple:true,mods:[],summary:this.summary,info}
+      base:t.base,ref:t.ref,unique:!!t.name,simple:true,mods:[],summary:this.summary,info}
   }
   query(league){
     if(this.waiting)throw Error('請從清單挑選一項符合的裝備。')

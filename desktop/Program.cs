@@ -13,8 +13,8 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using Map = System.Collections.Generic.Dictionary<string, object>;
 
-[assembly: AssemblyTitle("星衡 · 寰星")]
-[assembly: AssemblyVersion("1.7.0.0")]
+[assembly: AssemblyTitle("星衡 · 雙曜")]
+[assembly: AssemblyVersion("1.7.1.0")]
 [assembly: AssemblyProduct("XingHeng")]
 [assembly: AssemblyCompany("henryaa")]
 
@@ -54,7 +54,7 @@ namespace XingHeng {
         // 隔離驗收時不用全域熱鍵、系統匣或其他應用程式的視窗。
         internal PanelWindow(string profilePath,bool isolated){
             profile=profilePath;this.isolated=isolated;
-            Text="星衡　·　寰星";
+            Text="星衡　·　雙曜";
             Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
             BackColor=Color.FromArgb(16,15,13);
             StartPosition=FormStartPosition.CenterScreen;
@@ -69,7 +69,7 @@ namespace XingHeng {
                 hotkeys=new GameKeys(Triggered,s=>Reply(new {type="hotkeys",warning=s}),n=>{
                     if(n!=selectedGame)Reply(new {type="frontGame",game=n});
                 });
-                tray.Text="星衡 · 寰星";
+                tray.Text="星衡 · 雙曜";
                 tray.Icon=Icon;
                 tray.ContextMenuStrip=new ContextMenuStrip();
                 tray.ContextMenuStrip.Items.Add("開啟星衡",null,delegate{ShowMain();});
@@ -181,9 +181,9 @@ namespace XingHeng {
         }
         void DisplayLanguage(Map m){
             bool en=m.ContainsKey("english")&&true.Equals(m["english"]);
-            Text=en?"XingHeng · Huanxing | "+(international?"Global":"TW"):"星衡　·　寰星　｜　"+(international?"國際服":"台服");
+            Text=en?"XingHeng · Twin Stars | "+(international?"Global":"TW"):"星衡　·　雙曜　｜　"+(international?"國際服":"台服");
             if(tray.ContextMenuStrip==null)return;
-            tray.Text=en?"XingHeng · Huanxing":"星衡 · 寰星";
+            tray.Text=en?"XingHeng · Twin Stars":"星衡 · 雙曜";
             string[] names=en?new[]{"Open XingHeng","Tools","Price alerts","Exit"}:new[]{"開啟星衡","查價工具","裝備追價","結束星衡"};
             for(int i=0;i<names.Length;i++)tray.ContextMenuStrip.Items[i].Text=names[i];
         }
@@ -206,7 +206,7 @@ namespace XingHeng {
         async Task CheckVersion(){
             using(var http=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false})){
                 http.Timeout=TimeSpan.FromSeconds(12);http.MaxResponseContentBufferSize=500000;
-                http.DefaultRequestHeaders.UserAgent.ParseAdd("XingHeng/1.7.0");
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("XingHeng/1.7.1");
                 var raw=await http.GetStringAsync("https://api.github.com/repos/henryaa/poe-tw-price/releases/latest");
                 var data=(Map)json.DeserializeObject(raw);
                 string tag=(string)data["tag_name"];
@@ -311,6 +311,14 @@ namespace XingHeng {
                         var list=await trade.Leagues(game);
                         Reply(new {type="leagues",game,list});
                         break;
+                    case "crossPrice":{
+                        // 只回另一服同一款傳奇的價格，沿用主查價的遊戲和伺服器。
+                        id=Convert.ToInt32(m["id"]);
+                        if(id<=0||Convert.ToInt32(m["game"])!=selectedGame||!international.Equals(m["fromIntl"]))break;
+                        var quote=await trade.CrossPrice(international,selectedGame,(string)m["league"],(string)m["name"],(string)m["basis"]);
+                        Reply(new {type="crossPrice",id,quote});
+                        break;
+                    }
                     case "exchangeValue":
                         id=Convert.ToInt32(m["id"]);
                         if(selectedGame==2&&Convert.ToInt32(m["game"])==2)

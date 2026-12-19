@@ -2,6 +2,10 @@
 
 星衡的網頁介面、Windows 介面、安裝程式、台服資料處理與整合測試採 [MIT](LICENSE) 授權。第三方元件、測試素材及遊戲資料的授權和權利各自獨立。遊戲名稱、物品與詞綴等遊戲資料屬於 Grinding Gear Games。星衡不隸屬於 Grinding Gear Games，也未獲其背書。
 
+## 跨服比價
+
+Windows 版《雙曜》使用 [POE2 Scout](https://poe2scout.com/) 的二代聯盟報價快照及 [poe.watch](https://docs.poe.watch/) 的一代最低參考價。二代讀取聯盟資料，一代依聯盟與傳奇英文名搜尋。台服價格來自台服交易站同名同底材查詢。報價可能延遲，資料權利歸各自提供者所有。
+
 ## 解析、查詢與資料
 
 以 Hsiung-Shao 的 [ExileAppraiser v0.6.9](https://github.com/Hsiung-Shao/exile-appraiser/tree/2c6bd1ee600d420138133f2da322830abd97687a) 為基礎，保留 [MIT 授權](licenses/ExileAppraiser.MIT)。

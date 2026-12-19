@@ -31,7 +31,7 @@ if(international){
   $('optBuffer').closest('label').hidden=true
   $('flag-instant').closest('label').hidden=true
 }
-languagePicker(en=>send({action:'language',english:en}))
+languagePicker(en=>{send({action:'language',english:en});results.cross.paint()})
 const moveOverlay=native?bindOverlayDrag(send):null
 let overlaySession=null
 // 自訂聯盟或通知出現時，用它們的實際高度保留底部查價按鈕。
@@ -295,6 +295,7 @@ async function onDesktop(msg){
     else results.accept(msg)
     return
   }
+  if(msg.type==='crossPrice'){results.cross.accept(msg);return}
   if(msg.type==='exchangeValue'){results.exchangeValue(msg);return}
   if(msg.type==='update'){showVersion(msg);return}
   if(msg.type==='toast'){toast(msg.text);return}
