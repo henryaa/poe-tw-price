@@ -294,3 +294,12 @@ html:lang(en) #mods .tierNote,html:lang(en) #findRows .tierNote{font-size:11px}
  html:lang(en) .heading{flex-wrap:wrap}
  html:lang(en) #morePanel{max-width:calc(100vw - 12px)}
 }
+
+/* 與主掛單、匯率及追價獨立。 */
+#crossPrice{margin:10px 0 0;border:1px solid var(--border);border-left:3px solid var(--jade);background:var(--field);padding:9px 12px;border-radius:5px;line-height:1.4}
+#crossPrice>div{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 10px}
+#crossPrice b{font-size:14px;color:var(--gold);letter-spacing:0}
+#crossPrice strong{font-size:18px;color:var(--jade);font-variant-numeric:tabular-nums}
+#crossPrice small{display:block;color:var(--muted);font-size:12px;margin-top:3px;overflow-wrap:anywhere}
+#crossPrice .link{margin-left:auto;font-size:12px;padding:0;min-height:22px}
+#crossPrice .pending{font-size:13px;color:var(--muted);font-weight:400}

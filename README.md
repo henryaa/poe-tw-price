@@ -2,9 +2,21 @@
 
 [下載 Windows 安裝版](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-Setup-x64.exe)　·　[免安裝 ZIP](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-win-x64.zip)　·　[手機與電腦網頁版](https://henryaa.github.io/poe-tw-price/)　·　[發行紀錄與校驗檔](https://github.com/henryaa/poe-tw-price/releases/latest)
 
-**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[v1.7.0 離線 PDF，20 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.7.0/XingHeng-Manual-v1.7.0.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
+**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[v1.7.1 離線 PDF，21 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.7.1/XingHeng-Manual-v1.7.1.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
 
 第一次使用可從[第一件裝備查價](https://henryaa.github.io/poe-tw-price/manual/#price)開始。想買裝備時，可先[直接找裝備](https://henryaa.github.io/poe-tw-price/manual/#finder)，再看[詞綴 T 級](https://henryaa.github.io/poe-tw-price/manual/#tiers)、[定位購買](https://henryaa.github.io/poe-tw-price/manual/#buy)、[預算追價](https://henryaa.github.io/poe-tw-price/manual/#watch)和[換裝比較](https://henryaa.github.io/poe-tw-price/manual/#compare)。
+
+## v1.7.1《雙曜》傳奇跨服比價（Windows）
+
+查詢已辨識的傳奇裝備後，右側會顯示對應聯盟、同名同底材的另一服最低參考價。此欄不套用主查詢的詞綴、預算、汙染及其他附加條件。國際服主查詢仍在官方網站開啟，回到星衡可查看台服價格。此功能限 Windows 版。
+
+- 國際服查台服會把聯盟、繁中名稱與底材提交給台服交易站，取即時或在線賣家按價格排序的首批有效掛單。
+- 台服查國際服時，二代取 [POE2 Scout](https://poe2scout.com/) 聯盟快照，以崇高石計價，滿一顆神聖石時另按該快照換算。其來源採各通貨的取樣低價。一代用 [poe.watch](https://docs.poe.watch/) 的 min 欄位，傳送聯盟與英文傳奇名稱，顯示混沌石等值。無法辨別底材時不顯示估價。
+- 時間是本機讀取時間。國際服彙整資料可能有延遲，不保證即時在架。台服與一代參考值快取 30 秒，二代快照快取 2 分鐘。查無對應時會提示，不代入其他聯盟或底材。
+
+[查看跨服比價圖解](https://henryaa.github.io/poe-tw-price/manual/#cross) · [操作畫面](docs/manual/img/cross.png)
+
+On Windows, check an identified unique to see the other region’s price for the same name and base. TW shows the lowest available listing. Global shows a converted estimate from POE2 Scout or poe.watch. The comparison ignores rolls and budget. The timestamp shows when the data was read.
 
 ## v1.7.0《寰星》國際服與英文介面
 
@@ -132,7 +144,7 @@ D、C、Ex 優先列最近完整小時，其餘有資料的通貨採近 24 小�
 ## 第一次使用
 
 1. Windows 10 或 11 x64 需有 .NET Framework 4.8 與 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。兩種下載檔都未簽章，建議先比對發行頁 `SHA256SUMS.txt`。
-2. 安裝版可選位置，會建立 `XingHeng\v1.7.0`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
+2. 安裝版可選位置，會建立 `XingHeng\v1.7.1`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
 3. 選好 PoE 1 或 PoE 2 及台服聯盟。桌面版會載入聯盟清單，失敗時使用內建清單。兩代分別保留聯盟偏好，網頁版可手動輸入新聯盟名稱。
 4. 將游標移到遊戲物品上按 **Ctrl + D**。若遊戲有不同執行權限或使用獨佔全螢幕，可改用視窗化，或在遊戲按 **Ctrl + C** 再回星衡按 **Ctrl + V**。二代建議用 **Ctrl + Alt + C** 複製進階說明。直接輸入繁中全名也能查價。
 

@@ -1,4 +1,5 @@
 import {international} from './realm.mjs'
+import {CrossPrice} from './cross-price.mjs'
 import {sellerBadge} from './sellers.mjs'
 import {exchangeBook,exchangeLabel,exchangeNote,exchangeQuote,exchangeSource} from './exchange.mjs'
 import {listingBooks} from './library.mjs'
@@ -111,6 +112,7 @@ export function closePreview(){$('peek').hidden=true}
 export class Results {
   constructor(getState){
     this.getState=getState
+    this.cross=new CrossPrice(getState)
     this.cache=new Map()
     this.sequence=0
     this.grid=store('layout')==='grid'
@@ -135,6 +137,7 @@ export class Results {
     $('progress').hidden=true
   }
   idle(){
+    this.cross.clear()
     this.invalidate()
     const {sheet,finding}=this.getState()
     if(finding){
@@ -169,9 +172,14 @@ export class Results {
   search(query,{external=false,force=false}={}){
     error('')
     if((query.realm==='intl')!==international)throw Error('交易伺服器不符，請重新選擇。')
-    if(international||external||!native){this.open(query);return}
+    if(international||external||!native){
+      this.open(query)
+      if(native)this.cross.start(query)
+      return
+    }
     if(this.pending?.active)return
     this.invalidate()
+    this.cross.start(query)
     this.query=query
     const {game,league,op,coins}=query
     const body=JSON.stringify(formatQueryBody(query))
@@ -189,7 +197,7 @@ export class Results {
     if(!force && saved && Date.now()-saved.time<30000){this.render(saved,true);return}
     const {sheet}=this.getState()
     blank('正在查詢台服掛單…',league+' · '+(sheet.unique?sheet.name:sheet.base||sheet.name))
-    if(innerWidth<=760)$('output').scrollIntoView({block:'start'})
+    if(innerWidth<=760)$(sheet.unique&&!$('crossPrice').hidden?'crossPrice':'output').scrollIntoView({block:'start'})
     if(query.parts)this.basePages=[]
     this.start({action:'price',game,league,op,body,...(query.parts?{multiBase:true}:{})})
   }
