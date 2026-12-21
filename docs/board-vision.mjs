@@ -103,8 +103,10 @@ function edgeScore({width:w,height:h,data:a},grid,inspectBorder=false,extent=fal
     const strength=v(c)
     if(c===0||c===cols)borders.push(strength)
   }
+  let horizontal=0
   for(let r=0;r<=rows;r++){
     const strength=hline(r)
+    if(strength>.18)horizontal++
     if(r===0||r===rows)borders.push(strength)
   }
   const result={alignment:score/(cols+rows+2),count}
@@ -113,6 +115,7 @@ function edgeScore({width:w,height:h,data:a},grid,inspectBorder=false,extent=fal
     result.outside=[v(-1),v(cols+1),hline(-1),hline(rows+1)]
   }
   if(extent){
+    result.horizontal=horizontal
     // 最後一條橫線可能是按鈕的裝飾。確認縱線有穿過末列，且到框外便停止。
     const strip=(pos,vertical)=>{
       let sum=0
@@ -122,8 +125,16 @@ function edgeScore({width:w,height:h,data:a},grid,inspectBorder=false,extent=fal
       return sum/(end+1)
     }
     result.extensions=[strip(-1,false),strip(cols,false),strip(-1,true),strip(rows,true)]
-    result.stops=strip(0,true)+strip(rows-1,true)+strip(0,false)+strip(cols-1,false)-
+    const first=strip(0,true),last=strip(rows-1,true)
+    result.stops=first+last+strip(0,false)+strip(cols-1,false)-
       result.extensions.reduce((sum,v)=>sum+v,0)
+    // 只在候選框可能勝出時逐列檢查，避免把五列背包和上下的裝備欄、快捷列拼成整頁。
+    result.fullHeight=()=>{
+      const min=Math.max(.2,result.alignment*.5)
+      let weak=Number(first<min)+Number(last<min)
+      for(let r=1;r<rows-1;r++)if(strip(r,true)<min&&++weak>2)return false
+      return true
+    }
   }
   return result
 }
@@ -276,6 +287,32 @@ export function matchingGrid(image,frame){
   return {...g}
 }
 
+// 暫緩道具時紅色外框會蓋住金線，首欄又常被保留徽章填滿。
+// 只在同時看見長邊與相鄰的橫邊時採信，避免把格內紅底裝備當成外框。
+function ritualRim({width,height,data},{x,y,dx,dy,cols,rows}){
+  if(rows!==10)return false
+  const red=(u,v)=>{
+    const px=Math.floor(x+dx*u),py=Math.floor(y+dy*v)
+    if(px<0||py<0||px>=width||py>=height)return false
+    const i=(py*width+px)*4,r=data[i],g=data[i+1],b=data[i+2]
+    return r>32&&r>2*g&&b>g&&r>1.35*b
+  }
+  const covered=(vertical,far)=>{
+    let hits=0
+    for(let i=0;i<48;i++){
+      const t=(i+.5)/48
+      for(const d of [.03,.06,.1]){
+        if(vertical?red(far?cols+d:-d,rows*t):red(cols*t,far?rows+d:-d)){
+          hits++;break
+        }
+      }
+    }
+    return hits/48
+  }
+  return (covered(true,false)>.65||covered(true,true)>.65)&&
+    (covered(false,false)>.24||covered(false,true)>.24)
+}
+
 // 祭祀用金棕色格線。商店的細灰線需要另外比對兩側的亮度差。
 function findGrid(image,gray){
   valid(image)
@@ -288,9 +325,10 @@ function findGrid(image,gray){
   function consider(grid,projection){
     const q=edgeScore(image,grid,true,true)
     if(q.count<Math.ceil((grid.rows+columns)*.58)||q.alignment<.18)return
+    if(q.horizontal<8)return
     const bonus=.05*projection
     const quality=boundaryFit(q)+bonus
-    if(quality>rank){rank=quality;best={...grid,score:q.alignment+bonus}}
+    if(quality>rank&&q.fullHeight()){rank=quality;best={...grid,score:q.alignment+bonus}}
   }
   for(const [start,end] of windows){
     const [xs,ys]=projections(image,start,end,gray)
@@ -325,7 +363,19 @@ function findGrid(image,gray){
   best.y=clamp(best.y,0,h-1)
   best.dx=Math.min((w-best.x)/best.cols,best.dx)
   best.dy=Math.min((h-best.y)/best.rows,best.dy)
-  return best.rows===11?best:refineGrid(image,best,gray)
+  if(best.rows===11)return best
+  const refined=refineGrid(image,best,gray)
+  if(refined.rows===10&&!ritualRim(image,refined)){
+    for(const shift of [-1,1,-2,2,-3,3]){
+      const x=refined.x+shift*refined.dx
+      if(x<0||x+columns*refined.dx>w)continue
+      const candidate={...refined,x}
+      if(!ritualRim(image,candidate))continue
+      const q=edgeScore(image,candidate,true,true)
+      if(q.horizontal>=8&&q.fullHeight()&&q.alignment>=refined.score-.18)return candidate
+    }
+  }
+  return refined
 }
 
 export function detectGrid(image){

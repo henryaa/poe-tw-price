@@ -4,7 +4,7 @@
 
 ## 跨服比價
 
-Windows 版《雙曜》使用 [POE2 Scout](https://poe2scout.com/) 的二代聯盟報價快照及 [poe.watch](https://docs.poe.watch/) 的一代最低參考價。二代讀取聯盟資料，一代依聯盟與傳奇英文名搜尋。台服價格來自台服交易站同名同底材查詢。報價可能延遲，資料權利歸各自提供者所有。
+Windows 版的傳奇跨服比價使用 [POE2 Scout](https://poe2scout.com/) 的二代聯盟報價快照及 [poe.watch](https://docs.poe.watch/) 的一代最低參考價。二代讀取聯盟資料，一代依聯盟與傳奇英文名搜尋。台服價格來自台服交易站同名同底材查詢。報價可能延遲，資料權利歸各自提供者所有。
 
 ## 解析、查詢與資料
 
