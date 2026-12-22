@@ -16,7 +16,7 @@ namespace XingHeng {
     }
     sealed class TradeWait : Exception {
         internal readonly int Seconds;
-        public TradeWait(int seconds):base("查詢間隔未到，請稍候。"){Seconds=seconds;}
+        public TradeWait(int seconds,bool limited=false):base(limited?"HTTP 429 · 交易站有頻率限制。":"查詢間隔未到，請稍候。"){Seconds=seconds;}
     }
     sealed partial class Trade : IDisposable {
         const string Site = "https://pathofexile.tw/api/";
@@ -42,7 +42,7 @@ namespace XingHeng {
                 AllowAutoRedirect = false, UseCookies = false,
                 AutomaticDecompression = DecompressionMethods.Deflate | DecompressionMethods.GZip
             }) { Timeout = TimeSpan.FromSeconds(18), MaxResponseContentBufferSize = 8000000 };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("PoETWPrice/1.7.2 (contact: https://github.com/henryaa/poe-tw-price)");
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("PoETWPrice/1.8.0 (contact: https://github.com/henryaa/poe-tw-price)");
             http.DefaultRequestHeaders.Accept.ParseAdd("application/json");
         }
 
@@ -71,9 +71,10 @@ namespace XingHeng {
                     if(count>=limit) Cooldown(key,period+1);
                 }
             }
-            int retry;
-            if(int.TryParse(Header(res,"Retry-After"),out retry)) Cooldown("*",retry+1);
-            else if((int)res.StatusCode==429) Cooldown("*",60);
+            if(res.Headers.RetryAfter!=null||(int)res.StatusCode==429){
+                int retry=ConnectionProbe.Backoff(res);
+                if(retry>0)Cooldown("*",retry);
+            }
         }
         void Check(string key) {
             DateTime deadline;
@@ -92,19 +93,25 @@ namespace XingHeng {
                 using(var res=await http.SendAsync(req)) {
                     Limits(key,res);
                     var code=(int)res.StatusCode;
-                    if(code==429)Check("*");
+                    if(code==429){
+                        try{Check("*");}catch(TradeWait wait){throw new TradeWait(wait.Seconds,true);}
+                        throw new TradeWait(1,true);
+                    }
                     if(code==403 || code==401 || code==503) {
                         Cooldown("*",30);
                         throw new InvalidOperationException("台服暫時無法提供匿名報價。可按「交易站」至官方網頁查看或完成驗證。");
                     }
                     if(latest&&code==400)throw new SortRejected();
-                    if(code==400 || code==404)throw new InvalidOperationException("交易站不接受這組條件，請檢查聯盟、物品名稱與詞綴。");
+                    if(code==400 || code==404)throw new InvalidOperationException("HTTP "+code+" · 交易站不接受這組條件，請檢查聯盟、物品名稱與詞綴。");
                     if(!res.IsSuccessStatusCode || res.Content.Headers.ContentType==null ||
                             res.Content.Headers.ContentType.MediaType!="application/json")
                         throw new InvalidOperationException("台服交易站暫時無法回應（HTTP "+code+"），可改用官方網頁。");
                     string data=await res.Content.ReadAsStringAsync();
-                    var result=json.DeserializeObject(data) as Map;
-                    if(result==null || !result.ContainsKey("result"))throw new FormatException();
+                    Map result;
+                    try{result=json.DeserializeObject(data) as Map;}
+                    catch(ArgumentException){throw InvalidReply();}
+                    catch(InvalidOperationException){throw InvalidReply();}
+                    if(result==null || !result.ContainsKey("result"))throw InvalidReply();
                     return result;
                 }
             }
@@ -233,10 +240,14 @@ namespace XingHeng {
             object data;
             return input!=null&&input.TryGetValue(key,out data)?data as Map:null;
         }
+        static InvalidOperationException InvalidReply(){
+            return new InvalidOperationException("交易站回應解析失敗，請稍後再試。");
+        }
         async Task LoadPage(Query q) {
             var ids=q.Ids.Skip(q.Offset).Take(10).ToArray();
             if(ids.Length==0)return;
             var data=await Read(q.Game,"fetch","fetch/"+string.Join(",",ids)+"?query="+q.Id,null);
+            if(!(data["result"] is object[]))throw InvalidReply();
             var rows=new List<object>();
             foreach(var entry in List(data,"result").OfType<Map>()) {
                 var listing=Part(entry,"listing");
@@ -284,6 +295,13 @@ namespace XingHeng {
                 if(!bulk)Check("fetch");
                 bool latest=!bulk&&id<=-1000000&&Text(Part(req,"sort"),"indexed")=="desc";
                 var data=await Read(game,op,op+"/"+Uri.EscapeDataString(league),body,latest);
+                if(!bulk&&game==2&&Part(Part(query,"filters"),"map_filters")!=null){
+                    var ids=data["result"] as object[];
+                    object count;
+                    if(data.ContainsKey("error")||!Regex.IsMatch(Text(data,"id"),@"^[A-Za-z0-9_\-]{1,4096}$")||
+                        ids==null||!data.TryGetValue("total",out count)||!(count is int)||(int)count<0||
+                       ((int)count==0)!=(ids.Length==0)||ids.Any(x=>!(x is string)))throw InvalidReply();
+                }
                 var q=new Query{Game=game,Total=Convert.ToInt32(data["total"]),League=league,Body=body};
                 if(bulk){
                     var have=new HashSet<string>(List(query,"have").OfType<string>());

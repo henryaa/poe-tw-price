@@ -1,3 +1,4 @@
+import {precisionPanel} from './precision-ui.mjs'
 import {international} from './realm.mjs'
 import {ages,allRows,describeStat,markStat,mechanismNames,plan,presetLabels} from './analysis.mjs'
 import {affixKinds,extraRow,sameTradeIds} from './affixes.mjs'
@@ -160,7 +161,10 @@ export class StatRows {
 export class FilterPanel extends StatRows {
   constructor({changed,reparse}){
     super()
-    this.changed=()=>{this.describe();changed()}
+    this.changed=(keepCounts=false)=>{
+      if(!keepCounts&&this.sheet?.waystone)for(const n of document.querySelectorAll('#precisionBox .stoneCount'))n.textContent='—'
+      this.describe();changed()
+    }
     this.reparse=reparse
     this.custom=[]
     this.picker=new AffixPicker(entries=>this.addEntries(entries))
@@ -203,6 +207,7 @@ export class FilterPanel extends StatRows {
     $('filtersLine').classList.toggle('two',!!bulk)
     $('payLabel').firstElementChild.textContent=bulk?'支付通貨':'計價通貨'
     for(const k of ['choice','extra','mods'])$(k).replaceChildren()
+    $('precisionBox')?.remove()
     $('advanced').hidden=true
     if(!sheet||bulk){this.describe();return}
     const f=sheet.preset?.filters
@@ -226,6 +231,7 @@ export class FilterPanel extends StatRows {
       const opts=[0,5,10,15,20,25,30,40,50].map(n=>[String(n),n+'%'])
       box.append(labeled('數值容差',drop('tolerance',opts,String(sheet.tolerance),value=>this.retune(Number(value)))))
     }
+    precisionPanel(this)
     this.extras()
     this.rows()
     this.describe()
@@ -259,7 +265,7 @@ export class FilterPanel extends StatRows {
     const before=this.sheet
     const scope=$('scope')?.value
     const advanced=$('advanced').open
-    const extra=Array.from(document.querySelectorAll('#extra input,#extra select'),el=>[el.id,el.value])
+    const extra=Array.from(document.querySelectorAll('#extra input,#extra select,#precisionBox input[type=number]'),el=>[el.id,el.value])
     const rows=[...this.rowMap.entries()].filter(([stat])=>!stat.custom)
     const fields=document.querySelector('.entryFields'),scroll=fields.scrollTop
     const expanded=Array.from(document.querySelectorAll('#mods details[data-group][open]'),el=>el.dataset.group)
@@ -313,6 +319,7 @@ export class FilterPanel extends StatRows {
       box.append(labeled('最低'+label,input))
     }
     for(const [key,label] of Object.entries(numericLabels)){
+      if(key==='quality'&&sheet.originalQuality!==undefined)continue
       const row=f?.[key]
       const id=({itemLevel:'ilvl',gemLevel:'level'})[key]||key
       if(row&&typeof row==='object'&&'disabled' in row)add(label,id,row.disabled?undefined:row.value,key)
@@ -321,7 +328,7 @@ export class FilterPanel extends StatRows {
       else if(id==='quality'&&sheet.quality)add(label,id,sheet.simple?sheet.quality:undefined)
     }
     if(f?.corrupted||sheet.gem||sheet.lvl||sheet.unique||sheet.rare){
-      const v=f?.corrupted?String(f.corrupted.value):sheet.corrupted?'true':''
+      const v=f?.corrupted?String(f.corrupted.value):sheet.corrupted?'true':sheet.waystone?'false':''
       const sel=drop('corrupted',[['','不限'],['false','未汙染'],['true','已汙染']],v,value=>{this.edits.corrupted=value;this.changed()})
       box.append(labeled('汙染狀態',sel))
     }
@@ -435,7 +442,7 @@ export class FilterPanel extends StatRows {
   }
   query(league){
     if(!this.sheet)throw Error('請先貼上物品。')
-    for(const el of document.querySelectorAll('#mods input:enabled,#extra input:enabled')){
+    for(const el of document.querySelectorAll('#mods input:enabled,#extra input:enabled,#precisionBox input:enabled')){
       if(!el.checkValidity()){
         for(let d=el.closest('details');d;d=d.parentElement.closest('details'))d.open=true
         el.reportValidity();throw Error('請檢查篩選數值。')

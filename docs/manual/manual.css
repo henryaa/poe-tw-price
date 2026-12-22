@@ -227,12 +227,12 @@ body:has(#viewer[open]){overflow:hidden}
  .numbers dd:first-of-type{margin:0}
  th,td{padding:2.1mm 2.6mm}
  .contents{gap:0 7mm}
- .contents a{padding:1.7mm 1mm}
+ .contents a{padding:.65mm 1mm}
  .firstSteps{gap:5mm}
  .startLinks{margin-top:1mm}
  .mast{padding:9mm}
  .mast img{width:52%;right:1mm}
- #start{--gap:5mm}
+ #start{--gap:4mm}
  #install,#watch,#timing{--gap:4.2mm}
  #price{--gap:4.1mm}
  #finder,#board{--gap:4mm}

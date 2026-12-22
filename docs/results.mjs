@@ -1,3 +1,6 @@
+import {scaleMark,acceptRates,requestScale} from './value-ui.mjs'
+import {stoneResult,offerPrecision} from './precision-ui.mjs'
+import {validPage} from './precision.mjs'
 import {international} from './realm.mjs'
 import {CrossPrice} from './cross-price.mjs'
 import {sellerBadge} from './sellers.mjs'
@@ -179,6 +182,10 @@ export class Results {
     }
     if(this.pending?.active)return
     this.invalidate()
+    if(query.stoneMode!=null){
+      const count=document.querySelector('#precisionBox [aria-pressed=true] .stoneCount')
+      if(count)count.textContent='—'
+    }
     this.cross.start(query)
     this.query=query
     const {game,league,op,coins}=query
@@ -202,6 +209,8 @@ export class Results {
     this.start({action:'price',game,league,op,body,...(query.parts?{multiBase:true}:{})})
   }
   exchangeValue(msg){
+    if(this.query?.game===2&&msg.league===this.query.league&&msg.league===this.getState().league&&
+        (msg.id===this.sequence||msg.id===this.currencyJob?.id))acceptRates(msg)
     const job=this.currencyJob
     if(!job||job.id!==msg.id||job.league!==msg.league||job.league!==this.getState().league)return
     const deal=exchangeQuote(exchangeBook(msg),job.tag)
@@ -364,15 +373,17 @@ export class Results {
   accept(msg){
     if(!this.pending||msg.id!==this.sequence||msg.id!==this.pending.id)return
     record('PoE '+this.query.game+' · '+(this.query.op==='exchange'?'交換':'裝備')+' · '+(msg.retry?'限流 '+msg.retry+' 秒':msg.error?'查詢失敗':'已讀 '+msg.sample+' 筆'))
-    if(!this.fill?.stopping&&msg.retry>0&&msg.retry<=30&&this.retries<1){
+    const limited=String(msg.error||'').includes('HTTP 429')
+    if(!limited&&!this.fill?.stopping&&msg.retry>0&&msg.retry<=30&&this.retries<1){
       this.retries++
       this.waitFor(msg.retry);return
     }
     const ticket=this.pending.ticket
     this.pending=null
     $('price').disabled=false
+    if(this.query.stoneMode!=null&&!msg.error&&(msg.retry||!validPage(msg)))msg={...msg,error:'交易站回應解析失敗，請稍後再試。'}
     if(msg.error){
-      const text=msg.retry?'交易站有頻率限制，請等 '+msg.retry+' 秒再試。':msg.error
+      const text=(limited&&msg.retry?'HTTP 429 · ':'')+(msg.retry?'交易站有頻率限制，請等 '+msg.retry+' 秒再試。':msg.error)
       if(this.basePages){this.stopBases(this.baseStatus(this.basePages.length)+' · '+text);return}
       if(this.fill){this.stopFill(this.fill.stopping?'已停止續讀':text);return}
       if(this.res){
@@ -403,7 +414,7 @@ export class Results {
     if(this.cache.size>=35)this.cache.delete(this.cache.keys().next().value)
     if(!msg.partial)this.cache.set(this.key,msg)
     if(this.fill){this.retries=0;this.advance(msg);return}
-    this.render(msg)
+    if(this.render(msg))return
     const enough=groupsFor(msg,this.query).reduce((n,g)=>n+g.listings.length,0)>=5
     if(this.query.coins&&msg.ticket&&!enough&&this.autoPages<2){
       this.autoPages++
@@ -425,6 +436,7 @@ export class Results {
     showDialog('detail');$('detail').scrollTop=0
   }
   render(res,cached=false){
+    if(stoneResult(this.getState().sheet,this.query,res))return true
     this.res=res
     if(res.partial)error(res.partial)
     const {sheet,db}=this.getState()
@@ -493,11 +505,13 @@ export class Results {
       const group=groups[index]
       const {currency,min,median,listings}=group,unit=coin(currency,db)
       self.chosen=currency
+      if(self.query.game===2&&!self.currencyJob)requestScale(self.sequence,self.query.league,currency)
       const visible=self.shown(group)
       for(const [i,tab] of [...tabs.children].entries())tab.setAttribute('aria-pressed',String(i===index))
       const metrics=node('div','','metrics')
       for(const [title,n] of [['樣本最低價',min],['樣本中位數',median]]){
         const m=node('div');m.append(node('span',title+' · '+unit),node('strong',amount(n)));metrics.append(m)
+        if(self.query.game===2)scaleMark(m,n,currency,self.query.league)
       }
       list.replaceChildren(metrics)
       if(sheet.bulk&&sheet.stack>1)list.append(node('div',sheet.stack+' 件按中位單價約 '+amount(sheet.stack*median)+' '+unit,'total'))
@@ -511,6 +525,7 @@ export class Results {
         }
         const value=node('b',amount(r.price)+' ')
         value.append(node('span',unit,'unit'))
+        if(self.query.game===2)scaleMark(value,r.price,currency,self.query.league)
         row.append(node('span',String(i+1).padStart(2,'0')),value)
         const info=sheet.bulk?r.amount+' 換 '+r.units+' · 庫存 '+r.stock:[r.state,relativeTime(r.indexed,res.time)].filter(Boolean).join(' · ')
         const status=node('span',info,'offerState'),seller=sellerBadge(r)
@@ -521,6 +536,7 @@ export class Results {
           const identity=node('span','','offerIdentity')
           const name=r.searchBase?[r.item.name,r.searchBase].filter(Boolean).join(' · '):r.item.name||r.item.baseType
           identity.append(node('span',name,'offerTitle'))
+          if(sheet.waystone||sheet.tablet)identity.append(offerPrecision(sheet,r.item,r.price,unit,amount))
           const meta=node('span','','offerMeta')
           if(+r.item.ilvl)meta.append(node('span','物等 '+r.item.ilvl))
           const ranks=rankNumbers((r.item.mods||[]).map(m=>listingGrade(m,r.item.rarity)))

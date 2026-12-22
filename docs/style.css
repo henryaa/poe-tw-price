@@ -219,6 +219,10 @@ dialog h3{font-size:15px;color:var(--gold);font-weight:600}
 dialog .primary,dialog .secondary{font-size:14px;padding:9px 13px;min-height:38px}
 #utility,#preferences{width:min(94vw,570px)}
 .prefGroup{border-top:1px solid var(--border)}
+#networkCheck summary{color:var(--gold);font-weight:600}
+#networkReport{background:var(--field);padding:10px 13px;margin:10px 0;line-height:1.6;overflow-wrap:anywhere}
+#networkReport>div{display:flex;justify-content:space-between;flex-wrap:wrap;gap:0 10px;font-size:.9em}
+#networkReport b{font-variant-numeric:tabular-nums;color:var(--gold)}
 .check{display:flex;align-items:center;gap:10px;margin:10px 0;cursor:pointer}
 .check input{width:16px;height:16px;flex:none;accent-color:var(--jade);margin:0}
 #utilityBody{display:grid;gap:13px}

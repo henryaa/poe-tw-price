@@ -1,0 +1,10 @@
+{
+  "stone": "物品種類: 換界石\n稀有度: 稀有\n星隕\n換界石（階級 15）\n--------\n物品稀有度: +28% (augmented)\n怪群大小: +15%\n怪物稀有度: +18%\n怪物效能: +13%\n換界石掉落機率: +95%",
+  "english": "Item Class: Waystones\nRarity: Rare\nStarfall\nWaystone (Tier 15)\n--------\nWaystone Tier: 15\nItem Rarity: +28%\nMonster Pack Size: +15%\nMonster Rarity: +18%\nWaystone Drop Chance: +95%",
+  "tablet": "物品種類: 碑牌\n稀有度: 普通\n神廟碑牌\n--------\n物品等級: 80\n--------\n在地圖內加入瓦爾烽塔\n剩餘10次使用次數 (implicit)",
+  "tabletEn": "Item Class: Tablets\nRarity: Normal\nTemple Tablet\n--------\nItem Level: 80\n--------\n10 Uses Remaining (implicit)",
+  "gear": "物品種類: 鞋子\n稀有度: 稀有\n怨懟 涼靴\n奢華便鞋\n--------\n品質: +0% (augmented)\n能量護盾: 173 (augmented)\n--------\n物品等級: 80",
+  "offer": {"name":"星隕","baseType":"換界石（階級 15）","base":"換界石（階級 15）","flags":[],"required":[],"properties":["物品稀有度　+28%","怪群大小　+15%","怪物稀有度　+18%","怪物效能　+13%","換界石掉落機率　+95%"],"mods":[]},
+  "offerTablet": {"name":"","base":"神廟碑牌","baseType":"神廟碑牌","flags":[],"required":[],"properties":["碑牌"],"mods":[{"label":"固定","text":"在地圖內加入瓦爾烽塔\n剩餘10次使用次數"}]},
+  "zero":{"total":0,"sample":0,"rows":[]}
+}

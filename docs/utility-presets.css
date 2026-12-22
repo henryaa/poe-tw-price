@@ -1,0 +1,21 @@
+#utilityTabs{flex-wrap:wrap}
+#utilityBody>*{min-width:0}
+#utility .presetSummary{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px}
+#utility .presetSummary label,#regexPreset{min-width:0;max-width:100%}
+#utility .presetSummary small{padding-bottom:7px}
+.presetBar{display:flex;flex-wrap:wrap;gap:6px}
+.presetBar:empty{display:none}
+.presetBar .chip{max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.presetBar .chip[aria-pressed=true]{color:var(--gold);border-color:currentColor;background:var(--accent)}
+#board .scaleMark:not([hidden]),.scaleMark:not([hidden]){
+ display:block;font-size:11px;font-weight:600;line-height:1.4;margin-top:2px;
+ color:var(--tierColor);overflow-wrap:anywhere;white-space:normal;font-variant-numeric:tabular-nums
+}
+.scaleMark[data-level=divine]{--tierColor:var(--gold)}
+.scaleMark[data-level=chaos]{--tierColor:#a8ceff}
+.scaleMark[data-level=exalted]{--tierColor:#93dac7}
+@media(max-width:480px){
+ #utility .presetSummary{grid-template-columns:minmax(0,1fr);gap:4px}
+ #utility .presetSummary small{padding-bottom:0}
+ #utilityTabs:has(button:nth-child(7)) button:last-child{grid-column:1/-1}
+}

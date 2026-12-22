@@ -1,3 +1,4 @@
+import {scaleMark} from './value-ui.mjs'
 import {international} from './realm.mjs'
 import {$,button,choices,go,native,node,send,setText,showDialog,toast} from './ui.mjs'
 import {publicLink} from './analysis.mjs'
@@ -452,6 +453,7 @@ export class BoardPanel {
       const guess=l.suggestions[0]
       const title=l.name||(!guess?'無法確認':'可能是'+guess)
       description.append(node('strong',title+(l.quantity>1?' ×'+l.quantity:'')))
+      if(q)scaleMark(description,q.low.native,q.low.coin,league,rates)
       const sample=q?.count?q.count+' 位'+(q.count<3?' · 樣本少':''):
         l.suggestions.length>1&&!l.name?'候選 '+l.suggestions.length+' 項':''
       description.append(node('small',[l.type,mode==='median'&&q?'中位 '+number(q.amount)+' '+shortCoin(q.unit):sample,

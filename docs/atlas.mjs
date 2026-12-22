@@ -62,11 +62,32 @@ if(typeof WorkerGlobalScope!=='undefined'&&self instanceof WorkerGlobalScope){
   }
 }
 
+export const favoriteLimit=16
+function field(value,n){return typeof value==='string'&&value.length<=n?value:''}
+export function recipe(value){
+  return {terms:field(value?.terms,500),mode:['all','none'].includes(value?.mode)?value.mode:'any',
+    level:field(value?.level,24)}
+}
+// 書籤分享只傳原本四欄。常用、產生器設定和各分頁未存的修改均留在本機。
+export function loadDrafts(saved,books){
+  const valid=new Set(['',...books.map(b=>b.text)])
+  const selected=valid.has(saved?.selected)?saved.selected:''
+  const drafts=new Map()
+  if(Array.isArray(saved?.drafts))for(const row of saved.drafts){
+    if(!Array.isArray(row)||!valid.has(row[0])||!row[1])continue
+    const d=row[1]
+    drafts.set(row[0],{...recipe(d),title:field(d.title,48),folder:field(d.folder,24),text:field(d.text,4000)})
+  }
+  return {selected,drafts}
+}
 export function cleanBookmark(value){
   if(!value||typeof value.title!=='string'||typeof value.text!=='string'||
     !value.title.trim()||!value.text.trim()||value.title.length>48||value.text.length>500||
     (value.folder!=null&&(typeof value.folder!=='string'||value.folder.length>24)))throw Error('請確認書籤名稱、資料夾及搜尋字串。')
-  return {title:value.title.trim(),text:value.text.trim(),folder:value.folder?.trim()||''}
+  const book={title:value.title.trim(),text:value.text.trim(),folder:value.folder?.trim()||''}
+  if(value.favorite===true)book.favorite=true
+  if(value.recipe)book.recipe=recipe(value.recipe)
+  return book
 }
 export function shareBookmark(game,book){
   const b=cleanBookmark(book)
