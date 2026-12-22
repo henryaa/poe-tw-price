@@ -44,6 +44,12 @@ namespace XingHeng {
         [DllImport("user32.dll")] static extern bool IsIconic(IntPtr h);
         [DllImport("user32.dll")] static extern uint GetClipboardSequenceNumber();
         [DllImport("user32.dll")] static extern IntPtr GetClipboardOwner();
+        [DllImport("user32.dll")] static extern bool OpenClipboard(IntPtr window);
+        [DllImport("user32.dll")] static extern bool CloseClipboard();
+        [DllImport("user32.dll")] static extern IntPtr GetClipboardData(uint format);
+        [DllImport("kernel32.dll")] static extern UIntPtr GlobalSize(IntPtr memory);
+        [DllImport("kernel32.dll")] static extern IntPtr GlobalLock(IntPtr memory);
+        [DllImport("kernel32.dll")] static extern bool GlobalUnlock(IntPtr memory);
         [DllImport("user32.dll")] static extern short GetAsyncKeyState(int key);
         [DllImport("user32.dll",SetLastError=true)] static extern uint SendInput(uint n,Input[] keys,int size);
         [StructLayout(LayoutKind.Sequential)] struct Rect {public int left,top,right,bottom;}
@@ -102,8 +108,32 @@ namespace XingHeng {
             }catch{image.Dispose();throw;}
         }
         static Input Key(ushort key,bool up){return new Input{type=1,vk=key,flags=up?2u:0u};}
+        // 在同一次開啟內確認寫入程式與序號再讀純文字，避免檢查後被其他程式替換。
+        string ReadGameText(uint changed){
+            if(!OpenClipboard(IntPtr.Zero))return null;
+            try{
+                if(!Active()||GetClipboardSequenceNumber()!=changed)return "";
+                var owner=GetClipboardOwner();
+                uint writer;
+                if(owner==IntPtr.Zero||GetWindowThreadProcessId(owner,out writer)==0||writer!=pid)return "";
+                var block=GetClipboardData(13); // CF_UNICODETEXT
+                if(block==IntPtr.Zero)return "";
+                var chars=(int)Math.Min(16001UL,GlobalSize(block).ToUInt64()/2);
+                if(chars<2)return "";
+                var ptr=GlobalLock(block);
+                if(ptr==IntPtr.Zero)return "";
+                string text;
+                try{text=Marshal.PtrToStringUni(ptr,chars);}
+                finally{GlobalUnlock(block);}
+                if(!Active()||GetClipboardSequenceNumber()!=changed||GetClipboardOwner()!=owner)return "";
+                int end=text.IndexOf('\0');
+                if(end<1)return "";
+                text=text.Substring(0,end);
+                return Regex.IsMatch(text,@"(?m)^(?:稀有度|Rarity)\s*[:：]")?text:"";
+            }finally{CloseClipboard();}
+        }
         public async Task<string> CopyOnce(int game){
-            if(!Active()||Down(0x10)||Down(0x5b)||Down(0x5c))return "";
+            if(!Active()||Down(0x10)||Down(0x5b)||Down(0x5c)||Down(0x43))return "";
             bool ctrl=Down(0x11),alt=Down(0x12);
             // 一代的鎖定快速鍵可能仍按著 Alt，不搶先放開使用者的按鍵。
             if(game==1&&alt){
@@ -117,6 +147,8 @@ namespace XingHeng {
             if(game==2&&!alt)sequence.Add(Key(0x12,true));
             if(!ctrl)sequence.Add(Key(0x11,true));
             var before=GetClipboardSequenceNumber();
+            // 建立複製組合期間若已放開 Ctrl 或另按 C，不讓複製退化為 Alt+C。
+            if((game==1&&alt)||ctrl!=Down(0x11)||alt!=Down(0x12)||Down(0x10)||Down(0x5b)||Down(0x5c)||Down(0x43))return "";
             if(!Active()||SendInput((uint)sequence.Count,sequence.ToArray(),40)!=(uint)sequence.Count)return "";
             for(int i=0;i<32;i++){
                 await Task.Delay(18);
@@ -125,13 +157,8 @@ namespace XingHeng {
                 if(changed==before)continue;
                 await Task.Delay(28);
                 if(!Active()||GetClipboardSequenceNumber()!=changed)continue;
-                var owner=GetClipboardOwner();
-                uint writer;
-                if(owner!=IntPtr.Zero&&GetWindowThreadProcessId(owner,out writer)!=0&&writer!=pid)return "";
-                try{
-                    var text=Clipboard.GetText();
-                    return text.Length<=16000&&Regex.IsMatch(text,@"(?m)^(?:稀有度|Rarity)\s*[:：]")?text:"";
-                }catch(ExternalException){return "";}
+                var text=ReadGameText(changed);
+                if(text!=null)return text;
             }
             return "";
         }
@@ -156,6 +183,20 @@ namespace XingHeng {
             timer.Tick+=delegate{Check(false);};
         }
         public void Apply(Options value){settings=value;timer.Start();Check(true);}
+        static uint Modifiers(string chord){
+            uint mods=0;
+            if(chord.Contains("Ctrl+"))mods|=2;
+            if(chord.Contains("Alt+"))mods|=1;
+            if(chord.Contains("Shift+"))mods|=4;
+            return mods;
+        }
+        static uint VirtualKey(string chord){return chord.EndsWith("+Space")?32u:(uint)chord[chord.Length-1];}
+        internal static bool Matches(string chord,IntPtr raw){
+            if(string.IsNullOrEmpty(chord))return false;
+            uint vk=VirtualKey(chord);
+            uint payload=unchecked((uint)raw.ToInt64());
+            return vk!=0x43&&(payload>>16)==vk&&(payload&0xbfff)==Modifiers(chord);
+        }
         void Release(){foreach(int key in installed)UnregisterHotKey(Handle,key);installed.Clear();}
         void Check(bool force){
             var foreground=GameTarget.GetForegroundWindow();
@@ -172,21 +213,18 @@ namespace XingHeng {
             for(int i=0;i<settings.Keys.Length;i++){
                 if(i>=3&&target.Game==1)continue;
                 string chord=settings.Keys[i];if(string.IsNullOrEmpty(chord))continue;
-                uint mods=0x4000;
-                if(chord.Contains("Ctrl+"))mods|=2;
-                if(chord.Contains("Alt+"))mods|=1;
-                if(chord.Contains("Shift+"))mods|=4;
-                uint vk=chord.EndsWith("+Space")?32u:(uint)chord[chord.Length-1];
-                if(RegisterHotKey(Handle,First+i,mods,vk))installed.Add(First+i);else errors.Add(chord);
+                uint vk=VirtualKey(chord);
+                if(vk==0x43)continue;
+                if(RegisterHotKey(Handle,First+i,0x4000|Modifiers(chord),vk))installed.Add(First+i);else errors.Add(chord);
             }
             warning(errors.Count==0?"":"熱鍵已被占用，請到設定更改　"+string.Join("、",errors));
         }
         protected override void WndProc(ref Message m){
             if(m.Msg==0x0312){
                 var id=m.WParam.ToInt32();
-                if(!installed.Contains(id))return;
+                if(!installed.Contains(id)||!Matches(settings.Keys[id-First],m.LParam))return;
                 var game=GameTarget.Foreground();
-                if(game!=null)trigger(id-First,game);
+                if(game!=null&&game.Handle==previous&&game.Active())trigger(id-First,game);
                 return;
             }
             base.WndProc(ref m);

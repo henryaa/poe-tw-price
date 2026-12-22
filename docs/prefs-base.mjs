@@ -15,7 +15,7 @@ export const keysets={
   dbKey:books,wikiKey:books,journey:extras,pinRoute:extras,split:extras,pause:extras,prev:extras,next:extras,board:extras
 }
 export const booleans={autoGame:'依前景遊戲切換版本，保留編輯中的物品',overlay:'使用遊戲內懸浮面板',
-  instant:'已鑑定傳奇、寶石、通貨直接查價',tray:'顯示系統匣圖示',reuseRegion:'本次執行記住二代辨識框，視窗尺寸改變後重新框選',
+  instant:'已鑑定傳奇、寶石、通貨、換界石與碑牌直接查價',tray:'顯示系統匣圖示',reuseRegion:'本次執行記住二代辨識框，視窗尺寸改變後重新框選',
   releaseNotice:'啟動時向 GitHub 檢查新版（每天至多一次，不會自動安裝）'}
 export const themeOptions=[['gilded','黯金'],['night','星夜'],['jade','碧淵'],['iris','暮紫'],['amber','暖砂']]
 export const fontOptions=[['normal','標準'],['large','大字'],['xlarge','特大']]

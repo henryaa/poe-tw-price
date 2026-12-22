@@ -37,7 +37,7 @@ class WatchSignals {
         field.SetValue(instance,new HttpClient(handler));
         var json=new JavaScriptSerializer();
         var body=json.Serialize(new {query=new {name="卡迪羅的詭計",type="灌注箭袋"},sort=new {price="asc"}});
-        var task=(Task<object>)trade.GetMethod("Price").Invoke(instance,new object[]{-1000002,2,"測試聯盟","search",body});
+        var task=(Task<object>)trade.GetMethod("Price").Invoke(instance,new object[]{-1000002,2,"測試聯盟","search",body,false});
         string serialized=json.Serialize(task.GetAwaiter().GetResult());
         var result=(Map)json.DeserializeObject(serialized);
         var row=(Map)((object[])result["rows"])[0];

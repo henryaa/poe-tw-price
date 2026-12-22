@@ -2,6 +2,8 @@ import {international} from './realm.mjs'
 import {$,button,check,copyText,drop,labeled,native,node,readSetting,send,showDialog,store,toast} from './ui.mjs'
 import {allRows,analyze,describeStat,formatQueryBody,plan} from './analysis.mjs'
 import {Atlas} from './atlas-ui.mjs'
+import {recipe,favoriteLimit} from './atlas.mjs'
+import {scaleOptions} from './value-ui.mjs'
 import {Reference} from './reference.mjs'
 import {summarize,money} from './core.mjs'
 import {stashExpression,dustRanking,recognizeLines,scanLabels} from './assist.mjs'
@@ -26,7 +28,10 @@ export class Utilities{
   open(page='search'){
     const {game}=this.state()
     const tabs=[['search','倉庫搜尋'],['bookmarks','書籤'],[game===1?'dust':'ocr',game===1?'拆粉排行':'畫面辨識'],['referenceTab','速查圖'],['commands','常用指令']]
-    if(game===2)tabs.unshift(['quick','捷徑'])
+    if(game===2){
+      tabs.unshift(['quick','捷徑'])
+      if(!international)tabs.push(['valueScale','價位顯示'])
+    }
     $('utilityTabs').replaceChildren()
     for(const [key,title] of tabs){
       const tab=button(title,()=>this.open(key))
@@ -107,6 +112,7 @@ export class Utilities{
     $('utility').close()
     this.pick(text,query,hit)
   }
+  valueScale(){scaleOptions(this.body,this.state().game)}
   search(){
     const {market,sheet}=this.state()
     const input=node('textarea'), options=node('div','','pair'),result=node('textarea')
@@ -115,6 +121,14 @@ export class Utilities{
     const mode=drop('combine',[['any','符合任一'],['all','全部符合'],['none','排除這些']],'any')
     const level=field('regexLevel','number','不限');level.min=1;level.max=100
     const counter=node('small'),buttons=node('div','','flex')
+    const title=field('bookmarkName','text','例如　高等底材');title.maxLength=48
+    const folder=field('bookmarkFolder','text','未分類');folder.maxLength=24
+    const books=this.atlas.books,favorites=books.filter(b=>b.favorite),draft=this.atlas.drafts(books)
+    const current=()=>({terms:input.value,mode:mode.value,level:level.value,text:result.value,title:title.value,folder:folder.value})
+    const remember=()=>{
+      draft.drafts.set(draft.selected,current())
+      this.atlas.remember(draft)
+    }
     const update=()=>{
       const n=Array.from(result.value).length
       counter.textContent=n+' 字元'+(n>50?' · 字串較長，請確認遊戲搜尋欄是否完整貼上。':'')
@@ -122,14 +136,18 @@ export class Utilities{
     const build=()=>{
       try{result.value=stashExpression(input.value,mode.value,level.value,market.mod);update()}
       catch(e){result.value='';counter.textContent=e.message}
+      remember()
     }
     input.oninput=mode.onchange=level.oninput=build
-    result.oninput=update
+    result.oninput=()=>{update();remember()}
+    title.oninput=folder.oninput=remember
     options.append(labeled('條件組合',mode),labeled('最低物品等級',level))
     const picks=node('div','','quickPicks')
     const add=text=>{
       if(input.value.split('\n').includes(text))return
-      input.value+=(input.value?'\n':'')+text;build()
+      const next=input.value+(input.value?'\n':'')+text
+      if(next.length>input.maxLength){toast('搜尋關鍵字限 500 字。');return}
+      input.value=next;build()
     }
     if(sheet){
       const names=[sheet.base,sheet.unique?sheet.name:'']
@@ -140,14 +158,37 @@ export class Utilities{
       }
       for(const name of [...new Set(names.filter(Boolean))].slice(0,14))picks.append(button('+ '+name,()=>add(name),'chip'))
     }
-    const title=field('bookmarkName','text','例如　高等底材');title.maxLength=48
-    const folder=field('bookmarkFolder','text','未分類');folder.maxLength=24
+    const presets=node('div','','presetBar')
+    const select=drop('regexPreset',[['','新方案草稿'],...books.map(b=>[b.text,
+      (b.favorite?'★ ':'')+(b.folder?b.folder+' ／ ':'')+b.title])],draft.selected,key=>load(key))
+    const save=button('更新方案',()=>this.atlas.save({...current(),recipe:current(),
+      favorite:books.find(b=>b.text===draft.selected)?.favorite},draft.selected,true),'secondary')
+    const load=key=>{
+      draft.selected=select.value=key
+      const book=books.find(b=>b.text===key)
+      const d=draft.drafts.get(key)||{...book,...recipe(book?.recipe)}
+      input.value=d.terms;mode.value=d.mode;level.value=d.level
+      title.value=d.title||'';folder.value=d.folder||'';result.value=d.text||''
+      save.hidden=!key
+      for(const btn of presets.children)btn.setAttribute('aria-pressed',String(btn.value===key))
+      this.atlas.remember(draft);update()
+    }
+    for(const b of favorites){
+      const btn=button(b.title,()=>load(b.text),'chip')
+      btn.value=b.text;btn.title=[b.folder,b.text].filter(Boolean).join(' ／ ')
+      btn.setAttribute('translate','no')
+      presets.append(btn)
+    }
+    const summary=node('div','','presetSummary')
+    summary.append(labeled('切換方案',select),node('small','常用方案 · '+favorites.length+' / '+favoriteLimit))
     const info=node('div','','pair')
     info.append(labeled('書籤名稱',title),labeled('資料夾',folder))
     buttons.append(button('複製字串',()=>{if(result.value)copyText(result.value)},'primary'),
-      button('存成書籤',()=>this.atlas.save({title:title.value,text:result.value,folder:folder.value}),'secondary'))
-    this.body.append(labeled('搜尋關鍵字',input),picks,options,labeled('遊戲搜尋字串 · 可直接編輯正則式',result),counter,info,buttons)
-    build()
+      save,button('存成書籤',()=>this.atlas.save({...current(),recipe:current()},'',true),'secondary'),
+      button('存為常用方案',()=>this.atlas.save({...current(),recipe:current(),favorite:true},'',true),'chip'))
+    this.body.append(summary,presets,node('small','各方案會自動記住草稿。書籤內可管理常用、資料夾與分享碼。'),
+      labeled('搜尋關鍵字',input),picks,options,labeled('遊戲搜尋字串 · 可直接編輯正則式',result),counter,info,buttons)
+    load(draft.selected)
   }
   bookmarks(){this.atlas.library(this.body)}
   referenceTab(){this.reference.show(this.body)}

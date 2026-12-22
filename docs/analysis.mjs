@@ -1,3 +1,4 @@
+import {annotateItem,applyPrecision,waystoneSheet} from './precision.mjs'
 // 只有本機解析會接觸整份物品文字。交易站只接收結構化條件。
 import {globalLink,inMarket,languageData} from './realm.mjs'
 import {parseItem,request,catalog} from './core.mjs'
@@ -60,6 +61,7 @@ function safelyParse(mod,text){
 }
 export function analyze(text,market,options={}){
   const sheet=analyzeItem(text,market,options)
+  annotateItem(sheet,text)
   if(sheet&&market.global)sheet.global=market.global
   return sheet
 }
@@ -86,6 +88,10 @@ function analyzeItem(text,market,{league='標準模式',tolerance=10,candidate='
   }
   if(!en&&!clean.match(rarityLine))throw Error('找不到物品稀有度，請複製完整物品。')
   if(/^(?:稀有度\s*[:：]\s*任務|Rarity\s*:\s*Quest)/mi.test(clean))throw Error('任務物品無法查價。')
+  if(game===2){
+    const stone=waystoneSheet(clean)
+    if(stone)return stone
+  }
   const input=clean.replace(/^\{[^\n}]+\}$/gm,l=>l.replace(/(?:階級|階層)\s*[:：]\s*(\d+)/g,'階層：$1')).replace(/^(物品種類|稀有度|物品等級|堆疊數量)\s*[:：]\s*/gm,'$1: ')
   mod.setHostOptions?.({language,uiLanguage:'cmn-Hant',searchStatRange:tolerance})
   let parsed=safelyParse(mod,input)
@@ -219,7 +225,10 @@ export function plan(sheet,league,options={}){
   if(corrupted!==undefined)set('misc_filters','corrupted',corrupted===''?null:{option:corrupted})
   if(options.ilvl!==undefined)set(game===2?'type_filters':'misc_filters','ilvl',options.ilvl?normalizeRange(options.ilvl):null)
   if(options.level!==undefined)set('misc_filters','gem_level',options.level?normalizeRange(options.level):null)
-  if(options.quality!==undefined)set(game===2?'type_filters':'misc_filters','quality',options.quality?normalizeRange(options.quality):null)
+  if(sheet.originalQuality!==undefined&&options.quality!=null&&options.quality!==''&&!/^\d{1,3}$/.test(String(options.quality)))
+    throw Error('請檢查篩選數值。')
+  if(options.quality!==undefined)set(game===2?'type_filters':'misc_filters','quality',options.quality==null||options.quality===''?null:normalizeRange(options.quality))
+  const precision=applyPrecision(sheet,options,q,set)
   if(sheet.candidate) {
     q.name=sheet.name
     q.type=sheet.base
@@ -227,7 +236,7 @@ export function plan(sheet,league,options={}){
   }
   if(!q.name&&!q.type&&!q.filters?.type_filters?.filters?.category)throw Error('無法確認底材或類別，請切換比對方式。')
   const url=simple.url.split('?')[0]+'?q='+encodeURIComponent(JSON.stringify(body))
-  return inMarket({...simple,body,url,coins},sheet.global,sheet.ref||sheet.item?.info.refName)
+  return inMarket({...simple,body,url,coins,...precision},sheet.global,sheet.ref||sheet.item?.info.refName)
 }
 export function formatQueryBody(query){
   const body=JSON.parse(JSON.stringify(query.body))

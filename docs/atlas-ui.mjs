@@ -1,5 +1,5 @@
 import {$,button,copyText,drop,labeled,node,readSetting,store,toast} from './ui.mjs'
-import {cleanBookmark,importBookmark,mapSource,shareBookmark} from './atlas.mjs'
+import {cleanBookmark,importBookmark,mapSource,shareBookmark,favoriteLimit,loadDrafts} from './atlas.mjs'
 
 const titleOf=b=>(b.folder?b.folder+' ／ ':'')+b.title
 function textField(id,limit,placeholder=''){
@@ -21,28 +21,66 @@ export class Atlas{
   get books(){
     const data=readSetting(this.key,[])
     if(!Array.isArray(data))return []
-    return data.slice(0,100).flatMap(b=>{
+    return data.flatMap(b=>{
       try{return [cleanBookmark(b)]}catch{return []}
     })
+  }
+  get draftKey(){return 'regexDrafts'+this.game}
+  drafts(books=this.books){return loadDrafts(readSetting(this.draftKey,null),books)}
+  remember({selected,drafts}){
+    const payload=JSON.stringify({selected,drafts:[...drafts]})
+    store(this.draftKey,payload)
+    if(store(this.draftKey)!==payload)toast('無法記住草稿，請檢查本機儲存空間。')
+  }
+  toggleFavorite(book){
+    const all=this.books
+    if(!book.favorite&&all.filter(b=>b.favorite).length>=favoriteLimit){
+      toast('常用方案最多 16 筆，請先取消一筆常用。');return false
+    }
+    return this.write(all.map(b=>b.text===book.text?{...b,favorite:!b.favorite}:b))
   }
   select(text){
     store('mapCheck'+this.game,text||null)
     if(this.active!==text)toast('無法儲存地圖檢查，請確認本機儲存空間。')
     this.review()
   }
-  save(book,prior=''){
+  save(book,prior='',fromSearch=false){
     let entry
     try{entry=cleanBookmark(book)}catch(e){toast(e.message);return false}
-    const remaining=this.books.filter(b=>b.text!==prior)
+    const previous=this.books,remaining=previous.filter(b=>b.text!==prior)
     if(remaining.some(b=>b.text===entry.text)){toast('已有相同的搜尋字串，請到書籤編輯原項目。');return false}
-    if(remaining.length>=100){toast('書籤已滿，請先移除不需要的項目。');return false}
+    if(!prior&&remaining.length>=100){toast('書籤已滿，請先移除不需要的項目。');return false}
+    if(entry.favorite&&remaining.filter(b=>b.favorite).length>=favoriteLimit){
+      toast('常用方案最多 16 筆，請先取消一筆常用。');return false
+    }
+    const draft=this.drafts()
     if(!this.write([entry,...remaining]))return false
+    if(fromSearch||prior){
+      if(fromSearch){
+        draft.drafts.delete(draft.selected)
+        draft.selected=entry.text
+      }else{
+        // 從書籤頁改名或搬資料夾，保留搜尋頁尚未存入書籤的修改。
+        const edit=draft.drafts.get(prior),old=previous.find(b=>b.text===prior)
+        if(edit&&old){
+          for(const k of ['title','folder','text'])if(edit[k]===old[k])edit[k]=entry[k]
+          draft.drafts.delete(prior)
+          draft.drafts.set(entry.text,edit)
+        }
+        if(draft.selected===prior)draft.selected=entry.text
+      }
+      this.remember(draft)
+    }
     if(prior&&this.active===prior)this.select(entry.text)
     else this.review()
     this.open('bookmarks')
     return true
   }
   write(books){
+    const old=store(this.key)===null?[]:readSetting(this.key,null)
+    if(!Array.isArray(old)||old.length!==this.books.length){
+      toast('舊書籤格式異常，已保留原始資料。');return false
+    }
     const value=JSON.stringify(books)
     store(this.key,value)
     if(store(this.key)===value)return true
@@ -107,7 +145,10 @@ export class Atlas{
   library(host){
     const game=this.game,books=this.books
     const top=node('div','','flex')
-    top.append(button('新增書籤',()=>this.open('search'),'chip'),
+    top.append(button('新增書籤',()=>{
+      this.remember({...this.drafts(),selected:''})
+      this.open('search')
+    },'chip'),
       button('匯入分享碼',()=>this.importForm(host),'chip'))
     host.append(top,node('p','PoE '+game+' · 在地圖檢查選取一個書籤。符合的詞綴會標綠，驚嘆號開頭的排除條件會標紅。僅比對本機文字。'))
     if(!books.length){host.append(node('small','還沒有書籤。先從倉庫搜尋存一組詞綴，或貼上星衡的分享碼。'));return}
@@ -129,6 +170,7 @@ export class Atlas{
         const card=node('div','','bookCard'),actions=node('div','','flex')
         card.append(node('strong',titleOf(b)),node('code',b.text))
         actions.append(button('複製',()=>copyText(b.text),'chip'),
+          button(b.favorite?'取消常用':'加入常用',()=>{if(this.toggleFavorite(b))this.open('bookmarks')},'chip'),
           button('編輯',()=>this.edit(host,b,true),'chip'),
           button('分享碼',()=>{
             const code=shareBookmark(game,b)
@@ -142,6 +184,7 @@ export class Atlas{
           button('移除',e=>{
             const yes=button('確定移除',()=>{
               if(!this.write(this.books.filter(x=>x.text!==b.text)))return
+              this.remember(this.drafts())
               if(this.active===b.text)this.select('')
               else this.review()
               this.open('bookmarks')
@@ -170,7 +213,8 @@ export class Atlas{
     name.value=b.title;folder.value=b.folder;query.value=b.text;query.maxLength=500;query.id='editBookText'
     host.replaceChildren(node('h3',editing?'編輯書籤':'預覽分享內容'),labeled('書籤名稱',name),
       labeled('資料夾',folder),labeled('搜尋字串',query),button('確認儲存',()=>{
-        this.save({title:name.value,folder:folder.value,text:query.value},editing?b.text:'')
+        this.save({title:name.value,folder:folder.value,text:query.value,favorite:b.favorite,
+          recipe:query.value===b.text?b.recipe:null},editing?b.text:'')
       },'primary'),button('取消',()=>this.open('bookmarks'),'link'))
   }
 }

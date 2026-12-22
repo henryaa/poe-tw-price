@@ -1,0 +1,57 @@
+#codex[open]{
+ width:min(940px,96vw);height:min(760px,93dvh);max-width:96vw;max-height:93dvh;
+ display:flex;flex-direction:column;gap:10px;padding:16px;overflow:hidden;
+ background:var(--panel);color:var(--paper);border:1px solid var(--border);
+}
+#codex>.heading{position:static;margin:0;background:none;padding:0;flex:none}
+#codex .cxTabs,#codex .cxChecks,#codex .cxBar{display:flex;gap:7px;flex-wrap:wrap;align-items:end}
+#codex .cxTabs>button{flex:1}
+#codex button:not(.link),#codex input:not([type=checkbox]),#codex select{
+ background:var(--ground);border:1px solid var(--border);color:var(--paper);
+ padding:6px 9px;min-height:34px;border-radius:4px;min-width:0;max-width:100%;
+}
+#codex button:not(.link):is(:hover:enabled,:focus-visible,[aria-pressed=true],.cxOn){
+ background:var(--accent,#24404c);color:var(--gold);border-color:var(--gold)
+}
+#codex .cxBar>input{flex:2 1 180px}
+#codex .cxBar label{display:block;flex:1 1 110px;min-width:0}
+#codex .cxBar label:has(select[title]){flex:2 1 260px}
+#codex .cxBar label>:is(select,input){width:100%;text-overflow:ellipsis}
+#codex .cxPage{display:flex;flex-direction:column;flex:1;min-height:0;gap:9px}
+#codex .cxList,#codex .cxDetail{overflow:auto;min-height:0;overscroll-behavior:contain;scrollbar-gutter:stable}
+#codex .cxPage>.cxList{flex:1}
+#codex .cxList>:is(.cxBar,.cxChecks,strong){display:flex;margin:10px 0}
+#codex .cxSplit{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;flex:1;min-height:0}
+#codex .cxSplit button{display:block;width:100%;text-align:left;margin-bottom:5px}
+#codex .cxLine,#codex .cxMod{
+ display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);border-top:1px solid var(--border);
+ padding:10px 4px;gap:10px;overflow-wrap:anywhere
+}
+#codex .cxMod{grid-template-columns:1fr auto;align-items:center}
+#codex .cxLine button{margin-top:5px}
+#codex .cxNote,.cxTip .cxNote{display:block;font-size:12px;line-height:1.55;color:var(--muted);font-weight:400;overflow-wrap:anywhere}
+#codex .cxRate{color:var(--jade)}
+#codex .cxSummary,#codex strong,.cxTip strong{color:var(--gold)}
+#codex .cxSummary{border-left:3px solid var(--gold);padding-left:10px}
+#codex .cxSummary strong{font-size:18px}
+#codex .cxChecks label{display:flex;align-items:center;gap:3px;cursor:pointer;font-size:13px}
+#codex .cxChecks input{accent-color:var(--jade);width:16px;height:16px;margin:0}
+.cxTip{position:fixed;z-index:99999;pointer-events:none;width:min(410px,96vw);max-height:94dvh;overflow:hidden;box-shadow:0 6px 20px #0009;font-size:13px}
+.cxTip,#codex .cxCard{background:var(--ground);color:var(--paper);border:1px solid var(--border);padding:12px;border-radius:6px;line-height:1.5}
+.cxCard ol{padding-left:26px;margin:9px 0}
+.cxCard li{padding:3px 0}
+.cxCard li::marker{color:var(--gold)}
+@media(max-width:640px){
+ #codex[open]{padding:10px;gap:6px;font-size:13px}
+ #codex .cxBar{gap:4px}
+ #codex .cxBar label{flex-basis:88px}
+ #codex .cxBar>input{flex-basis:145px}
+ #codex .cxSplit{grid-template-columns:100%;grid-template-rows:36% minmax(0,1fr);gap:6px}
+ #codex .cxLine{grid-template-columns:minmax(0,1fr) minmax(0,1.3fr)}
+ #codex .cxTabs button{padding:5px}
+ #codex .cxNote{font-size:11px}
+}
+@media(max-height:540px){
+ #codex[open]{overflow:auto}
+ #codex .cxPage{min-height:420px}
+}

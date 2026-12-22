@@ -17,6 +17,9 @@ import {bookButtons,fromShortcut,loadLibrary} from './library.mjs'
 import {Utilities} from './utilities.mjs'
 import {$,button,choices,error,go,native,node,record,repo,send,setText,showDialog,store,toast} from './ui.mjs'
 
+import {connection} from './connection.mjs'
+import {installCodex} from './codex-ui.mjs'
+
 const prefs=preferences()
 const region=international?'intl':'tw'
 $('realm').value=region
@@ -31,7 +34,7 @@ if(international){
   $('optBuffer').closest('label').hidden=true
   $('flag-instant').closest('label').hidden=true
 }
-languagePicker(en=>{send({action:'language',english:en});results.cross.paint()})
+languagePicker(en=>{send({action:'language',english:en});results.cross.paint();network.refresh?.()})
 const moveOverlay=native?bindOverlayDrag(send):null
 let overlaySession=null
 // 自訂聯盟或通知出現時，用它們的實際高度保留底部查價按鈕。
@@ -74,6 +77,8 @@ const state=()=>({sheet:finder?.visible?finder.sheet:sheet,game,market,currentTe
   finding:!!finder?.visible,db:market?.db,league:league(),prefs})
 const league=()=>$('league').value==='*'?$('custom').value.trim():$('league').value
 const gear=new GearPanel(state)
+const network=connection(state)
+installCodex(state,gear)
 const journey=new Journey(state,gear)
 const board=new BoardPanel(state)
 const results=new Results(state)
@@ -210,12 +215,14 @@ function parse(text,commit=true,opts={}){
   error(failure)
 }
 async function switchGame(num){
+  if(num!==game&&$('utility').open)$('utility').close()
   const token=++loading
   utility.reference.hide()
   if(num!==game)gear.roles.resetWatch()
   board.clear()
   journey.changeGame(num)
   game=num
+  network()
   $('openBoard').hidden=$('dbLogin').hidden=international||game!==2
   $('openStarpath').hidden=game!==2;store('game',num);market=null;sheet=null;currentText=''
   if(native)send({action:'setGame',game:num,realm:region,english})
@@ -262,6 +269,7 @@ function search(external=false){
 }
 let eventSerial=0
 async function onDesktop(msg){
+  if(msg.type==='diagnosis'){network(msg);return}
   if(msg.type==='preferenceChange'||msg.type==='bridgeState'){localPreference(msg);return}
   if(msg.type==='marksAccepted'){$('utility').close();return}
   if(msg.type==='regionState'){utility.region(!!msg.saved);return}
@@ -321,7 +329,7 @@ async function onDesktop(msg){
     live[msg.game]=msg.list
     if(game===msg.game&&$('league').value!=='*'){
       const old=league();setLeagues()
-      if(old!==league()){board.clear();gear.hint();results.idle()}
+      if(old!==league()){board.clear();leagueChanged()}
     }
     return
   }
@@ -350,7 +358,7 @@ async function onDesktop(msg){
   }
   parse(msg.text||'')
   if(!msg.text)error('未複製到物品。請確認游標位置及遊戲權限，或手動貼上。')
-  if(!international&&prefs.instant&&sheet?.known&&!sheet.unid&&!sheet.limited&&(sheet.unique||sheet.bulk||sheet.gem))search()
+  if(!international&&prefs.instant&&sheet?.known&&!sheet.unid&&!sheet.limited&&(sheet.unique||sheet.bulk||sheet.gem||sheet.waystone||sheet.tablet))search()
   window.scrollTo(0,0)
 }
 if(native){
@@ -410,6 +418,11 @@ for(const num of [1,2])$('poe'+num).onclick=async()=>{
   const keepFinder=finder.visible,serial=++eventSerial
   if(await switchGame(num)&&serial===eventSerial&&keepFinder&&!currentText)$('openFinder').click()
 }
+function leagueChanged(){
+  for(const cell of document.querySelectorAll('#precisionBox .stoneCount'))cell.textContent='—'
+  gear.hint()
+  results.idle()
+}
 $('league').onchange=()=>{
   board.clear()
   $('league').title=$('league').selectedOptions[0]?.textContent||'台服聯盟'
@@ -417,10 +430,9 @@ $('league').onchange=()=>{
   $('customLine').hidden=!custom
   if(custom){$('custom').value='';$('custom').focus()}
   else{userLeagues[game]=league();store('league'+game,league())}
-  gear.hint()
-  results.idle()
+  leagueChanged()
 }
-$('custom').oninput=()=>{board.clear();userLeagues[game]=league();store('league'+game,league());gear.hint();results.idle()}
+$('custom').oninput=()=>{board.clear();userLeagues[game]=league();store('league'+game,league());leagueChanged()}
 await Promise.all([switchGame(game),watch.repair(finderData)])
 if(native){send({action:'ready',options:prefs});checkForNews(prefs)}
 else if(market&&game===2&&location.hash==='#board')board.open()

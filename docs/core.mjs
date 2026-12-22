@@ -115,7 +115,7 @@ export function request(item,game,league,options={}) {
   if(corrupted==='true'||corrupted==='false') put('misc_filters','corrupted',{option:corrupted})
   if(item.unid) put('misc_filters','identified',{option:'false'})
   if(ilvl) put(game===2?'type_filters':'misc_filters','ilvl',range(ilvl))
-  if(quality) put(game===2?'type_filters':'misc_filters','quality',range(quality))
+  if(quality||quality===0) put(game===2?'type_filters':'misc_filters','quality',range(quality))
   if(level) put('misc_filters','gem_level',range(level))
   if(mods.length>12) throw Error('一次最多選 12 條詞綴。')
   const stats=mods.map(m=>({id:m.id,value:range(m.min,m.max)}))

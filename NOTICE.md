@@ -49,3 +49,9 @@ Windows 版的傳奇跨服比價使用 [POE2 Scout](https://poe2scout.com/) 的�
 - 原始 ZIP 須為 `PathOfBuildingCommunity-PoE2-Portable.zip`，SHA-256 為 `4dfb354faa4be433d7de7b48478b406c591117d24daab57d10a6db9d0ff96358`。使用前核對來源與版本，啟用時僅擷取試算所需的檔案。
 - 面板試算參考 [一代護甲公式](https://github.com/PathOfBuildingCommunity/PathOfBuilding/blob/dev/src/Modules/CalcDefence.lua)、[二代物品數值計算](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/v0.26.0/src/Classes/Item.lua)、[二代護甲公式](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/v0.26.0/src/Modules/CalcDefence.lua)、[二代護甲參數](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/v0.26.0/src/Modules/Data.lua)與[最大抗性](https://poe2db.tw/tw/Maximum_Resistances)。基本護甲試算只考慮指定原始物理擊中，不含其他減免與轉傷。裝備每擊均傷乘攻速不含技能倍率、觸發或持續傷害。
 - 靈鑑相容功能只讀使用者選取或主動連結的本機紀錄，發行包未包含靈鑑執行檔或角色資料。[編年史登入與角色匯入](https://poe2db.tw/tw/account)由第三方網站及官方授權頁提供。台服即時搜尋由[一代](https://pathofexile.tw/trade)與[二代](https://pathofexile.tw/trade2)交易站提供，請遵守[使用條款](https://pathofexile.tw/legal/terms-of-use-and-privacy-policy)。
+
+## 澄光的資料來源
+
+- 掉落來源、首領及親和索引取自 [PoE2Lab 快照](https://github.com/a1006542588/poe2lab/tree/72ae4bfc88c12362631994485cbe2c645de84b2b/server) 的 drop_sources.json 與 affinity_data.json。程式授權見 [MIT](licenses/PoE2Lab.MIT)。遊戲資料、商標、美術等權利仍屬原權利人。未收錄該專案的遊戲圖像、價格快照或執行檔。
+- 台服詞綴名稱對照[交易站](https://pathofexile.tw/api/trade2/data/stats)與[編年史](https://poe2db.tw/tw/Pale_Sovereigns_Demand)。機率沿用快照的資料性質，缺值不推算。
+- 天賦摘錄自 [Path of Building Community PoE2 v0.26.0](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/tree/v0.26.0/src/TreeData/1_0)，以 [MIT](licenses/path-of-building.MIT) 授權。乘區只比較所選適用加成，不預測實戰 DPS。
