@@ -42,7 +42,7 @@ namespace XingHeng {
                 AllowAutoRedirect = false, UseCookies = false,
                 AutomaticDecompression = DecompressionMethods.Deflate | DecompressionMethods.GZip
             }) { Timeout = TimeSpan.FromSeconds(18), MaxResponseContentBufferSize = 8000000 };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("PoETWPrice/1.8.1 (contact: https://github.com/henryaa/poe-tw-price)");
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("PoETWPrice/1.8.2 (contact: https://github.com/henryaa/poe-tw-price)");
             http.DefaultRequestHeaders.Accept.ParseAdd("application/json");
         }
 
@@ -207,7 +207,7 @@ namespace XingHeng {
             if(item==null)return null;
             var flags=new List<string>();
             var labels=new Dictionary<string,string> {
-                {"corrupted","已汙染"},{"doubleCorrupted","雙重汙染"},{"fractured","破裂"},
+                {"corrupted","已汙染"},{"doubleCorrupted","雙重汙染"},{"fractured","破裂"},{"forgemarked","熔爐標記"},
                 {"mirrored","已複製"},{"duplicated","已複製"},{"sanctified","已聖化"},{"split","已分裂"}
             };
             if(Text(item,"identified")=="False")flags.Add("未鑑定");

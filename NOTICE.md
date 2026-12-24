@@ -14,6 +14,7 @@ Windows 版的傳奇跨服比價使用 [POE2 Scout](https://poe2scout.com/) 的�
 - `*.pack` 為離線資料，包含繁中物品與詞綴索引、查價用對照表及二代褻瀆階級與底材資料。二代保留上游用於解析的英文名稱對照，沒有國際服報價。`tools/catalog.py` 另產生 `docs/data/` 名稱建議與備援索引。
 - 《寰星》使用相同版本的英文物品與詞綴資料產生兩代的 `*-en.pack` 與 `*-en.json`，並以 `*-en.mjs` 載入英文解析器及國際服官方交易頁連結產生器。
 - 自選詞綴使用同一版本的台服交易詞綴表與繁中解析資料。星衡補上合計、選單與多行條件，按機制和代碼索引，將資料已指明等效的同名代碼合併查詢。
+- PoE 2 當季增補採 2026-12-24 的[台服詞綴表](https://pathofexile.tw/api/trade2/data/stats)及[國際服詞綴表](https://www.pathofexile.com/api/trade2/data/stats)。由 `tools/season.py` 比對代碼，保留原有別名。「賽季」包括本次補收的詞綴與熔爐、鮮血標記，部分詞綴也會在其他聯盟出現。
 - `tests/fixtures/` 節錄該版本的繁中剪貼簿文字、台服預期查詢及繁中 OCR 文字座標，用於離線回歸測試。發行包不含原作者的遊戲截圖、未標示授權的速查表、音樂或應用程式執行檔。
 - 一代解析器與資料使用 [Awakened PoE Trade](https://github.com/SnosMe/awakened-poe-trade) 及其繁中版，見 [MIT 授權](licenses/AwakenedPoETrade.MIT)。
 - 二代解析器與資料使用 [Exiled Exchange 2](https://github.com/Kvan7/Exiled-Exchange-2) 及其繁中版，見 [MIT 授權](licenses/ExiledExchange2.MIT)。

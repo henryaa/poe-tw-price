@@ -2,6 +2,7 @@ import {annotateItem,applyPrecision,waystoneSheet} from './precision.mjs'
 // 只有本機解析會接觸整份物品文字。交易站只接收結構化條件。
 import {globalLink,inMarket,languageData} from './realm.mjs'
 import {parseItem,request,catalog} from './core.mjs'
+import {appendSeasonMods} from './season.mjs'
 
 export const defaults={realm:'tw',clientLanguage:'cmn-Hant',currency:null,collapseListings:'api',activateStockFilter:false,merchantOnly:false}
 export const presetLabels={
@@ -62,6 +63,7 @@ function safelyParse(mod,text){
 export function analyze(text,market,options={}){
   const sheet=analyzeItem(text,market,options)
   annotateItem(sheet,text)
+  if(sheet?.game===2)appendSeasonMods(sheet,text,market.db.trade,allRows(sheet))
   if(sheet&&market.global)sheet.global=market.global
   return sheet
 }

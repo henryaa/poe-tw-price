@@ -355,7 +355,7 @@ export class FilterPanel extends StatRows {
       rendered.push(block)
     }
     this.added=(s.simple?s.mods:s.supplement||[]).map(m=>({
-      text:m.text,disabled:true,tradeId:[m.id],tag:m.kind,statRef:m.text,
+      text:m.text,disabled:true,tradeId:m.ids||[m.id],tag:m.kind,statRef:m.text,
       roll:m.value==null?undefined:{value:m.value,min:m.value>=0?m.value:undefined,max:m.value<0?m.value:undefined}
     }))
     if(this.added.length){
@@ -448,8 +448,9 @@ export class FilterPanel extends StatRows {
         el.reportValidity();throw Error('請檢查篩選數值。')
       }
     }
-    const mods=this.added.filter(m=>!m.disabled).map(m=>({id:m.tradeId[0],min:m.roll?.min,max:m.roll?.max}))
-    const o={...this.edits,mods,custom:this.custom,status:$('status').value,currency:$('currency').value,listed:this.sheet.bulk?'':$('listed').value}
+    const mods=this.added.filter(m=>!m.disabled&&m.tradeId.length===1).map(m=>({id:m.tradeId[0],min:m.roll?.min,max:m.roll?.max}))
+    const custom=[...this.custom,...this.added.filter(m=>m.tradeId.length>1)]
+    const o={...this.edits,mods,custom,status:$('status').value,currency:$('currency').value,listed:this.sheet.bulk?'':$('listed').value}
     if(this.sheet.simple)for(const id of ['ilvl','quality','level','corrupted'])if($(id))o[id]=$(id).value
     return plan(this.sheet,league,o)
   }

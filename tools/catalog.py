@@ -106,6 +106,11 @@ def build(g):
     data = dict(items=items, stats={s:list(dict.fromkeys(v)) for s,v in formats.items()},
                 tradeExtra=overrides+extra, tradeEquivalents=equivalents)
     dest=ROOT/"docs"/"data"/f"poe{g}.json"
+    # 固定版索引重建時保留當季增補；換季再以 tools/season.py 更新。
+    if g==2 and dest.exists():
+        current=json.loads(dest.read_text(encoding="utf-8")).get("season")
+        if current:
+            data["season"]=current
     dest.parent.mkdir(exist_ok=True, parents=True)
     dest.write_text(json.dumps(data,ensure_ascii=False,separators=(",",":")),encoding="utf-8")
     print(g, len(items), len(formats), dest.stat().st_size)
