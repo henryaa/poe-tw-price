@@ -21,7 +21,7 @@ export function catalog(data) {
   const bases = [...names.keys()].filter(n=>names.get(n)[0]==='底材').sort((a,b)=>b.length-a.length)
   const currencies=new Map()
   for(const [name,[kind,id]] of names)if(kind==='交換')currencies.set(id,name)
-  return {stats,names,bases,currencies,trade:{labels:data.stats,extra:data.tradeExtra||[],equivalents:data.tradeEquivalents||[]}}
+  return {stats,names,bases,currencies,trade:{labels:data.stats,extra:data.tradeExtra||[],equivalents:data.tradeEquivalents||[],season:data.season}}
 }
 
 function modifier(raw,source,db) {
@@ -38,7 +38,7 @@ function modifier(raw,source,db) {
   return {id:ids[0],text,kind,value:val}
 }
 
-function clean(s) {
+export function clean(s) {
   return s.replace(/<<[^>]*>>/g,'').replace(/\[([^\]|]+)\|([^\]]+)\]/g,'$2').replace(/\[([^\]]+)\]/g,'$1').trim()
 }
 export function parseItem(raw,db) {

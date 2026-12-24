@@ -3,13 +3,11 @@ import {$,button,choices,node,showDialog} from './ui.mjs'
 
 const batch=40
 const shortcuts=['生命','混抗','跑速','護盾','空前綴','空後綴']
+const seasonKeys=['賽季','地圖詞綴']
 export class AffixPicker {
   constructor(apply){
     this.apply=apply
     const search=$('affixSearch'),kind=$('affixKind')
-    for(const key of shortcuts)$('affixQuick').append(button(key,()=>{
-      kind.value='';search.value=key;this.search()
-    },'chip'))
     search.oninput=e=>{if(!e.isComposing)this.search()}
     search.oncompositionend=()=>this.search()
     search.onkeydown=e=>{
@@ -41,6 +39,10 @@ export class AffixPicker {
       if(!stat.disabled)this.enabled.add(entry.id)
     }
     $('affixGame').textContent='PoE '+game
+    this.shortcuts=game===2?[...shortcuts,...seasonKeys]:shortcuts
+    $('affixQuick').replaceChildren(...this.shortcuts.map(key=>button(key,()=>{
+      $('affixKind').value='';$('affixSearch').value=key;this.search()
+    },'chip')))
     $('affixSearch').value=''
     choices($('affixKind'),[['','全部類型'],...this.index.kinds.map(k=>[k,affixKinds[k]])],'')
     this.search()
@@ -52,7 +54,7 @@ export class AffixPicker {
     this.shown=0
     const title=input||type?'符合條件':'常用優先'
     $('affixStatus').textContent=this.found.length?title+' · '+this.found.length.toLocaleString('zh-TW')+' 條':'沒有符合的詞綴，請縮短關鍵字或切換類型。'
-    for(const [i,b] of [...$('affixQuick').children].entries())b.setAttribute('aria-pressed',String(shortcuts[i]===input&&!type))
+    for(const [i,b] of [...$('affixQuick').children].entries())b.setAttribute('aria-pressed',String(this.shortcuts[i]===input&&!type))
     const list=$('affixList')
     list.replaceChildren()
     this.more()

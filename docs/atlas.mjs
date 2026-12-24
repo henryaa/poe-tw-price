@@ -6,15 +6,17 @@ const types={
 export function mapSource(input,game){
   if(typeof input!=='string'||input.length>16000||!types[game])return null
   const text=input.replace(/^\ufeff/,'').replace(/\r/g,'')
-  const type=text.match(/^物品種類[ \t]*[:：][ \t]*([^\n]+)/m)?.[1].trim()
-  if(!types[game].test(type)||!/^稀有度\s*[:：]/m.test(text)||(text.match(/^稀有度\s*[:：]/gm)||[]).length!==1)return null
+  const en=game===2&&/^Item Class\s*:/mi.test(text)
+  const type=text.match(/^(?:物品種類|Item Class)[ \t]*[:：][ \t]*([^\n]+)/mi)?.[1].trim()
+  if(!(en?/^(?:Waystones?|(?:Precursor )?Tablets?)$/i:types[game]).test(type))return null
+  if(!(en?/^Rarity\s*:/im:/^稀有度\s*[:：]/m).test(text)||(text.match(/^(?:稀有度|Rarity)\s*[:：]/gmi)||[]).length!==1)return null
   // 移除進階複製的詞綴階級和擲值範圍，保留物等與地圖數值。
   const lines=text.split('\n').map(s=>s.trim()).filter(s=>s&&
     !/^(?:-{3,}|[{}]|（|備註\s*[:：]|透過個人的地圖裝置|放置於|在地圖裝置)/.test(s))
     .map(s=>s.replace(/(\d)\([+-]?\d+(?:\.\d+)?[-–][+-]?\d+(?:\.\d+)?\)/g,'$1')
       .replace(/ \((?:augmented|implicit|enchant|crafted|fractured|rune|desecrated)\)/gi,'')
       .replace(/：/g,': ').replace(/[ \t]+/g,' ').slice(0,512))
-  return {type,lines:lines.slice(0,160),unid:lines.some(line=>line==='未鑑定')}
+  return {type,lines:lines.slice(0,160),unid:lines.some(line=>/^(?:未鑑定|Unidentified)$/i.test(line))}
 }
 export function readTerms(text){
   if(typeof text!=='string'||text.length>500)throw Error('請使用 500 字以內的書籤。')

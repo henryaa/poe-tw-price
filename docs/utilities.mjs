@@ -1,4 +1,5 @@
 import {international} from './realm.mjs'
+import {english} from './locale.mjs'
 import {$,button,check,copyText,drop,labeled,native,node,readSetting,send,showDialog,store,toast} from './ui.mjs'
 import {allRows,analyze,describeStat,formatQueryBody,plan} from './analysis.mjs'
 import {Atlas} from './atlas-ui.mjs'
@@ -10,6 +11,28 @@ import {stashExpression,dustRanking,recognizeLines,scanLabels} from './assist.mj
 
 const poolNames={normal:'一般',amanamu:'阿姆那姆',ulaman:'烏拉曼',kurgal:'柯戈',abyss:'深淵珠寶',abyss_jewel:'深淵珠寶'}
 const field=(id,type='text',placeholder='')=>{const el=node('input');el.id=id;el.type=type;el.placeholder=placeholder;return el}
+// 只加入遊戲物品文字中連續出現的片段，沿用使用者選擇的符合／排除模式。
+const seasonPicks=[
+  ['賽季裝備','熔爐標記 高階熔爐標記 完美熔爐標記 升階熔爐標記 鮮血標記 科馬凱 艾爾德拉 瑞瑟瓦 瑟薇拉 腐化之血 鮮血新星 流血傷害',
+    'Forgemark|Greater Forgemark|Perfect Forgemark|Upgrading Forgemark|Bloodmarked|Komaki|Eldra|Rithva|Sevira|Corrupted Blood|Blood Nova|Bleeding'],
+  ['換界石','物品稀有度 群大小 怪物稀有度 換界石掉落機率 額外投射物 時空鎖鏈 元素要害 衰弱 最大抗性 更少生命和能量護盾恢復率 感電地面 冰緩地面',
+    'Item Rarity|Pack Size|Monster Rarity|Waystone Drop Chance|additional Projectiles|Temporal Chains|Elemental Weakness|Enfeeble|maximum Player Resistances|less Recovery|Shocked Ground|Chilled Ground'],
+  ['碑牌','裂痕 祭祀神壇 譫妄 深淵 探險 瓦爾烽塔 照耀區域 精髓 保險箱 神殿 稀有怪物 物品數量',
+    'Breach|Ritual|Delirium|Abyss|Expedition|Vaal Beacon|Irradiated|Essence|Strongbox|Shrine|Rare Monsters|Quantity of Items']
+]
+function seasonPanel(add,sheet,useEnglish){
+  const box=node('details','','seasonPicks'),list=node('div','','quickPicks')
+  const show=key=>{
+    const [,zh,en]=seasonPicks[key]
+    list.replaceChildren(...(useEnglish?en.split('|'):zh.split(' ')).map(word=>button(word,()=>add(word),'chip')))
+  }
+  const choice=drop('seasonGroup',seasonPicks.map(([title],i)=>[String(i),title]),sheet?.waystone?'1':sheet?.tablet?'2':'0',show)
+  choice.setAttribute('aria-label','關鍵字分類')
+  list.setAttribute('translate','no')
+  box.append(node('summary','賽季與地圖關鍵字'),choice,list)
+  show(choice.value)
+  return box
+}
 export class Utilities{
   constructor(state,pick){
     this.state=state
@@ -114,7 +137,7 @@ export class Utilities{
   }
   valueScale(){scaleOptions(this.body,this.state().game)}
   search(){
-    const {market,sheet}=this.state()
+    const {market,sheet,currentText}=this.state()
     const input=node('textarea'), options=node('div','','pair'),result=node('textarea')
     input.id='terms';input.maxLength=500;input.placeholder='每行輸入一個名稱或詞綴，也可用逗號分隔。'
     result.id='expression';result.maxLength=500
@@ -151,7 +174,7 @@ export class Utilities{
     }
     if(sheet){
       const names=[sheet.base,sheet.unique?sheet.name:'']
-      const rows=sheet.simple?sheet.mods:allRows(sheet).filter(x=>x.tag!=='pseudo'&&x.tag!=='property')
+      const rows=sheet.simple?sheet.mods:[...sheet.supplement||[],...allRows(sheet).filter(x=>x.tag!=='pseudo'&&x.tag!=='property')]
       for(const r of rows){
         const label=(r.text||describeStat(r)).replace(/[+\d.#%]+/g,'').trim()
         if(label&&label.length<=22)names.push(label)
@@ -187,7 +210,9 @@ export class Utilities{
       save,button('存成書籤',()=>this.atlas.save({...current(),recipe:current()},'',true),'secondary'),
       button('存為常用方案',()=>this.atlas.save({...current(),recipe:current(),favorite:true},'',true),'chip'))
     this.body.append(summary,presets,node('small','各方案會自動記住草稿。書籤內可管理常用、資料夾與分享碼。'),
-      labeled('搜尋關鍵字',input),picks,options,labeled('遊戲搜尋字串 · 可直接編輯正則式',result),counter,info,buttons)
+      labeled('搜尋關鍵字',input),picks)
+    if(market.game===2)this.body.append(seasonPanel(add,sheet,international&&(currentText?/^Rarity\s*:/mi.test(currentText):english)))
+    this.body.append(options,labeled('遊戲搜尋字串 · 可直接編輯正則式',result),counter,info,buttons)
     load(draft.selected)
   }
   bookmarks(){this.atlas.library(this.body)}

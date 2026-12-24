@@ -44,8 +44,18 @@ async function run(browser){
   }
   await p.goto(base,{waitUntil:'networkidle'})
   await p.waitForFunction(()=>document.querySelector('#input:enabled')&&document.querySelector('#league').options.length,null,{timeout:18000})
-  await item(f.stone)
+  await item(f.stone+'\n--------\n怪物發射2個額外投射物\n玩家正在持續被時空鎖鏈詛咒\n地圖內含有額外的一個神殿')
   await $('#stoneAuto').waitFor()
+  const projectile='explicit.stat_1309819744'
+  const mod=$('#mods input[value="'+projectile+'"]')
+  assert.equal(await mod.isChecked(),false)
+  assert.ok(!(await where()).stats.flatMap(g=>g.filters).some(r=>r.id===projectile))
+  await answer(listed(f.offer))
+  await mod.check()
+  await $('#mods input[value="explicit.stat_1468737867"]').check()
+  const selected=await query()
+  assert.equal(selected.stats.flatMap(g=>g.filters).find(r=>r.id===projectile).value.min,2)
+  assert.deepEqual(selected.stats.find(g=>g.type==='count').filters.map(r=>r.id),['explicit.stat_1468737867','explicit.stat_3042527515'])
   assert.equal((await where()).filters.map_filters.filters.map_rare_monsters.min,18)
   for(const failure of [{error:'HTTP 400 · 條件錯誤'},{error:'HTTP 429',retry:5},{rows:[]}]){
     const previous=await last()
@@ -56,6 +66,7 @@ async function run(browser){
   }
   await answer(f.zero)
   assert.equal((await where()).filters.map_filters.filters.map_rare_monsters.min,15)
+  assert.ok((await where()).stats.flatMap(g=>g.filters).some(r=>r.id===projectile))
   await answer(f.zero)
   assert.equal((await where()).filters.map_filters.filters.map_rare_monsters.min,12)
   await answer(listed(f.offer))
@@ -79,6 +90,10 @@ async function run(browser){
   assert.equal((await query()).stats.flatMap(s=>s.filters).find(r=>r.id==='pseudo.pseudo_number_of_uses_remaining').value.min,4)
   await answer(listed({...f.offerTablet,mods:[]}))
   assert.match(await $('.precisionLine').innerText(),/每次成本 未知/)
+  await item(f.gear+'\n--------\n完美熔爐標記 (護甲)\n科馬凱的鮮血標記')
+  await $('#mods input[value="explicit.forgemarked|6"]').check()
+  assert.ok((await query()).stats.flatMap(g=>g.filters).some(r=>r.id==='explicit.forgemarked|6'))
+  await answer(f.zero)
   await item(f.gear)
   await $('#quality').waitFor()
   assert.match(await $('#name').innerText(),/品質 0%/)

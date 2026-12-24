@@ -230,6 +230,9 @@ dialog .primary,dialog .secondary{font-size:14px;padding:9px 13px;min-height:38p
 #utilityBody p{margin:2px 0}
 #utilityBody code{display:block;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--jade)}
 .quickPicks{display:flex;gap:6px;flex-wrap:wrap}
+.seasonPicks summary{cursor:pointer;color:var(--gold);font-size:14px}
+.seasonPicks select{margin:8px 0;max-width:100%}
+.seasonPicks .chip{white-space:normal;text-align:left}
 .bookRow{padding:10px 0;border-bottom:1px solid var(--border);justify-content:space-between}
 .bookRow>:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
 .dustList{max-height:47vh;overflow:auto;padding-right:5px}
@@ -378,6 +381,8 @@ dialog .primary,dialog .secondary{font-size:14px;padding:9px 13px;min-height:38p
  #affixKind{padding-inline:6px;font-size:13px}
  #affixQuick .chip{font-size:13px;padding:5px 6px}
  #affixQuick{gap:5px}
+ #affixQuick:has(>:nth-child(8)){display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ #affixQuick:has(>:nth-child(8)) .chip{padding-inline:2px;white-space:normal;overflow-wrap:anywhere}
  .affixChoice{padding-inline:5px;gap:7px}
  :is(#mods,#findRows) .customMod:not(.noRoll){grid-template-columns:minmax(0,1fr) 57px 57px 26px;gap:4px}
  .entry .line,.entry .line .flex{gap:6px}
@@ -394,7 +399,7 @@ dialog .primary,dialog .secondary{font-size:14px;padding:9px 13px;min-height:38p
 }
 @media(max-height:530px){
  #affixPicker[open]{gap:7px;padding-block:12px}
- #affixQuick{display:none}
+ #affixQuick,#affixQuick:has(>:nth-child(8)){display:none}
 }
 
 .mod .tierBounds{

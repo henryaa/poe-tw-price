@@ -11,7 +11,9 @@ const aliases=new Map(Object.entries({
   跑速:'移動速度',移速:'移動速度',攻速:'攻擊速度',施速:'施放速度',血量:'最大生命',
   總混抗:'總混沌抗性',總火抗:'總火焰抗性',總冰抗:'總冰冷抗性',總電抗:'總閃電抗性',總抗:'總抗性',
   es:'能量護盾',爆擊:'暴擊',暴率:'暴擊率',爆率:'暴擊率',物等:'物品等級',打寶:'物品稀有度',
-  空前:'空前綴',空後:'空後綴',空詞:'空詞綴',空前綴數:'空前綴',空後綴數:'空後綴'
+  空前:'空前綴',空後:'空後綴',空詞:'空詞綴',空前綴數:'空前綴',空後綴數:'空後綴',
+  賽季詞條:'賽季',賽季詞綴:'賽季',當季:'賽季',熔爐印記:'熔爐標記',血印:'鮮血標記',鮮血印記:'鮮血標記',
+  地圖詞條:'地圖詞綴',換界石詞綴:'地圖詞綴',碑牌詞綴:'地圖詞綴'
 }))
 const common=[
   'explicit.stat_3299347043','explicit.stat_2923486259','explicit.stat_2250533757',
@@ -61,10 +63,24 @@ export function affixIndex(trade){
   }
   for(const row of trade.extra)add(...row)
   for(const [label,ids] of Object.entries(trade.labels))for(const id of ids)add(id,label)
+  if(trade.season){
+    for(const [group,rows] of Object.entries(trade.season)){
+      for(const [id,zh,en] of rows){
+        add(id,zh)
+        const entry=byId.get(id)
+        const mark=id.includes('.forgemarked|')
+        if(group==='added'||mark)entry.terms.push('賽季','season')
+        if(mark)entry.mark=true
+        if(group==='maps')entry.terms.push('地圖詞綴','mapmods')
+        if(!entry.terms.includes(normalize(en)))entry.terms.push(normalize(en))
+        if(trade.english)entry.english=en
+      }
+    }
+  }
   for(const [id,english] of Object.entries(trade.english||{})){
     const entry=byId.get(id)
     if(!entry)continue
-    entry.english=english
+    entry.english??=english
     entry.terms.push(normalize(english))
   }
   for(const ids of trade.equivalents){
@@ -106,6 +122,7 @@ export function findAffixes(index,input='',kind=''){
     if(row.terms.includes(phrase)||row.ids.includes(words[0]))exact.push(row)
     else other.push(row)
   }
+  if(words.includes('賽季')||words.includes('season'))exact.sort((a,b)=>Number(!!b.mark)-Number(!!a.mark))
   return exact.concat(other)
 }
 
