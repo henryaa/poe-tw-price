@@ -195,6 +195,7 @@ function render(keepAffixes=false){
   results.idle()
 }
 function parse(text,commit=true,opts={}){
+  setText($('copyWarning'),'')
   if(commit&&text!==currentText)$('filterFold').open=false
   currentText=text
   if($('input').value!==text)$('input').value=text
@@ -267,6 +268,14 @@ function search(external=false){
   }
   catch(e){error(e.message);$('error').scrollIntoView({block:'nearest'})}
 }
+const copyIssues={
+  keys:'按鍵狀態改變，請放開其他按鍵再試。',
+  input:'複製鍵未送達，請確認遊戲與星衡的執行權限一致。',
+  source:'無法確認剪貼簿來源是遊戲，請手動複製並貼上。',
+  busy:'剪貼簿忙碌，請稍後再試。',
+  format:'未取得完整物品文字，請等物品說明出現再試。',
+  timeout:'遊戲未更新剪貼簿，請將游標停在物品上再試。'
+}
 let eventSerial=0
 async function onDesktop(msg){
   if(msg.type==='diagnosis'){network(msg);return}
@@ -334,9 +343,18 @@ async function onDesktop(msg){
     return
   }
   if(!['item','menu','ocr','ocrError','boardImage'].includes(msg.type))return
-  if(msg.type==='item'&&!msg.text&&(currentText.trim()||finder.visible||$('board').open)){
-    toast('未複製到新物品，目前仍顯示上一筆查價。')
-    return
+  const copyFailure=msg.type==='item'&&!msg.text?
+    (copyIssues[msg.issue]||'未複製到物品。請確認游標位置及遊戲權限，或手動貼上。'):''
+  if(copyFailure){
+    record(copyFailure)
+    if(currentText.trim()||finder.visible||$('board').open){
+      const warning='本次快查失敗，畫面仍是上一筆。'+copyFailure
+      setText($('copyWarning'),warning)
+      if(document.querySelector('dialog[open]'))toast(warning)
+      return
+    }
+  }else if(msg.type==='item'){
+    setText($('copyWarning'),'')
   }
   const serial=++eventSerial
   if((msg.game===1||msg.game===2)&&prefs.autoGame&&msg.game!==game){
@@ -357,7 +375,7 @@ async function onDesktop(msg){
     return
   }
   parse(msg.text||'')
-  if(!msg.text)error('未複製到物品。請確認游標位置及遊戲權限，或手動貼上。')
+  if(copyFailure){error(copyFailure);return}
   if(!international&&prefs.instant&&sheet?.known&&!sheet.unid&&!sheet.limited&&(sheet.unique||sheet.bulk||sheet.gem||sheet.waystone||sheet.tablet))search()
   window.scrollTo(0,0)
 }

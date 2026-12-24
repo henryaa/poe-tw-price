@@ -108,20 +108,26 @@ namespace XingHeng {
             }catch{image.Dispose();throw;}
         }
         static Input Key(ushort key,bool up){return new Input{type=1,vk=key,flags=up?2u:0u};}
+        internal string CopyIssue {get;private set;}
+        static bool CopyBlocked(){return Down(0x10)||Down(0x5b)||Down(0x5c)||Down(0x43);}
         // 在同一次開啟內確認寫入程式與序號再讀純文字，避免檢查後被其他程式替換。
+        // null 表示暫時忙碌，可重讀同一序號。空字串只等下一次更新。
         string ReadGameText(uint changed){
+            CopyIssue="busy";
             if(!OpenClipboard(IntPtr.Zero))return null;
             try{
                 if(!Active()||GetClipboardSequenceNumber()!=changed)return "";
                 var owner=GetClipboardOwner();
                 uint writer;
+                CopyIssue="source";
                 if(owner==IntPtr.Zero||GetWindowThreadProcessId(owner,out writer)==0||writer!=pid)return "";
+                CopyIssue="format";
                 var block=GetClipboardData(13); // CF_UNICODETEXT
-                if(block==IntPtr.Zero)return "";
+                if(block==IntPtr.Zero)return null;
                 var chars=(int)Math.Min(16001UL,GlobalSize(block).ToUInt64()/2);
-                if(chars<2)return "";
+                if(chars<2)return null;
                 var ptr=GlobalLock(block);
-                if(ptr==IntPtr.Zero)return "";
+                if(ptr==IntPtr.Zero)return null;
                 string text;
                 try{text=Marshal.PtrToStringUni(ptr,chars);}
                 finally{GlobalUnlock(block);}
@@ -133,32 +139,46 @@ namespace XingHeng {
             }finally{CloseClipboard();}
         }
         public async Task<string> CopyOnce(int game){
-            if(!Active()||Down(0x10)||Down(0x5b)||Down(0x5c)||Down(0x43))return "";
-            bool ctrl=Down(0x11),alt=Down(0x12);
+            CopyIssue="keys";
+            if(!Active()||CopyBlocked())return "";
             // 一代的鎖定快速鍵可能仍按著 Alt，不搶先放開使用者的按鍵。
-            if(game==1&&alt){
-                for(int i=0;i<25&&Down(0x12);i++)await Task.Delay(20);
-                ctrl=Down(0x11);alt=Down(0x12);
+            if(game==1){
+                for(int i=0;i<25&&Down(0x12);i++){
+                    await Task.Delay(20);
+                    if(!Active())return "";
+                }
             }
             var sequence=new List<Input>();
-            if(!ctrl)sequence.Add(Key(0x11,false));
-            if(game==2&&!alt)sequence.Add(Key(0x12,false));
-            sequence.Add(Key(0x43,false));sequence.Add(Key(0x43,true));
-            if(game==2&&!alt)sequence.Add(Key(0x12,true));
-            if(!ctrl)sequence.Add(Key(0x11,true));
-            var before=GetClipboardSequenceNumber();
-            // 建立複製組合期間若已放開 Ctrl 或另按 C，不讓複製退化為 Alt+C。
-            if((game==1&&alt)||ctrl!=Down(0x11)||alt!=Down(0x12)||Down(0x10)||Down(0x5b)||Down(0x5c)||Down(0x43))return "";
-            if(!Active()||SendInput((uint)sequence.Count,sequence.ToArray(),40)!=(uint)sequence.Count)return "";
-            for(int i=0;i<32;i++){
+            uint before;
+            // 放開熱鍵的瞬間只重建組合，不重送按鍵，也不讓複製退化為 Alt+C。
+            for(int attempt=0;;attempt++){
+                bool ctrl=Down(0x11),alt=Down(0x12);
+                if(game==1&&alt)return "";
+                sequence.Clear();
+                if(!ctrl)sequence.Add(Key(0x11,false));
+                if(game==2&&!alt)sequence.Add(Key(0x12,false));
+                sequence.Add(Key(0x43,false));sequence.Add(Key(0x43,true));
+                if(game==2&&!alt)sequence.Add(Key(0x12,true));
+                if(!ctrl)sequence.Add(Key(0x11,true));
+                before=GetClipboardSequenceNumber();
+                if(!Active()||CopyBlocked())return "";
+                if(ctrl==Down(0x11)&&alt==Down(0x12))break;
+                if(attempt==1)return "";
+            }
+            CopyIssue="input";
+            if(SendInput((uint)sequence.Count,sequence.ToArray(),40)!=(uint)sequence.Count)return "";
+            CopyIssue="timeout";
+            var elapsed=Stopwatch.StartNew();
+            uint rejected=before;
+            for(int i=0;i<50&&elapsed.ElapsedMilliseconds<900;i++){
                 await Task.Delay(18);
                 if(!Active())return "";
                 var changed=GetClipboardSequenceNumber();
-                if(changed==before)continue;
-                await Task.Delay(28);
-                if(!Active()||GetClipboardSequenceNumber()!=changed)continue;
+                if(changed==before||changed==rejected)continue;
                 var text=ReadGameText(changed);
-                if(text!=null)return text;
+                if(text==null)continue;
+                if(text.Length>0){CopyIssue=null;return text;}
+                rejected=changed;
             }
             return "";
         }
