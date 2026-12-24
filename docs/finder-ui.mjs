@@ -53,7 +53,7 @@ export class Finder extends StatRows {
       index:this.stats,commit:entries=>this.add(entries)
     })
     $('findBudget').oninput=()=>this.changed()
-    for(const id of ['findStatus','findCoin','findListed','findCorrupt'])$(id).onchange=()=>this.changed()
+    for(const id of ['findStatus','findCoin','findListed','findCorrupt','findUnfractured'])$(id).onchange=()=>this.changed()
     $('findRarity').onchange=()=>{this.refreshTiers();this.changed()}
     $('findOptions').ontoggle=()=>$('findOptions').querySelector('summary span:last-child').textContent=$('findOptions').open?'收合':'調整'
   }
@@ -73,6 +73,7 @@ export class Finder extends StatRows {
     this.rowMap.clear();this.custom=[];this.scroll=0
     $('findRows').replaceChildren()
     $('findBudget').value=''
+    $('findUnfractured').checked=false
     $('findOptions').open=false
     choices($('findRarity'),rarities,'')
     choices($('findCoin'),coinChoices(this.index.game),'')
@@ -308,6 +309,7 @@ export class Finder extends StatRows {
     if($('findRarity').value&&!this.target?.name)rows.unshift(current('findRarity'))
     if($('findListed').value)rows.push('上架 '+current('findListed'))
     if($('findCorrupt').value)rows.push(current('findCorrupt'))
+    if($('findUnfractured').checked)rows.push($('findUnfractured').parentElement.textContent.trim())
     return rows
   }
   get sheet(){
@@ -330,7 +332,7 @@ export class Finder extends StatRows {
     }
     const build=t=>inMarket(findQuery(this.index,league,t,{currency:$('findCoin').value,budget:$('findBudget').value,
       rarity:$('findRarity').value,listed:$('findListed').value,status:$('findStatus').value,
-      corrupted:$('findCorrupt').value,rows:this.custom}),this.market.global,t.ref)
+      corrupted:$('findCorrupt').value,unfractured:$('findUnfractured').checked,rows:this.custom}),this.market.global,t.ref)
     if(this.bases.length<2)return build(this.target)
     const parts=this.bases.map(build)
     return {...parts[0],parts}

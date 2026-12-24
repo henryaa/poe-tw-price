@@ -24,6 +24,19 @@ for(const game of [1,2]){
   const stats=finderStats(index,boots)
   const query=(t,opts)=>findQuery(index,league,t,opts)
   const prefix='PoE '+game+'　'
+  test(prefix+'沒有破裂獨立於汙染，排除與指定破裂詞綴互斥',()=>{
+    const filters=opts=>query(boots,opts).body.query.filters.misc_filters?.filters
+    assert.equal(filters({})?.fractured_item,undefined)
+    assert.equal(filters({unfractured:false,corrupted:'false'}).fractured_item,undefined)
+    const only=filters({unfractured:true})
+    assert.deepEqual(only.fractured_item,{option:'false'})
+    assert.equal(only.corrupted,undefined)
+    const entry=stats.rows.find(s=>s.kind==='fractured')
+    const row=extraRow(entry)
+    assert.throws(()=>query(boots,{unfractured:true,rows:[row]}),/沒有破裂/)
+    row.disabled=true
+    assert.equal(filters({unfractured:true,rows:[row]}).fractured_item.option,'false')
+  })
   test(prefix+'部位、台服中英文名稱和固定底材可分辨',()=>{
     assert.equal(findTargets(index,'靴子')[0],boots)
     assert.equal(findTargets(index,' 護身符 ')[0],slot('accessory.amulet'))
@@ -50,7 +63,7 @@ for(const game of [1,2]){
   test(prefix+'同類鞋子、裝備數值和合計條件的單價上限可沿用至官網、追價和重開',()=>{
     assert.equal(findAffixes(stats,'ES')[0].id,'property.es')
     const rows=[range(stats,'property.es','170'),range(stats,speed,'30','40'),range(stats,ele,45),range(stats,'property.ilvl',77),range(stats,'property.lvl','',85)]
-    const job=query(boots,{rarity:'rare',status:'securable',currency:'divine',budget:'4.5',corrupted:'false',listed:'1day',rows})
+    const job=query(boots,{rarity:'rare',status:'securable',currency:'divine',budget:'4.5',corrupted:'false',unfractured:true,listed:'1day',rows})
     const q=job.body.query,group=game===1?'armour_filters':'equipment_filters'
     assert.equal(q.name,undefined);assert.equal(q.type,undefined)
     assert.equal(q.filters.type_filters.filters.category.option,'armour.boots')
@@ -59,6 +72,7 @@ for(const game of [1,2]){
     assert.deepEqual(q.filters[group].filters,{es:{min:170}})
     assert.equal(q.filters[game===1?'misc_filters':'type_filters'].filters.ilvl.min,77)
     assert.equal(q.filters.misc_filters.filters.corrupted.option,'false')
+    assert.equal(q.filters.misc_filters.filters.fractured_item.option,'false')
     assert.equal(q.filters.req_filters.filters.lvl.max,85)
     assert.deepEqual(q.stats[0].filters,[{id:speed,value:{min:30,max:40}},{id:ele,value:{min:45}}])
     assert.deepEqual(JSON.parse(new URL(publicLink(job)).searchParams.get('q')),formatQueryBody(job))

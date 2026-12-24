@@ -48,6 +48,10 @@ body[data-theme=gilded] .findDemo:hover{background:linear-gradient(105deg,#47392
 .findPick:hover,.findPick[aria-selected=true]{background:var(--accent);color:var(--gold)}
 .findMore{text-align:center;color:var(--gold)}
 #findOptions{margin:10px 0 2px}
+#finder .findUnfractured{display:flex;align-items:center;gap:8px;width:fit-content;min-height:34px;margin-top:5px;cursor:pointer;color:var(--paper)}
+#findUnfractured{width:16px;height:16px;margin:0;accent-color:var(--jade);cursor:pointer}
+#finder .findUnfractured:has(:checked){color:var(--jade)}
+#finder .findUnfractured+.line{margin-top:5px}
 #findOptions summary{border:1px solid var(--border);background:var(--field);padding:7px 9px;font-size:13px;min-height:36px;border-radius:4px}
 #findOptions summary:hover,#findOptions[open] summary{border-color:var(--gold)}
 #findOptions summary::-webkit-details-marker{display:none}
