@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>星衡 · 澄光｜流亡黯道查價器</title>
+<title>星衡 · 拾光｜流亡黯道查價器</title>
 <link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="gear.css">
@@ -39,7 +39,7 @@
 <symbol id="minIcon" viewBox="0 0 24 24"><path d="M4 17h16m-13-9 5 5 5-5"/></symbol>
 </defs></svg>
 <header><div class="bar">
-  <div class="brand" title="星衡 · 澄光｜流亡黯道查價器"><img src="mark.svg" width="30" height="30" alt="" draggable="false"><strong>星衡</strong><span>澄光</span>
+  <div class="brand" title="星衡 · 拾光｜流亡黯道查價器"><img src="mark.svg" width="30" height="30" alt="" draggable="false"><strong>星衡</strong><span>拾光</span>
     <div id="overlayGrip"><svg viewBox="0 0 12 20" aria-hidden="true"><circle cx="3" cy="4" r="1.55"/><circle cx="9" cy="4" r="1.55"/><circle cx="3" cy="10" r="1.55"/><circle cx="9" cy="10" r="1.55"/><circle cx="3" cy="16" r="1.55"/><circle cx="9" cy="16" r="1.55"/></svg>拖曳</div>
   </div>
   <div class="tools">
@@ -85,6 +85,7 @@
   <button id="boardDiscard" class="link" title="停止掃價並清除本次截圖與選取範圍">清除此頁</button>
 </div>
 <div id="hotWarning" role="status" hidden></div>
+<div id="copyWarning" role="alert" hidden></div>
 <div id="updateBanner" class="flex" hidden><span id="updateTag"></span><button class="chip" id="showRelease">查看新版</button><button class="link" id="skipRelease">略過此版</button></div>
 <div id="customLine" hidden><label>自訂台服聯盟 <input id="custom" maxlength="60" placeholder="輸入交易站顯示的完整名稱"></label></div>
 </div>
@@ -269,7 +270,7 @@
   <div id="networkReport" role="status" translate="no"></div>
   <div class="flex"><button id="networkRun" class="chip">檢查連線</button><button id="networkStop" class="link" hidden>取消檢查</button></div>
 </details>
-<div class="prefGroup"><h3>星衡 · 澄光</h3>
+<div class="prefGroup"><h3>星衡 · 拾光</h3>
   <div class="flex"><button class="chip" id="updates">查看新版</button><button class="chip" id="report">回報問題</button><button class="chip" id="restore">還原預設設定</button></div>
   <p id="updateStatus" role="status"></p>
   <details id="logPanel"><summary>本次執行記錄</summary>
@@ -350,7 +351,7 @@
 <dialog id="utility"><div class="heading"><h2><svg><use href="#stars"/></svg>星衡工具</h2><button class="link" data-close>關閉</button></div>
 <div id="utilityTabs" class="tabs"></div><div id="utilityBody"></div></dialog>
 <dialog id="guide"><div class="heading"><h2>使用星衡</h2><button class="link" id="close">關閉</button></div>
-<p class="manualLink"><a href="./manual/" target="_blank" rel="noopener">開啟圖解使用手冊 ↗</a>　<a href="https://github.com/henryaa/poe-tw-price/releases/download/v1.8.0/XingHeng-Manual-v1.8.0.pdf">下載 PDF（v1.8.0）</a></p>
+<p class="manualLink"><a href="./manual/" target="_blank" rel="noopener">開啟圖解使用手冊 ↗</a>　<a href="https://github.com/henryaa/poe-tw-price/releases/download/v1.8.1/XingHeng-Manual-v1.8.1.pdf">下載 PDF（v1.8.1）</a></p>
 <ol><li>先選遊戲、伺服器和聯盟。國際服可貼上英文或繁中物品，會在官方網站查價及追蹤。星衡不會代為登入。內建掛單、整頁掃價與編年史登入限台服。</li>
 <li>Windows 版查已鑑定的傳奇裝備，右側會顯示另一服同名同底材的價格。台服顯示最低掛價，國際服顯示換算參考價。這格不套用詞綴和預算，讀取時間不代表上架時間。</li>
 <li>新聯盟可自訂完整名稱。右上「更多」（⋯）可開啟工具箱、設定與使用說明。</li>
