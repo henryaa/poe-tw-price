@@ -105,6 +105,50 @@ test('選 T 級採用對應部位的完整數值，明確區分前後綴與合�
   assert.equal(boots(make('pseudo.pseudo_increased_movement_speed'))[0].min,35)
   assert.deepEqual(ring(make('explicit.stat_3917489142')).filter(x=>x.tier==='T1').map(t=>t.kind),['前綴','後綴'])
 })
+test('附加點傷按兩端平均值選 T，保留半點並區分攻擊與武器',()=>{
+  const row=id=>({tradeId:['explicit.stat_'+id],roll:{}})
+  const ring=tierRanges(db,market.db.trade,['藍玉戒指'])
+  for(const [id,min,max] of [[4067062424,26.5,30.5],[3032590688,17,25.5],[1754445556,30.5,37.5],[1573130764,31,37]]){
+    const first=ring(row(id))[0]
+    assert.deepEqual([first.code,first.min,first.max,first.average],['P1',min,max,true])
+  }
+  const attack=row(4067062424),weapon=row(1037193709)
+  assert.equal(ring(attack).length,9)
+  assert.equal(ring(weapon),undefined)
+  assert.equal(ring({tradeId:['fractured.stat_4067062424'],roll:{}}),undefined)
+  assert.equal(tierRanges(db,market.db.trade,['Adherent Cuffs'])(attack)[0].min,26.5)
+  const arrow=tierRanges(db,market.db.trade,['Blunt Quiver'])(attack)[0]
+  assert.deepEqual([arrow.min,arrow.max],[20.5,25.5])
+  const bow=tierRanges(db,market.db.trade,['Adherent Bow'])
+  assert.equal(bow(attack),undefined)
+  assert.deepEqual([bow(weapon)[0].min,bow(weapon)[0].max],[91,102])
+})
+test('地圖稀有度不套用戒指階級，友方點傷和物理荊棘分別計算平均',()=>{
+  const get=(base,id)=>tierRanges(db,market.db.trade,[base])({tradeId:['explicit.stat_'+id],roll:{}})
+  assert.equal(get('藍玉戒指',2306002879),undefined)
+  assert.equal(get('藍玉戒指',3917489142)[0].min,16)
+  for(const [id,min,max] of [[2347036682,26.5,30.5],[1574590649,17,25.5],[849987426,32,37],[2854751904,30.5,37.5]]){
+    const row=get('徵兆權杖',id)[0]
+    assert.deepEqual([row.min,row.max,row.average],[min,max,true])
+    assert.equal(get('藍玉戒指',id),undefined)
+  }
+  const thorns=get('信徒之衣',2881298780)[0]
+  assert.deepEqual([thorns.min,thorns.max,thorns.average],[126.5,185.5,true])
+})
+test('交易詞綴別名沿用各部位的階級，投射物數量不可與機率平均',()=>{
+  const get=(base,...ids)=>tierRanges(db,market.db.trade,[base])({tradeId:ids.map(id=>'explicit.stat_'+id),roll:{}})
+  assert.equal(get('信徒之弓',2463230181)[0].min,175)
+  assert.equal(get('鈍箭袋',2463230181)[0].min,41)
+  assert.equal(get('鈍箭袋',2321178454)[0].max,26)
+  assert.equal(get('Akoyan Club',2045949233)[0].min,21)
+  assert.equal(get('艾古亞長矛',239367161,791928121)[0].min,71)
+  assert.deepEqual(get('Alloy Crossbow',2250681686).map(t=>t.min),[2,1])
+  assert.deepEqual(get('Trarthan Cannon',2250681686).map(t=>t.min),[3,2,1])
+  const both=tierRanges(db,market.db.trade,['Alloy Crossbow','Trarthan Cannon'])
+  assert.deepEqual(both({tradeId:['explicit.stat_2250681686'],roll:{}}).map(t=>t.code),['S3'])
+  assert.deepEqual(get('Acrid Wand',2910761524).map(t=>[t.min,t.max,t.average]),[[16,20,false],[10,15,false]])
+  assert.equal(get('Acrid Wand',4224832423),undefined)
+})
 test('缺少可靠階級時不借用其他詞綴或部位',()=>{
   const ring=tierRanges(db,market.db.trade,['藍玉戒指'])
   assert.equal(tierRanges(db,market.db.trade,['無此底材']),null)

@@ -1,4 +1,11 @@
-# 星衡 · 拾序 v1.8.4
+# 星衡 · 映階 v1.8.5
+
+## v1.8.5《映階》找裝備的附加傷害可選 T 級
+
+- 在 PoE 2 選戒指、手套或箭袋，稀有度避開「普通」和「傳奇」。按「＋ 自選詞綴」，直接搜尋「攻擊附加冰冷傷害」。選標有「可選 T」的一般詞綴，在下限和上限各選一個 T 級。武器本身的點傷請搜尋「附加冰冷傷害」。
+- 冰冷、火焰、閃電、物理點傷依平均傷害換算，保留 0.5。戒指冰冷點傷兩側都選 T1 會查 26.5～30.5，箭袋則是 20.5～25.5。不同階級的數值可能重疊，實際階級請看掛單。
+- 選好部位後，點最上方的部位名稱可收合底材區，與「推薦條件」「最近選過」分開操作。收起後仍顯示指定底材或數量，同名傳奇也能辨認底材。
+- 修正經「全部類別」切換部位時遺失階級的問題，追價摘要會標明平均傷害。補上物理荊棘、權杖友方點傷、弓額外投射物、穿透、暈眩累積等階級，並排除地圖稀有度誤用裝備階級。沒有可靠對照的數值請手填。
 
 ## v1.8.4《拾序》找裝備記住最近 5 個條件
 
@@ -37,7 +44,7 @@
 
 [下載 Windows 安裝版](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-Setup-x64.exe)　·　[免安裝 ZIP](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-win-x64.zip)　·　[手機與電腦網頁版](https://henryaa.github.io/poe-tw-price/)　·　[發行紀錄與校驗檔](https://github.com/henryaa/poe-tw-price/releases/latest)
 
-**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[v1.8.4 離線 PDF，24 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.8.4/XingHeng-Manual-v1.8.4.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
+**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[v1.8.5 離線 PDF，24 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.8.5/XingHeng-Manual-v1.8.5.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
 
 第一次使用可從[第一件裝備查價](https://henryaa.github.io/poe-tw-price/manual/#price)開始。想買裝備時，可先[直接找裝備](https://henryaa.github.io/poe-tw-price/manual/#finder)，再看[詞綴 T 級](https://henryaa.github.io/poe-tw-price/manual/#tiers)、[定位購買](https://henryaa.github.io/poe-tw-price/manual/#buy)、[預算追價](https://henryaa.github.io/poe-tw-price/manual/#watch)和[換裝比較](https://henryaa.github.io/poe-tw-price/manual/#compare)。
 
@@ -187,7 +194,7 @@ D、C、Ex 優先列最近完整小時，其餘有資料的通貨採近 24 小�
 ## 第一次使用
 
 1. Windows 10 或 11 x64 需有 .NET Framework 4.8 與 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。兩種下載檔都未簽章，建議先比對發行頁 `SHA256SUMS.txt`。
-2. 安裝版可選位置，會建立 `XingHeng\v1.8.4`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
+2. 安裝版可選位置，會建立 `XingHeng\v1.8.5`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
 3. 選好 PoE 1 或 PoE 2 及台服聯盟。桌面版會載入聯盟清單，失敗時使用內建清單。兩代分別保留聯盟偏好，網頁版可手動輸入新聯盟名稱。
 4. 將游標移到遊戲物品上按 **Ctrl + D**。若遊戲有不同執行權限或使用獨佔全螢幕，可改用視窗化，或在遊戲按 **Ctrl + C** 再回星衡按 **Ctrl + V**。二代建議用 **Ctrl + Alt + C** 複製進階說明。直接輸入繁中全名也能查價。
 

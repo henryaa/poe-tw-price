@@ -70,6 +70,17 @@ async function run(browser,native){
     await p.setViewportSize({width,height})
     if(!native)await shot('selected-'+width)
   }
+  await click('#findBases summary')
+  assert.equal(await $('#findBaseSummary').innerText(),'2 種底材')
+  assert.ok(await $('#chosenBases').isHidden())
+  assert.ok(await $('#findBudget').isVisible())
+  await click('#findRecent summary')
+  await click('#findSuggested summary')
+  await p.setViewportSize({width:390,height:844})
+  await p.evaluate(()=>document.querySelector('.entryFields').scrollTop=0)
+  if(!native)await shot('collapsed-390')
+  assert.ok(await $('#findRows .tierBound').first().isVisible())
+  await p.setViewportSize({width:1110,height:815})
   const check=(q,base)=>{
     assert.equal(q.type,base)
     assert.equal(q.filters.trade_filters.filters.price.max,5)
@@ -124,7 +135,12 @@ async function run(browser,native){
     }
     await click('#baseLinks [data-close]')
   }
+  await click('#findBases summary')
   await $('#chosenBases .chip').first().click()
+  await click('#findBases summary')
+  assert.equal(await $('#findBaseSummary').innerText(),B)
+  assert.ok(await $('#findSelected').isHidden())
+  await click('#findBases summary')
   assert.equal(await $('#findSelectedTitle').innerText(),B)
   await click('#removeTarget')
   assert.ok(await $('#chosenBases').isHidden())

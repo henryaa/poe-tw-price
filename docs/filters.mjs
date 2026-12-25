@@ -39,6 +39,7 @@ export class StatRows {
     this.tierPicks.set(stat,picks)
     const dual=list?.some(t=>t.kind!==list[0].kind)
     const total=stat.tradeId[0].startsWith('pseudo.')
+    const average=list?.[0].average
     const group=node('div','','tierBounds')
     for(const [index,key,edge] of [[0,'min','下限'],[1,'max','上限']]){
       const input=fields[index]
@@ -54,7 +55,7 @@ export class StatRows {
       }
       if(!list)continue
       const wrap=node('div','','tierBound'),caption=node('span')
-      const label=title+edge+'階級'+(total?'（單條詞綴參考）':'')
+      const label=title+edge+'階級'+(total?'（單條詞綴參考）':average?'（平均傷害）':'')
       const options=list.map(t=>[t.code,t.kind+' '+t.tier+'　'+(t.min===t.max?t.min:t.min+'–'+t.max)+'　'+edge+' '+t[key]])
       const select=drop('',[['','不限'+edge],...options],picks[key]||'')
       select.setAttribute('aria-label',label)
@@ -81,7 +82,8 @@ export class StatRows {
       group.append(wrap)
     }
     if(list){
-      if(total)group.prepend(node('small','單條參考','tierNote'))
+      if(total||average)group.prepend(node('small',average?'平均傷害':'單條參考','tierNote'))
+      if(average)group.title='依平均傷害查詢，不同 T 級的數值可能重疊。'
       controls.bounds=group
       row.append(group)
     }

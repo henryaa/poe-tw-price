@@ -49,12 +49,13 @@ export class Finder extends StatRows {
     $('findSlot').onchange=()=>this.select(this.index.slots.get($('findSlot').value)?.target)
     $('removeTarget').onclick=()=>this.select(this.target.slot.target)
     $('pickBases').onclick=()=>this.openBases()
+    $('findBases').ontoggle=()=>{if(!$('findBases').open)this.closeList()}
     $('clearFinder').onclick=()=>this.reset()
     $('findRows').addEventListener('change',e=>{
       if(e.target.type==='checkbox'&&e.target.checked)this.remember([e.target.value])
     },{capture:true})
     $('findAdd').onclick=()=>this.picker.open(null,this.index.game,this.rowMap.keys(),{
-      index:this.stats,commit:entries=>this.add(entries)
+      index:this.stats,commit:entries=>this.add(entries),canTier:entry=>!!this.ranges?.(extraRow(entry))
     })
     $('findBudget').oninput=()=>this.changed()
     for(const id of ['findStatus','findCoin','findListed','findCorrupt','findUnfractured'])$(id).onchange=()=>this.changed()
@@ -215,6 +216,15 @@ export class Finder extends StatRows {
     if(t?.name)rarity.value='unique'
     rarity.disabled=!!t?.name
     $('findSlot').value=t?.slot.code||''
+    $('findBases').open=true
+    if(t){
+      $('findBaseSlot').textContent=t.slot.label
+      const label=$('findBaseSummary')
+      const name=node('span',bases.length>1?bases.length+' 種底材':t.kind==='category'?'所有底材':targetName(t))
+      if(t.ref)name.dataset.english=t.ref
+      label.replaceChildren(name)
+      if(t.name)label.append(' · ',node('span',t.base||'所有底材'))
+    }
     $('findStart').hidden=!!t
     $('findSettings').hidden=!t
     $('findSelected').hidden=!t||t.kind==='category'
@@ -279,6 +289,17 @@ export class Finder extends StatRows {
     $('findRecentCount').textContent=entries.size
     $('findRecentPicks').replaceChildren(...Array.from(entries,entry=>this.statButton(entry)))
   }
+  updateTiers(stat,controls){
+    // 「全部類別」只是換部位的中間狀態。確定新目標後才重算，重設仍會清空所有列。
+    if(!this.target)return
+    super.updateTiers(stat,controls)
+    if(this.index.game!==2)return
+    if(!controls.bounds&&!controls.manual){
+      controls.manual=node('small','無對應 T，請手填','tierManual')
+      controls.row.querySelector('.modSub').append(controls.manual)
+    }
+    if(controls.manual)controls.manual.hidden=!!controls.bounds||stat.disabled
+  }
   refreshTiers(){
     const t=this.target
     this.ranges=null
@@ -328,6 +349,8 @@ export class Finder extends StatRows {
   }
   changed(){
     this.sync()
+    // 搜尋文字尚未套用時，保持底材欄可見，避免隱藏未完成的選擇。
+    $('findBases').querySelector('summary').hidden=!this.target||this.waiting
     const active=this.custom.filter(s=>!s.disabled)
     $('findRowsHead').hidden=!this.custom.length
     $('findCount').textContent='已選 '+active.length+' 條'

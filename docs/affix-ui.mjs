@@ -26,7 +26,8 @@ export class AffixPicker {
       this.commit([...this.picks.values()])
     }
   }
-  open(trade,game,rows,{index,commit}={}){
+  open(trade,game,rows,{index,commit,canTier}={}){
+    this.canTier=canTier
     this.index=index||affixIndex(trade)
     this.commit=commit||this.apply
     this.picks=new Map()
@@ -72,6 +73,7 @@ export class AffixPicker {
       const bilingual=entry.english&&/[a-z]/i.test($('affixSearch').value)
       b.append(node('small',affixKinds[kind]),node('span',bilingual?label+' · '+entry.english:label),node('strong'))
       if(entry.english)b.children[1].dataset.english=entry.english+(entry.label.match(/〔.+〕$/)?.[0]||'')
+      if(this.canTier?.(entry))b.firstChild.append(node('span','可選 T','tierAvailable'))
       list.append(b)
       this.shown++
     }
