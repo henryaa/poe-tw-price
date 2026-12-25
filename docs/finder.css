@@ -7,7 +7,7 @@
 }
 #itemButtons #openFinder{padding:0 2px;border:0;background:none;min-height:24px;font-size:13px}
 #itemButtons #openFinder:hover{text-decoration:underline}
-#finderBar,#findRowsHead,#findOptions summary,#findSelected,.findPick,.findLabel{
+#finderBar,#findOptions summary,#findSelected,.findPick{
  display:flex;align-items:center;justify-content:space-between;gap:8px
 }
 #finderBar{flex:none;padding:0 0 11px;margin:0 0 10px;border-bottom:1px solid var(--border)}
@@ -15,7 +15,7 @@
 #finderBar h2{font-size:18px}
 #finderBar button,#entryCommands button{white-space:nowrap}
 #finder{color:var(--paper);min-width:0}
-#finder label>small,.findLabel small,.findDemo small,.findPick small,#findSelected small,#findHelp,#findChoices p{
+#finder label>small,.findGroup>summary small,.findDemo small,.findPick small,#findSelected small,#findHelp,#findChoices p{
  color:var(--muted);font-weight:400;font-size:12px
 }
 #finder input:not([type=checkbox]),#finder select{height:36px;margin-top:4px;padding:6px 8px}
@@ -26,7 +26,9 @@
 .findTarget{grid-template-columns:minmax(0,1fr) minmax(0,1.85fr)}
 .findTrade{grid-template-columns:1.1fr .96fr 1fr;margin-top:10px}
 .findTrade select{font-size:13px}
-.findLabel{margin:16px 0 9px;color:var(--gold);font-weight:600;font-size:14px}
+#findStart .findGroup{margin-top:10px}
+#findStart summary{font-size:14px;font-weight:600}
+#findStart details[open]>summary{margin-bottom:5px}
 #findShortcuts{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
 #findShortcuts .chip{padding:7px 3px;min-height:39px;font-size:14px}
 .findDemo{position:relative;width:100%;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:3px;
@@ -51,7 +53,20 @@ body[data-theme=gilded] .findDemo:hover{background:linear-gradient(105deg,#47392
 #finder .findUnfractured{display:flex;align-items:center;gap:8px;width:fit-content;min-height:34px;margin-top:5px;cursor:pointer;color:var(--paper)}
 #findUnfractured{width:16px;height:16px;margin:0;accent-color:var(--jade);cursor:pointer}
 #finder .findUnfractured:has(:checked){color:var(--jade)}
-#finder .findUnfractured+.line{margin-top:5px}
+#findTradeGroup{margin-top:5px}
+#findTradeGroup>summary{font-size:14px;white-space:nowrap}
+#findTradeGroup>.findTrade{margin-top:4px}
+#findTradeGroup[open]>summary #findTradeBrief,#findTradeBrief:empty{display:none}
+#findTradeGroup>summary #findTradeBrief{min-width:0;overflow-wrap:anywhere;white-space:normal;border:0;padding:0}
+#findTradeBrief span{display:inline-block;max-width:100%}
+#findTradeBrief span:not(:last-child){margin-right:8px}
+#findSettings .heading{margin:6px 0 4px;padding-top:6px;gap:6px}
+#findSettings .heading h2{flex:1}
+#findConditionsToggle{display:flex;align-items:center;gap:7px;font:inherit;letter-spacing:inherit;color:inherit;min-height:34px;width:100%;white-space:nowrap}
+#findConditionsToggle[aria-expanded=true] small,#findConditionsCount:empty{display:none}
+#findConditionsCount{font-size:12px;font-weight:400;color:var(--muted);letter-spacing:normal;padding:0 6px;border:1px solid var(--border);border-radius:10px}
+#findConditionsToggle:hover{color:var(--gold)}
+#findPicked:not([open]):not([hidden])+#findHelp{display:none}
 #findOptions summary{border:1px solid var(--border);background:var(--field);padding:7px 9px;font-size:13px;min-height:36px;border-radius:4px}
 #findOptions summary:hover,#findOptions[open] summary{border-color:var(--gold)}
 #findOptions summary::-webkit-details-marker{display:none}
@@ -60,16 +75,15 @@ body[data-theme=gilded] .findDemo:hover{background:linear-gradient(105deg,#47392
 #findOptions[open] summary>span:last-child::after{content:"⌃"}
 #findQuick,#findRecentPicks{display:flex;flex-wrap:wrap;gap:5px 6px}
 #findQuick .chip,#findRecentPicks .chip{min-height:27px;padding:3px 8px;font-size:13px;line-height:1.4}
-#finder .heading:has(+.findGroup){margin-bottom:4px}
 .findGroup[open]+.findGroup{margin-top:6px}
-.findGroup summary{display:flex;align-items:center;gap:7px;min-height:32px;font-size:13px;color:var(--gold);list-style:none}
-.findGroup summary::-webkit-details-marker{display:none}
-.findGroup summary::after{content:"";width:7px;height:7px;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(45deg);margin:0 6px 4px auto}
-.findGroup[open] summary::after{transform:rotate(225deg);margin-block:4px 0}
-.findGroup summary:hover{color:var(--paper)}
-.findGroup summary>span:last-child{font-size:12px;color:var(--muted);padding:0 6px;border:1px solid var(--border);border-radius:10px}
+.findGroup>summary{display:flex;align-items:center;gap:7px;min-height:32px;font-size:13px;color:var(--gold);list-style:none}
+.findGroup>summary::-webkit-details-marker{display:none}
+.findGroup>summary::after,#findConditionsToggle::after{content:"";flex:none;width:7px;height:7px;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(45deg);margin:0 6px 4px auto}
+.findGroup[open]>summary::after,#findConditionsToggle[aria-expanded=true]::after{transform:rotate(225deg);margin-block:4px 0}
+.findGroup>summary:hover{color:var(--paper)}
+.findGroup>summary>span:last-child{font-size:12px;color:var(--muted);padding:0 6px;border:1px solid var(--border);border-radius:10px}
 #findBases summary{font-size:14px}
-#findBases summary>span:last-child{min-width:0;overflow-wrap:anywhere;border:none;padding:0;font-size:13px}
+#findBases #findBaseSummary{min-width:0;overflow-wrap:anywhere;border:none;padding:0;font-size:13px}
 #findBaseSlot{flex:none}
 #findBases[open] summary{margin-bottom:4px}
 #findBases:not([open]){border-bottom:1px solid var(--border)}
@@ -77,7 +91,11 @@ body[data-theme=gilded] .findDemo:hover{background:linear-gradient(105deg,#47392
 #affixList .tierAvailable{display:block;color:var(--jade);white-space:nowrap}
 #findRecentPicks .chip{max-width:100%;white-space:normal;text-align:left;overflow-wrap:anywhere}
 #findRecentPicks small{color:var(--muted);margin-right:6px}
-#findRowsHead{margin:11px 0 4px;font-size:12px;color:var(--muted);padding:6px 38px 4px 0;border-top:1px solid var(--border)}
+#findRowsHead{margin-top:6px;border-top:1px solid var(--border)}
+#findRowsHead small{margin-left:auto}
+#findRowsHead::after{margin-left:4px}
+#findPicked:not([open]) small{display:none}
+#findPicked:not([open]) #findRowsHead::after{margin-left:auto}
 #findHelp{margin:11px 0 1px}
 #findRows .mod{margin-top:4px}
 #findRows .modInfo{gap:3px 6px}
@@ -88,7 +106,7 @@ body[data-theme=gilded] .findDemo:hover{background:linear-gradient(105deg,#47392
 #findRows .mod.noRoll .affixRemove{grid-column:-2}
 #findRows .mod .affixRemove{font-size:20px;line-height:30px}
 @media(max-width:810px){
- .findGroup summary{min-height:38px}
+ .findGroup>summary{min-height:38px}
  #findQuick .chip,#findRecentPicks .chip{min-height:34px}
  #findName{font-size:16px}
  #findRows .modSub{margin-left:22px}
@@ -113,7 +131,8 @@ body[data-theme=gilded] .findDemo:hover{background:linear-gradient(105deg,#47392
 }
 @media(max-width:374px){
  #itemButtons,#entryCommands{gap:6px}
- #findRowsHead>span:last-child{display:none}
+ #findRowsHead small{display:none}
+ #findRowsHead::after{margin-left:auto}
  #itemButtons #openFinder,.entry #itemButtons .link{font-size:12px}
  #finder .findTrade select{font-size:12px}
  #finderBar .chip{font-size:12px;padding-inline:6px}

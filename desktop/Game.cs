@@ -112,7 +112,7 @@ namespace XingHeng {
         static bool CopyBlocked(){return Down(0x10)||Down(0x5b)||Down(0x5c)||Down(0x43);}
         // 在同一次開啟內確認寫入程式與序號再讀純文字，避免檢查後被其他程式替換。
         // null 表示暫時忙碌，可重讀同一序號。空字串只等下一次更新。
-        string ReadGameText(uint changed){
+        string ReadGameText(uint changed,bool allowOwnerless){
             CopyIssue="busy";
             if(!OpenClipboard(IntPtr.Zero))return null;
             try{
@@ -120,8 +120,13 @@ namespace XingHeng {
                 var owner=GetClipboardOwner();
                 uint writer;
                 CopyIssue="source";
-                if(owner==IntPtr.Zero||GetWindowThreadProcessId(owner,out writer)==0||writer!=pid)return "";
-                CopyIssue="format";
+                if(owner==IntPtr.Zero){
+                    // 有些遊戲複製不會提供擁有者視窗。先等同一個新序號穩定，再限快查核對完整結構。
+                    if(!allowOwnerless)return null;
+                }else{
+                    if(GetWindowThreadProcessId(owner,out writer)==0||writer!=pid)return "";
+                    CopyIssue="format";
+                }
                 var block=GetClipboardData(13); // CF_UNICODETEXT
                 if(block==IntPtr.Zero)return null;
                 var chars=(int)Math.Min(16001UL,GlobalSize(block).ToUInt64()/2);
@@ -135,10 +140,30 @@ namespace XingHeng {
                 int end=text.IndexOf('\0');
                 if(end<1)return "";
                 text=text.Substring(0,end);
+                if(owner==IntPtr.Zero)return CompleteItem(text)?text:"";
                 return Regex.IsMatch(text,@"(?m)^(?:稀有度|Rarity)\s*[:：]")?text:"";
             }finally{CloseClipboard();}
         }
-        public async Task<string> CopyOnce(int game){
+        internal static bool CompleteItem(string text){
+            if(String.IsNullOrEmpty(text)||text.Length>16000)return false;
+            string normalized=text.Replace("\r\n","\n");
+            if(Regex.IsMatch(normalized,@"[\x00-\x08\x0B-\x1F]"))return false;
+            var lines=normalized.Split('\n');
+            if(lines.Length<5)return false;
+            bool tw=Regex.IsMatch(lines[0],@"^物品種類 *[:：] *\S.{0,95}$");
+            if(!tw&&!Regex.IsMatch(lines[0],@"^Item Class *: *\S.{0,95}$"))return false;
+            if(!Regex.IsMatch(lines[1],tw?@"^稀有度 *[:：] *(普通|一般|魔法|稀有|傳奇|通貨|寶石|占卜卡|任務) *$":
+                @"^Rarity *: *(Normal|Magic|Rare|Unique|Currency|Gem|Divination Card|Quest) *$"))return false;
+            int split=lines[3]=="--------"?3:4;
+            if(lines.Length<=split+1||lines[split]!="--------")return false;
+            for(int i=2;i<lines.Length;i++){
+                string line=lines[i].Trim();
+                if(Regex.IsMatch(line,@"(?:物品種類|Item Class|^稀有度|^Rarity)\s*[:：]",RegexOptions.IgnoreCase))return false;
+                if(i<split&&(line.Length>160||!Regex.IsMatch(line,@"[\p{L}\p{N}]")))return false;
+            }
+            return Regex.IsMatch(lines[split+1],@"[\p{L}\p{N}]");
+        }
+        public async Task<string> CopyOnce(int game,bool quick=false){
             CopyIssue="keys";
             if(!Active()||CopyBlocked())return "";
             // 一代的鎖定快速鍵可能仍按著 Alt，不搶先放開使用者的按鍵。
@@ -169,13 +194,19 @@ namespace XingHeng {
             if(SendInput((uint)sequence.Count,sequence.ToArray(),40)!=(uint)sequence.Count)return "";
             CopyIssue="timeout";
             var elapsed=Stopwatch.StartNew();
-            uint rejected=before;
+            uint rejected=before,observed=before;
+            // 缺少擁有者時只接受送鍵後第一筆新序號，且必須在短時間內連續觀察到兩次。
+            uint firstChange=before;
             for(int i=0;i<50&&elapsed.ElapsedMilliseconds<900;i++){
                 await Task.Delay(18);
                 if(!Active())return "";
                 var changed=GetClipboardSequenceNumber();
                 if(changed==before||changed==rejected)continue;
-                var text=ReadGameText(changed);
+                bool stable=changed==observed;
+                if(firstChange==before)firstChange=changed;
+                observed=changed;
+                bool allowOwnerless=quick&&Game==2&&game==2&&stable&&changed==firstChange&&elapsed.ElapsedMilliseconds<=400;
+                var text=ReadGameText(changed,allowOwnerless);
                 if(text==null)continue;
                 if(text.Length>0){CopyIssue=null;return text;}
                 rejected=changed;

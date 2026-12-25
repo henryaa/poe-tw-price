@@ -31,6 +31,15 @@ class MarketHotkeyChecks {
         Check("Ctrl+Shift+G",82,6,false);
         Check("Shift+Space",32,4,true);
         Check("",32,4,false);
+        var complete=assembly.GetType("XingHeng.GameTarget").GetMethod("CompleteItem",BindingFlags.NonPublic|BindingFlags.Static);
+        Func<string,bool> item=s=>(bool)complete.Invoke(null,new object[]{s});
+        const string tw="物品種類: 可堆疊通貨\r\n稀有度: 通貨\r\n神聖石\r\n--------\r\n堆疊數量: 1/10";
+        const string en="Item Class: Boots\nRarity: Rare\nStorm Step\nGold Boots\n--------\nItem Level: 82";
+        if(!item(tw)||!item(en))throw new Exception("完整物品未通過");
+        foreach(string invalid in new[]{"", "一般文字", "稀有度: 稀有\n物品", tw+tw, tw+"\n"+en,
+            en.Replace("Rare","Test"),en.Replace("--------","---"),en.Replace("Item Level: 82",""),
+            en.Replace("Gold Boots",""),tw.Replace("稀有度","Rarity"),"其他文字\n"+tw,en+new string('a',16000)})
+            if(item(invalid))throw new Exception("不完整或多筆物品不應通過");
         Console.WriteLine("通過　Alt+C、Ctrl+Alt+C、組合鍵、過期訊息與整頁掃價預設鍵");
     }
 }

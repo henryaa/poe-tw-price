@@ -51,6 +51,7 @@ export class Finder extends StatRows {
     $('pickBases').onclick=()=>this.openBases()
     $('findBases').ontoggle=()=>{if(!$('findBases').open)this.closeList()}
     $('clearFinder').onclick=()=>this.reset()
+    $('findConditionsToggle').onclick=()=>this.showConditions($('findConditions').hidden)
     $('findRows').addEventListener('change',e=>{
       if(e.target.type==='checkbox'&&e.target.checked)this.remember([e.target.value])
     },{capture:true})
@@ -62,13 +63,22 @@ export class Finder extends StatRows {
     $('findRarity').onchange=()=>{this.refreshTiers();this.changed()}
     $('findOptions').ontoggle=()=>$('findOptions').querySelector('summary span:last-child').textContent=$('findOptions').open?'收合':'調整'
   }
+  showConditions(show){
+    $('findConditions').hidden=!show
+    $('findConditionsToggle').setAttribute('aria-expanded',String(show))
+  }
+  showRows(){
+    this.showConditions(true)
+    $('findPicked').open=true
+  }
   async prepare(market){
     if(market===this.market)return
     const index=finderIndex(market.game,await finderData(),market.db.trade)
     this.market=market
     this.index=index
     this.recentKey='finder.recent.v1.'+index.game
-    for(const [panel,key] of [[$('findSuggested'),'finder.suggested.v1.'+index.game],[$('findRecent'),this.recentKey]]){
+    for(const [id,section] of [['findSuggested','suggested'],['findRecent','recent'],['findTradeGroup','trade'],['findSlots','slots'],['findDemos','demos']]){
+      const panel=$(id),key='finder.'+section+'.v1.'+index.game
       panel.open=readSetting(key+'.open',true)!==false
       panel.ontoggle=()=>store(key+'.open',JSON.stringify(panel.open))
     }
@@ -84,6 +94,7 @@ export class Finder extends StatRows {
     this.target=null;this.lastRarity=''
     this.rowMap.clear();this.custom=[];this.scroll=0
     $('findRows').replaceChildren()
+    this.showRows()
     $('findBudget').value=''
     $('findUnfractured').checked=false
     $('findOptions').open=false
@@ -217,7 +228,10 @@ export class Finder extends StatRows {
     rarity.disabled=!!t?.name
     $('findSlot').value=t?.slot.code||''
     $('findBases').open=true
-    if(t){
+    if(!t){
+      $('findBaseSlot').textContent='裝備選擇'
+      $('findBaseSummary').textContent=''
+    }else{
       $('findBaseSlot').textContent=t.slot.label
       const label=$('findBaseSummary')
       const name=node('span',bases.length>1?bases.length+' 種底材':t.kind==='category'?'所有底材':targetName(t))
@@ -319,6 +333,7 @@ export class Finder extends StatRows {
       stat.disabled=false
       first??=this.rowMap.get(stat)
     }
+    if(first)this.showRows()
     if(!example)this.remember(entries.map(entry=>entry.id))
     this.changed()
     if(!example&&first){
@@ -349,10 +364,12 @@ export class Finder extends StatRows {
   }
   changed(){
     this.sync()
-    // 搜尋文字尚未套用時，保持底材欄可見，避免隱藏未完成的選擇。
-    $('findBases').querySelector('summary').hidden=!this.target||this.waiting
+    // 尚未套用的搜尋文字不能沿用舊底材摘要。
+    $('findPending').hidden=!this.waiting
+    $('findBaseSummary').hidden=this.waiting
     const active=this.custom.filter(s=>!s.disabled)
-    $('findRowsHead').hidden=!this.custom.length
+    $('findPicked').hidden=!this.custom.length
+    $('findConditionsCount').textContent=this.custom.length?String(active.length):''
     $('findCount').textContent='已選 '+active.length+' 條'
     const needsCheck=active.some(s=>s.tag==='property'&&!['property.ilvl','property.quality','property.links','property.rune_sockets','property.lvl'].includes(s.tradeId[0]))
     $('findHelp').hidden=!!this.custom.length&&!needsCheck
@@ -361,6 +378,17 @@ export class Finder extends StatRows {
       b.setAttribute('aria-pressed',String(active.some(s=>s.tradeId.includes(b.dataset.stat))))
     }
     $('findSummary').textContent=['findStatus','findListed','findCorrupt'].map(current).join(' · ')
+    const budget=$('findBudget').value
+    const coin=$('findCoin').value?current('findCoin'):''
+    const brief=[
+      $('findRarity').value&&current('findRarity'),
+      budget?'≤ '+budget+' '+(coin||'（請選通貨）'):coin,
+      $('findStatus').value!=='available'&&current('findStatus'),
+      $('findListed').value&&current('findListed'),
+      $('findCorrupt').value&&current('findCorrupt'),
+      $('findUnfractured').checked&&'沒有破裂'
+    ].filter(Boolean)
+    $('findTradeBrief').replaceChildren(...brief.map(value=>node('span',value)))
     if(this.visible)this.notify()
   }
   get summary(){
@@ -385,6 +413,8 @@ export class Finder extends StatRows {
     if(this.waiting)throw Error('請從清單挑選一項符合的裝備。')
     for(const input of $('finder').querySelectorAll('input:enabled')){
       if(!input.checkValidity()){
+        if(input.id==='findBudget')$('findTradeGroup').open=true
+        else this.showRows()
         input.reportValidity()
         throw Error(input.id==='findBudget'?'請填正數預算，或留白不限。':'請檢查指定條件的數值。')
       }
@@ -392,8 +422,15 @@ export class Finder extends StatRows {
     const build=t=>inMarket(findQuery(this.index,league,t,{currency:$('findCoin').value,budget:$('findBudget').value,
       rarity:$('findRarity').value,listed:$('findListed').value,status:$('findStatus').value,
       corrupted:$('findCorrupt').value,unfractured:$('findUnfractured').checked,rows:this.custom}),this.market.global,t.ref)
-    if(this.bases.length<2)return build(this.target)
-    const parts=this.bases.map(build)
-    return {...parts[0],parts}
+    try{
+      if(this.bases.length<2)return build(this.target)
+      const parts=this.bases.map(build)
+      return {...parts[0],parts}
+    }catch(error){
+      // 驗證失敗時展開需要修正的欄位，不改寫條件。
+      if($('findBudget').value&&!$('findCoin').value)$('findTradeGroup').open=true
+      else this.showRows()
+      throw error
+    }
   }
 }
