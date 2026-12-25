@@ -13,8 +13,8 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using Map = System.Collections.Generic.Dictionary<string, object>;
 
-[assembly: AssemblyTitle("星衡 · 映階")]
-[assembly: AssemblyVersion("1.8.5.0")]
+[assembly: AssemblyTitle("星衡 · 澄影")]
+[assembly: AssemblyVersion("1.8.6.0")]
 [assembly: AssemblyProduct("XingHeng")]
 [assembly: AssemblyCompany("henryaa")]
 
@@ -47,6 +47,9 @@ namespace XingHeng {
         readonly bool isolated;
         Options options=new Options();
         bool capturing,closed,regionNext,dialog,computing,international;
+        // 只保留同一遊戲的最後一次實體快查，不讓百科或截圖排入複製。
+        GameTarget quickTarget;
+        int queuedQuick=-1;
         string pobArchive;
         int selectedGame=2;
         readonly Stopwatch sinceOverlay=new Stopwatch();
@@ -54,7 +57,7 @@ namespace XingHeng {
         // 隔離驗收時不用全域熱鍵、系統匣或其他應用程式的視窗。
         internal PanelWindow(string profilePath,bool isolated){
             profile=profilePath;this.isolated=isolated;
-            Text="星衡　·　映階";
+            Text="星衡　·　澄影";
             Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
             BackColor=Color.FromArgb(16,15,13);
             StartPosition=FormStartPosition.CenterScreen;
@@ -69,7 +72,7 @@ namespace XingHeng {
                 hotkeys=new GameKeys(Triggered,s=>Reply(new {type="hotkeys",warning=s}),n=>{
                     if(n!=selectedGame)Reply(new {type="frontGame",game=n});
                 });
-                tray.Text="星衡 · 映階";
+                tray.Text="星衡 · 澄影";
                 tray.Icon=Icon;
                 tray.ContextMenuStrip=new ContextMenuStrip();
                 tray.ContextMenuStrip.Items.Add("開啟星衡",null,delegate{ShowMain();});
@@ -182,9 +185,9 @@ namespace XingHeng {
         }
         void DisplayLanguage(Map m){
             bool en=m.ContainsKey("english")&&true.Equals(m["english"]);
-            Text=en?"XingHeng · Tierlight | "+(international?"Global":"TW"):"星衡　·　映階　｜　"+(international?"國際服":"台服");
+            Text=en?"XingHeng · Reflection | "+(international?"Global":"TW"):"星衡　·　澄影　｜　"+(international?"國際服":"台服");
             if(tray.ContextMenuStrip==null)return;
-            tray.Text=en?"XingHeng · Tierlight":"星衡 · 映階";
+            tray.Text=en?"XingHeng · Reflection":"星衡 · 澄影";
             string[] names=en?new[]{"Open XingHeng","Tools","Price alerts","Exit"}:new[]{"開啟星衡","查價工具","裝備追價","結束星衡"};
             for(int i=0;i<names.Length;i++)tray.ContextMenuStrip.Items[i].Text=names[i];
         }
@@ -207,7 +210,7 @@ namespace XingHeng {
         async Task CheckVersion(){
             using(var http=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false})){
                 http.Timeout=TimeSpan.FromSeconds(12);http.MaxResponseContentBufferSize=500000;
-                http.DefaultRequestHeaders.UserAgent.ParseAdd("XingHeng/1.8.5");
+                http.DefaultRequestHeaders.UserAgent.ParseAdd("XingHeng/1.8.6");
                 var raw=await http.GetStringAsync("https://api.github.com/repos/henryaa/poe-tw-price/releases/latest");
                 var data=(Map)json.DeserializeObject(raw);
                 string tag=(string)data["tag_name"];
@@ -436,7 +439,12 @@ namespace XingHeng {
             finally{dialog=false;}
         }
         async void Triggered(int kind,GameTarget target){
-            if(capturing||closed||dialog||isolated||!target.Active())return;
+            if(closed||dialog||isolated||!target.Active())return;
+            if(capturing){
+                if((kind==0||kind==1)&&quickTarget!=null&&quickTarget.Handle==target.Handle&&quickTarget.Active())
+                    queuedQuick=kind;
+                return;
+            }
             capturing=true;
             // 上次浮窗的最後一幀可能還蓋在物品格上。等待合成器更新後仍然只擷取一張。
             var needClear=floating.Visible||(sinceOverlay.IsRunning&&sinceOverlay.ElapsedMilliseconds<100)||
@@ -493,13 +501,21 @@ namespace XingHeng {
                     ShowPanel(target,true);
                     Reply(new {type="menu",game});
                 }else{
-                    // 連續查價時，先讓遊戲重新取得被上一個浮窗遮住的物品提示。
-                    if(needClear)await Task.Delay(52);
-                    if(closed||!target.Active())return;
-                    var text=await target.CopyOnce(game);
-                    if(closed||!target.Active())return;
-                    ShowPanel(target,kind==1);
-                    Reply(new {type="item",text,game,issue=target.CopyIssue});
+                    quickTarget=target;
+                    try{
+                        // 先等浮窗退出。等待期間連按只需要擷取一次。
+                        if(needClear)await Task.Delay(52);
+                        while(!closed&&!dialog&&target.Active()){
+                            if(queuedQuick>=0){kind=queuedQuick;queuedQuick=-1;}
+                            var text=await target.CopyOnce(game,true);
+                            if(closed||dialog||!target.Active())return;
+                            // 舊一次完成後才重取基準序號，避免兩次複製相互搶讀。
+                            if(queuedQuick>=0)continue;
+                            ShowPanel(target,kind==1);
+                            Reply(new {type="item",text,game,issue=target.CopyIssue});
+                            return;
+                        }
+                    }finally{quickTarget=null;queuedQuick=-1;}
                 }
             }catch(Exception ex){
                 if(!closed){

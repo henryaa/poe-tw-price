@@ -194,8 +194,15 @@ function render(keepAffixes=false){
   if(!keepAffixes)entryFields.scrollTop=0
   results.idle()
 }
-function parse(text,commit=true,opts={}){
+const mainView=document.querySelector('main')
+function clearCopyFailure(){
   setText($('copyWarning'),'')
+  $('copyRecovery').hidden=true
+  mainView.hidden=false
+}
+$('restoreItem').onclick=()=>{clearCopyFailure();results.idle()}
+function parse(text,commit=true,opts={}){
+  clearCopyFailure()
   if(commit&&text!==currentText)$('filterFold').open=false
   currentText=text
   if($('input').value!==text)$('input').value=text
@@ -215,7 +222,13 @@ function parse(text,commit=true,opts={}){
   }
   error(failure)
 }
-async function switchGame(num){
+// 等到市場、裝備和詞庫都可使用，才能接收切換期間最後送達的物品。
+let gameReady
+function switchGame(num){
+  clearCopyFailure()
+  return gameReady=loadGame(num)
+}
+async function loadGame(num){
   if(num!==game&&$('utility').open)$('utility').close()
   const token=++loading
   utility.reference.hide()
@@ -257,6 +270,7 @@ async function switchGame(num){
   }
 }
 function search(external=false){
+  if(mainView.hidden)return
   try{
     const query=currentQuery()
     if(!finder.visible&&editing&&sheet){
@@ -345,22 +359,32 @@ async function onDesktop(msg){
   if(!['item','menu','ocr','ocrError','boardImage'].includes(msg.type))return
   const copyFailure=msg.type==='item'&&!msg.text?
     (copyIssues[msg.issue]||'未複製到物品。請確認游標位置及遊戲權限，或手動貼上。'):''
-  if(copyFailure){
-    record(copyFailure)
-    if(currentText.trim()||finder.visible||$('board').open){
-      const warning='本次快查失敗，畫面仍是上一筆。'+copyFailure
-      setText($('copyWarning'),warning)
-      if(document.querySelector('dialog[open]'))toast(warning)
-      return
-    }
-  }else if(msg.type==='item'){
-    setText($('copyWarning'),'')
-  }
   const serial=++eventSerial
-  if((msg.game===1||msg.game===2)&&prefs.autoGame&&msg.game!==game){
+  if(copyFailure)record(copyFailure)
+  if(!copyFailure&&(msg.game===1||msg.game===2)&&prefs.autoGame&&msg.game!==game){
     if(!await switchGame(msg.game))return
-  }else if(!market&&pending[game])await pending[game]
+  }else if(!market)await gameReady
   if(serial!==eventSerial||!market)return
+  if(copyFailure){
+    // 使上一件查詢失效，包含遲到的掛單、續讀和跨服參考。保留手動編輯與找裝備。
+    const warning='本次快查失敗。'+copyFailure
+    const dialog=document.querySelector('dialog[open]')
+    const previous=!!currentText.trim()&&!editing&&!finder.visible
+    if(!finder.visible){
+      cancelLocation()
+      results.idle()
+      if(previous)blank('這次沒有讀到物品',copyFailure)
+    }
+    mainView.hidden=previous
+    $('copyRecovery').hidden=!previous
+    if(currentText.trim()||finder.visible||dialog)setText($('copyWarning'),warning)
+    else error(copyFailure)
+    if(dialog)toast(warning)
+    window.scrollTo(0,0)
+    return
+  }
+  const recovering=mainView.hidden
+  if(msg.type==='item')clearCopyFailure()
   for(const dialog of document.querySelectorAll('dialog[open]')){
     if(dialog.id==='board'&&msg.type==='boardImage')continue
     if(dialog.id==='utility'&&['ocr','ocrError','menu'].includes(msg.type))continue
@@ -369,13 +393,13 @@ async function onDesktop(msg){
   if(msg.type==='boardImage'){board.open(msg);return}
   if(msg.type==='menu'){utility.open(game===2?'quick':'search');return}
   if(msg.type==='ocr'||msg.type==='ocrError'){record(msg.type==='ocr'?'已取得本機辨識結果':'本機辨識失敗');utility.scan(msg);return}
-  if(msg.text&&msg.text===currentText&&sheet&&!finder.visible&&!editing&&
-    (results.pending||results.res&&Date.now()-results.res.time<30000)){
+  const same=msg.text&&msg.text===currentText&&sheet&&!finder.visible&&!editing
+  if(same&&(results.pending||results.res&&Date.now()-results.res.time<30000)){
     toast(results.pending?'正在查詢同一件物品，已接回原進度。':'已保留同一件物品的條件與掛單。可按「重查」更新。')
     return
   }
-  parse(msg.text||'')
-  if(copyFailure){error(copyFailure);return}
+  if(same&&recovering)results.idle()
+  else parse(msg.text||'')
   if(!international&&prefs.instant&&sheet?.known&&!sheet.unid&&!sheet.limited&&(sheet.unique||sheet.bulk||sheet.gem||sheet.waystone||sheet.tablet))search()
   window.scrollTo(0,0)
 }

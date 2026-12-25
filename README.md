@@ -1,4 +1,11 @@
-# 星衡 · 映階 v1.8.5
+# 星衡 · 澄影 v1.8.6
+
+## v1.8.6《澄影》Ctrl＋D 連按與找裝備收合
+
+- Windows 版在同一個遊戲視窗連按快查鍵時，只保留最後一次等待中的快查。切換到 PoE 2 時，等物品與詞綴資料就緒後再處理最後收到的物品。
+- 改善 PoE 2 複製物品後沒有剪貼簿擁有者視窗的情況。只有遊戲仍在前景、短時間內出現穩定的新資料，且文字符合物品格式，才會接受。若來源是其他程式，仍會拒絕讀取。
+- 換物品時若快查失敗，星衡會隱藏上一件物品，並清除舊掛單。按「回到上一件物品」可恢復原條件。若仍讀不到，請等物品說明出現後按 Ctrl＋Alt＋C，再到星衡按 Ctrl＋V。
+- 「找裝備」可收起「交易條件」，稀有度、最高單價、計價通貨和「沒有破裂」仍然生效。「常用部位」、「試用搭配」、「指定條件」和已選詞綴清單也能分別收合。
 
 ## v1.8.5《映階》找裝備的附加傷害可選 T 級
 
@@ -28,7 +35,7 @@
 ## v1.8.1《拾光》快速查價修正
 
 - Windows 版連續按 Ctrl+D 查不同物品時，會等上一個浮窗收起。若遊戲稍晚才寫入物品文字，星衡會短暫等候，每次快查只送一次複製鍵。
-- 若讀取失敗，畫面會標明仍在顯示上一筆，保留原本的條件和掛單。請等物品說明出現後再試，或到「更多 → 設定 → 本次執行記錄」查看原因。
+- v1.8.1 讀取失敗時曾保留上一筆掛單。自 v1.8.6 起會隱藏舊物品並清除掛單。請等物品說明出現後再試，或到「更多 → 設定 → 本次執行記錄」查看原因。
 
 ## v1.8.0《澄光》
 
@@ -44,7 +51,7 @@
 
 [下載 Windows 安裝版](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-Setup-x64.exe)　·　[免安裝 ZIP](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-win-x64.zip)　·　[手機與電腦網頁版](https://henryaa.github.io/poe-tw-price/)　·　[發行紀錄與校驗檔](https://github.com/henryaa/poe-tw-price/releases/latest)
 
-**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[v1.8.5 離線 PDF，24 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.8.5/XingHeng-Manual-v1.8.5.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
+**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[v1.8.6 離線 PDF，24 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.8.6/XingHeng-Manual-v1.8.6.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
 
 第一次使用可從[第一件裝備查價](https://henryaa.github.io/poe-tw-price/manual/#price)開始。想買裝備時，可先[直接找裝備](https://henryaa.github.io/poe-tw-price/manual/#finder)，再看[詞綴 T 級](https://henryaa.github.io/poe-tw-price/manual/#tiers)、[定位購買](https://henryaa.github.io/poe-tw-price/manual/#buy)、[預算追價](https://henryaa.github.io/poe-tw-price/manual/#watch)和[換裝比較](https://henryaa.github.io/poe-tw-price/manual/#compare)。
 
@@ -194,7 +201,7 @@ D、C、Ex 優先列最近完整小時，其餘有資料的通貨採近 24 小�
 ## 第一次使用
 
 1. Windows 10 或 11 x64 需有 .NET Framework 4.8 與 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。兩種下載檔都未簽章，建議先比對發行頁 `SHA256SUMS.txt`。
-2. 安裝版可選位置，會建立 `XingHeng\v1.8.5`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
+2. 安裝版可選位置，會建立 `XingHeng\v1.8.6`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
 3. 選好 PoE 1 或 PoE 2 及台服聯盟。桌面版會載入聯盟清單，失敗時使用內建清單。兩代分別保留聯盟偏好，網頁版可手動輸入新聯盟名稱。
 4. 將游標移到遊戲物品上按 **Ctrl + D**。若遊戲有不同執行權限或使用獨佔全螢幕，可改用視窗化，或在遊戲按 **Ctrl + C** 再回星衡按 **Ctrl + V**。二代建議用 **Ctrl + Alt + C** 複製進階說明。直接輸入繁中全名也能查價。
 
