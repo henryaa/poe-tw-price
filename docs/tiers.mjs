@@ -120,17 +120,30 @@ const references={
   pseudo_total_lightning_resistance:'#%tolightningresistance',pseudo_total_chaos_resistance:'#%tochaosresistance',
   pseudo_total_strength:'#tostrength',pseudo_total_dexterity:'#todexterity',pseudo_total_intelligence:'#tointelligence'
 }
+// 只對確定是同一段傷害的兩端取平均，不能把機率和投射物數量混在一起。
+const damageRange=/^(?:adds#to#(?:cold|fire|lightning|physical)damage(?:toattacks)?|alliesinyourpresencedeal#to#addedattack(?:cold|fire|lightning|physical)damage|#to#physicalthornsdamage)$/
+// 交易詞綴與階級表的文字版本不同，以已核對的交易代碼對應，不做模糊比對。
+const tierAliases={
+  'explicit.stat_2463230181':'bowattackshave#%surpassingchancetofireanadditionalprojectile',
+  'explicit.stat_2321178454':'#%surpassingchancetopierceatarget',
+  'explicit.stat_2045949233':'#%surpassingchanceforslamskillsyouuseyourselftocauseanaftershock',
+  'explicit.stat_239367161':'causes#%increasedstunbuildup',
+  'explicit.stat_791928121':'causes#%increasedstunbuildup'
+}
 const tierIndexes=new WeakMap()
 function patternsById(db,trade){
   if(tierIndexes.has(trade))return tierIndexes.get(trade)
   const map=new Map()
   for(const [label,ids] of Object.entries(trade.labels)){
     const pattern=db.mods[label]?.toLowerCase().replace(/[\s+]/g,'')
-    if(!pattern||pattern.split('#').length!==2)continue
+    if(!pattern||(pattern.split('#').length!==2&&!damageRange.test(pattern)))continue
     for(const id of ids)if(id.startsWith('explicit.')){
       map.set(id,map.has(id)&&map.get(id)!==pattern?null:pattern)
     }
   }
+  for(const [id,pattern] of Object.entries(tierAliases))if(map.has(id))map.set(id,pattern)
+  // 地圖稀有度與裝備稀有度的舊譯名相同，但交易代碼和階級池不同。
+  for(const [id] of trade.season?.maps||[])map.delete(id)
   for(const [id,pattern] of Object.entries(references))map.set('pseudo.'+id,pattern)
   tierIndexes.set(trade,map)
   return map
@@ -147,20 +160,29 @@ export function tierRanges(db,trade,bases){
   if(!pools.size)return null
   const patterns=patternsById(db,trade),tables=new Map()
   for(const pool of pools)for(const index of db.tiers.pools[pool]){
-    const [pattern,code,,bounds]=db.tiers.rows[index]
-    if(bounds.length!==2)continue
+    let [pattern,code,,bounds]=db.tiers.rows[index]
+    if(pattern==='grenadeskillshave#cooldownuses')pattern='grenadeskillshave#cooldownuse'
+    if(pattern==='#%chanceforspellskillstofire#additionalprojectiles'){
+      // 交易條件固定「額外 2 個」，只有機率可填。
+      if(bounds[2]!==2||bounds[3]!==2)continue
+      pattern='#%chanceforspellskillstofire2additionalprojectiles'
+      bounds=bounds.slice(0,2)
+    }
+    if(bounds.length!==(damageRange.test(pattern)?4:2))continue
     if(!tables.has(pattern))tables.set(pattern,new Map())
     const table=tables.get(pattern),prev=table.get(code)
     // 同一部位的不同底材若在同級有不同數值，指定底材後才提供該級。
     if(!table.has(code))table.set(code,bounds)
-    else if(prev&&(prev[0]!==bounds[0]||prev[1]!==bounds[1]))table.set(code,null)
+    else if(prev&&prev.some((n,i)=>n!==bounds[i]))table.set(code,null)
   }
   const choices=new Map()
   for(const [pattern,table] of tables){
     const list=[]
     for(const [code,bounds] of table)if(bounds){
-      const [min,max]=bounds
-      list.push({code,min,max,tier:'T'+code.slice(1),kind:kinds[code[0]]})
+      // [最小傷害低值、高值，最大傷害低值、高值]。保留半點，避免排除邊界值。
+      const [lo,hi,endLo,endHi]=bounds,average=bounds.length===4
+      const min=average?(lo+endLo)/2:lo,max=average?(hi+endHi)/2:hi
+      list.push({code,min,max,average,tier:'T'+code.slice(1),kind:kinds[code[0]]})
     }
     list.sort((a,b)=>a.code[0].localeCompare(b.code[0])||Number(a.code.slice(1))-Number(b.code.slice(1)))
     if(list.length)choices.set(pattern,list)

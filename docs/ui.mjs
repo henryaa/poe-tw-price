@@ -3,7 +3,7 @@ import {gradeStyle} from './tiers.mjs'
 export const $=id=>document.getElementById(id)
 export const native=location.host==='xingheng.local'?window.chrome?.webview:null
 export const repo='https://github.com/henryaa/poe-tw-price'
-export const version='1.8.4'
+export const version='1.8.5'
 const history=[]
 export function record(line){
   if(line)history.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+'　'+line)
@@ -88,7 +88,8 @@ export function conditionText(row){
   const type=row.querySelector('.affixType')?.textContent
   const mode=row.querySelector('select:not([data-edge])')?.selectedOptions[0]?.textContent
   const unit=type&&name.endsWith('（%）')&&(min||max)?'%':''
-  return [type?type+' ·':'',unit?name.slice(0,-3):name,mode,min?'≥ '+min+unit:'',max?'≤ '+max+unit:''].filter(Boolean).join(' ')
+  const note=(min||max)&&row.querySelector('.tierNote')?.textContent
+  return [type?type+' ·':'',unit?name.slice(0,-3):name,mode,note,min?'≥ '+min+unit:'',max?'≤ '+max+unit:''].filter(Boolean).join(' ')
 }
 export function error(message){setText($('error'),message)}
 let noticeTimer

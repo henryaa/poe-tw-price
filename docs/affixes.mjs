@@ -55,6 +55,8 @@ export function affixIndex(trade){
     const label=(labels[id]||text).replace(/\s*\n\s*/g,' ／ ').trim().replaceAll('物裡','物理')
     const priority=common.indexOf(id)
     const terms=[...new Set([normalize(label),term])]
+    // 「攻擊附加冰冷傷害」也能找到「攻擊附加#至#冰冷傷害」。
+    if(/#\s*至\s*#/.test(text))terms.push(normalize(text.replace(/#\s*至\s*#/,'')))
     if(kind==='pseudo'&&!terms[0].startsWith('總'))terms.push('總'+term)
     if(/^(?:總|增加)/.test(term))terms.push(term.replace(/^(?:總|增加)/,''))
     types.add(kind)

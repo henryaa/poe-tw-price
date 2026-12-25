@@ -68,6 +68,13 @@ body[data-theme=gilded] .findDemo:hover{background:linear-gradient(105deg,#47392
 .findGroup[open] summary::after{transform:rotate(225deg);margin-block:4px 0}
 .findGroup summary:hover{color:var(--paper)}
 .findGroup summary>span:last-child{font-size:12px;color:var(--muted);padding:0 6px;border:1px solid var(--border);border-radius:10px}
+#findBases summary{font-size:14px}
+#findBases summary>span:last-child{min-width:0;overflow-wrap:anywhere;border:none;padding:0;font-size:13px}
+#findBaseSlot{flex:none}
+#findBases[open] summary{margin-bottom:4px}
+#findBases:not([open]){border-bottom:1px solid var(--border)}
+#findRows .tierManual{font-size:12px;color:var(--muted)}
+#affixList .tierAvailable{display:block;color:var(--jade);white-space:nowrap}
 #findRecentPicks .chip{max-width:100%;white-space:normal;text-align:left;overflow-wrap:anywhere}
 #findRecentPicks small{color:var(--muted);margin-right:6px}
 #findRowsHead{margin:11px 0 4px;font-size:12px;color:var(--muted);padding:6px 38px 4px 0;border-top:1px solid var(--border)}

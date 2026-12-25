@@ -103,7 +103,7 @@ namespace XingHeng {
                 using(var http=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false,
                     AutomaticDecompression=DecompressionMethods.GZip|DecompressionMethods.Deflate})){
                     http.Timeout=TimeSpan.FromSeconds(18);http.MaxResponseContentBufferSize=8000000;
-                    http.DefaultRequestHeaders.UserAgent.ParseAdd("XingHeng/1.8.4 (https://github.com/henryaa/poe-tw-price)");
+                    http.DefaultRequestHeaders.UserAgent.ParseAdd("XingHeng/1.8.5 (https://github.com/henryaa/poe-tw-price)");
                     using(var resp=await http.GetAsync("https://poe2db.tw/tw/poe_build?name="+Uri.EscapeDataString(name))){
                         if(!resp.IsSuccessStatusCode)throw new InvalidOperationException("編年史未提供公開配裝（"+(int)resp.StatusCode+"）。請確認公開狀態或匯入本機檔。");
                         var html=await resp.Content.ReadAsStringAsync();

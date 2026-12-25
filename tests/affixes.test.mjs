@@ -26,6 +26,11 @@ for(const game of [2,1]){
     assert.ok(findAffixes(idx,'混沌 抗性','implicit').some(e=>e.id==='implicit.stat_2923486259'))
     assert.ok(findAffixes(idx,'ES').some(e=>e.label.includes('能量護盾')))
     assert.equal(idx.kinds.includes('desecrated'),game===2)
+    if(game===2){
+      for(const term of ['攻擊附加冰冷傷害','攻擊附加#至#冰冷傷害','攻擊附加 冰冷傷害'])
+        assert.equal(findAffixes(idx,term)[0].id,'explicit.stat_4067062424')
+      assert.equal(findAffixes(idx,'附加冰冷傷害')[0].id,'explicit.stat_1037193709')
+    }
     assert.equal(findAffixes(idx,'未收錄的虛構詞綴').length,0)
   })
   test('PoE '+game+' 自選條件會套用到查價、官方網址、追價與底材名稱搜尋',()=>{
