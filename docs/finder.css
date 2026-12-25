@@ -58,8 +58,18 @@ body[data-theme=gilded] .findDemo:hover{background:linear-gradient(105deg,#47392
 #findOptions summary>span:last-child{color:var(--gold);white-space:nowrap}
 #findOptions summary>span:last-child::after{content:"⌄";margin-left:5px}
 #findOptions[open] summary>span:last-child::after{content:"⌃"}
-#findQuick{display:flex;flex-wrap:wrap;gap:5px 6px}
-#findQuick .chip{min-height:27px;padding:3px 8px;font-size:13px;line-height:1.4}
+#findQuick,#findRecentPicks{display:flex;flex-wrap:wrap;gap:5px 6px}
+#findQuick .chip,#findRecentPicks .chip{min-height:27px;padding:3px 8px;font-size:13px;line-height:1.4}
+#finder .heading:has(+.findGroup){margin-bottom:4px}
+.findGroup[open]+.findGroup{margin-top:6px}
+.findGroup summary{display:flex;align-items:center;gap:7px;min-height:32px;font-size:13px;color:var(--gold);list-style:none}
+.findGroup summary::-webkit-details-marker{display:none}
+.findGroup summary::after{content:"";width:7px;height:7px;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(45deg);margin:0 6px 4px auto}
+.findGroup[open] summary::after{transform:rotate(225deg);margin-block:4px 0}
+.findGroup summary:hover{color:var(--paper)}
+.findGroup summary>span:last-child{font-size:12px;color:var(--muted);padding:0 6px;border:1px solid var(--border);border-radius:10px}
+#findRecentPicks .chip{max-width:100%;white-space:normal;text-align:left;overflow-wrap:anywhere}
+#findRecentPicks small{color:var(--muted);margin-right:6px}
 #findRowsHead{margin:11px 0 4px;font-size:12px;color:var(--muted);padding:6px 38px 4px 0;border-top:1px solid var(--border)}
 #findHelp{margin:11px 0 1px}
 #findRows .mod{margin-top:4px}
@@ -71,7 +81,8 @@ body[data-theme=gilded] .findDemo:hover{background:linear-gradient(105deg,#47392
 #findRows .mod.noRoll .affixRemove{grid-column:-2}
 #findRows .mod .affixRemove{font-size:20px;line-height:30px}
 @media(max-width:810px){
- #findQuick .chip{min-height:34px}
+ .findGroup summary{min-height:38px}
+ #findQuick .chip,#findRecentPicks .chip{min-height:34px}
  #findName{font-size:16px}
  #findRows .modSub{margin-left:22px}
  #findOptions summary,#finder .findTrade select,#finder .findTrade input,#finder .findTarget select,#finder .findTarget input{min-height:40px}

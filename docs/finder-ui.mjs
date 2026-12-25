@@ -1,13 +1,14 @@
-import {$,button,choices,conditionText,native,node,showDialog,toast} from './ui.mjs'
+import {$,button,choices,conditionText,native,node,readSetting,showDialog,store,toast} from './ui.mjs'
 import {StatRows} from './filters.mjs'
 import {inMarket,international} from './realm.mjs'
 import {tierRanges} from './tiers.mjs'
-import {extraRow,sameTradeIds} from './affixes.mjs'
+import {affixKinds,extraRow,sameTradeIds} from './affixes.mjs'
 import {ages} from './analysis.mjs'
 import {coinChoices,corruptions,finderIndex,finderStats,findQuery,findTargets,listings,quickStats,rarities,targetName} from './finder.mjs'
 
 const common=['armour.boots','accessory.ring','accessory.amulet','armour.gloves','armour.helmet','armour.chest','accessory.belt','armour.shield','weapon.bow','weapon.crossbow','weapon.wand','weapon.spear','weapon.sceptre','weapon.twosword']
 const current=id=>$(id).selectedOptions[0]?.textContent
+const recentLimit=5
 const describe=t=>t.kind==='category'?'所有底材':t.kind==='unique'?'傳奇 · '+(t.base||'所有底材'):'底材 · '+t.slot.label
 let dataPromise
 export function finderData(){
@@ -49,6 +50,9 @@ export class Finder extends StatRows {
     $('removeTarget').onclick=()=>this.select(this.target.slot.target)
     $('pickBases').onclick=()=>this.openBases()
     $('clearFinder').onclick=()=>this.reset()
+    $('findRows').addEventListener('change',e=>{
+      if(e.target.type==='checkbox'&&e.target.checked)this.remember([e.target.value])
+    },{capture:true})
     $('findAdd').onclick=()=>this.picker.open(null,this.index.game,this.rowMap.keys(),{
       index:this.stats,commit:entries=>this.add(entries)
     })
@@ -62,6 +66,13 @@ export class Finder extends StatRows {
     const index=finderIndex(market.game,await finderData(),market.db.trade)
     this.market=market
     this.index=index
+    this.recentKey='finder.recent.v1.'+index.game
+    for(const [panel,key] of [[$('findSuggested'),'finder.suggested.v1.'+index.game],[$('findRecent'),this.recentKey]]){
+      panel.open=readSetting(key+'.open',true)!==false
+      panel.ontoggle=()=>store(key+'.open',JSON.stringify(panel.open))
+    }
+    const saved=readSetting(this.recentKey,[])
+    this.recent=Array.isArray(saved)?saved.filter(id=>typeof id==='string').slice(0,recentLimit):[]
     const slots=[...index.slots.values()]
     choices($('findSlot'),[['','全部類別'],...slots.map(s=>[s.code,s.label])],'')
     const chips=common.map(code=>index.slots.get(code)).filter(Boolean).slice(0,12)
@@ -231,20 +242,42 @@ export class Finder extends StatRows {
         if(!this.stats.byId.has(stat.tradeId[0])){this.removeCustom(stat,false);removed++}
       }
       if(removed)toast('已移除不適用於此部位的 '+removed+' 項裝備數值。')
-      const quick=quickStats(t.slot.code,this.stats)
-      $('findQuick').replaceChildren(...quick.map(([title,id])=>{
-        const b=button(title,()=>{
-          const stat=this.custom.find(s=>s.tradeId.includes(id))
-          if(stat&&!stat.disabled){stat.disabled=true;this.changed()}
-          else this.add([this.stats.byId.get(id)])
-        },'chip')
-        b.dataset.stat=id
-        b.title=this.stats.byId.get(id).label
-        return b
-      }))
+      this.quick=new Map(quickStats(t.slot.code,this.stats).map(([title,id])=>[id,title]))
+      $('findQuickCount').textContent=this.quick.size
+      $('findQuick').replaceChildren(...Array.from(this.quick.keys(),id=>this.statButton(this.stats.byId.get(id))))
+      this.renderRecent()
     }
     this.changed()
     if(this.visible)document.querySelector('.entryFields').scrollTop=0
+  }
+  statButton(entry){
+    const title=this.quick.get(entry.id)
+    const b=button(title||'',()=>{
+      const stat=this.custom.find(s=>sameTradeIds(s.tradeId,entry.ids))
+      if(stat&&!stat.disabled){stat.disabled=true;this.changed()}
+      else this.add([entry])
+    },'chip')
+    if(!title){
+      const label=node('span',entry.label)
+      if(entry.english)label.dataset.english=entry.english+(entry.label.match(/〔.+〕$/)?.[0]||'')
+      if(entry.kind!=='property')b.append(node('small',affixKinds[entry.kind]))
+      b.append(label)
+    }
+    b.dataset.stat=entry.id
+    b.title=entry.label
+    return b
+  }
+  remember(ids){
+    // 只保留條件代碼，重新加入時不帶入上次的數值。
+    this.recent=[...new Set([...ids].reverse().concat(this.recent))].slice(0,recentLimit)
+    store(this.recentKey,JSON.stringify(this.recent))
+    this.renderRecent()
+  }
+  renderRecent(){
+    const entries=new Set(this.recent.map(id=>this.stats.byId.get(id)).filter(Boolean))
+    $('findRecent').hidden=!entries.size
+    $('findRecentCount').textContent=entries.size
+    $('findRecentPicks').replaceChildren(...Array.from(entries,entry=>this.statButton(entry)))
   }
   refreshTiers(){
     const t=this.target
@@ -253,7 +286,7 @@ export class Finder extends StatRows {
     const bases=this.bases.length?this.bases.map(b=>b.ref):this.index.targets.filter(x=>x.slot===t.slot&&x.kind==='base').map(x=>x.ref)
     this.ranges=tierRanges(this.equipment(),this.market.db.trade,bases)
   }
-  add(entries,focus=true){
+  add(entries,{example=false}={}){
     let first
     for(const entry of entries){
       let stat=this.custom.find(s=>sameTradeIds(s.tradeId,entry.ids))
@@ -265,8 +298,9 @@ export class Finder extends StatRows {
       stat.disabled=false
       first??=this.rowMap.get(stat)
     }
+    if(!example)this.remember(entries.map(entry=>entry.id))
     this.changed()
-    if(focus&&first){
+    if(!example&&first){
       first.row.scrollIntoView({block:'nearest'})
       const ctl=matchMedia('(max-width:810px)').matches?first.ck:first.fields[0]||first.ck
       ctl.focus({preventScroll:true})
@@ -283,7 +317,7 @@ export class Finder extends StatRows {
     this.select(this.index.slots.get(code).target)
     const pairs=code==='armour.boots'?[['pseudo.pseudo_increased_movement_speed',30],['property.es',170],['pseudo.pseudo_total_elemental_resistance',45]]:
       [['pseudo.pseudo_total_chaos_resistance',20],['pseudo.pseudo_number_of_empty_prefix_mods',1]]
-    this.add(pairs.map(([key])=>this.stats.byId.get(key)),false)
+    this.add(pairs.map(([key])=>this.stats.byId.get(key)),{example:true})
     for(const [index,[,n]] of pairs.entries()){
       const stat=this.custom[index]
       stat.roll.min=n
@@ -300,7 +334,9 @@ export class Finder extends StatRows {
     const needsCheck=active.some(s=>s.tag==='property'&&!['property.ilvl','property.quality','property.links','property.rune_sockets','property.lvl'].includes(s.tradeId[0]))
     $('findHelp').hidden=!!this.custom.length&&!needsCheck
     $('findHelp').textContent=needsCheck?(native&&!international?'官網數值可能含品質加成，這裡會再核對掛單的實際面板。':'官網數值可能含品質加成，請打開掛單核對裝備目前的數值。'):'點選常用條件，再填下限或上限。沒有指定詞綴也能搜尋。'
-    for(const b of $('findQuick').children)b.setAttribute('aria-pressed',String(active.some(s=>s.tradeId.includes(b.dataset.stat))))
+    for(const b of $('findSettings').querySelectorAll('#findQuick button,#findRecentPicks button')){
+      b.setAttribute('aria-pressed',String(active.some(s=>s.tradeId.includes(b.dataset.stat))))
+    }
     $('findSummary').textContent=['findStatus','findListed','findCorrupt'].map(current).join(' · ')
     if(this.visible)this.notify()
   }
