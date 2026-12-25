@@ -1,4 +1,10 @@
-# 星衡 · 澄鏡 v1.8.3
+# 星衡 · 拾序 v1.8.4
+
+## v1.8.4《拾序》找裝備記住最近 5 個條件
+
+- 在「找裝備」選好部位後，「指定條件」下方的「推薦條件」和「最近選過」可分別收合。點標題即可切換，重開後會記得上次的狀態。收起清單不會取消已選條件。
+- 點推薦按鈕或用「＋ 自選詞綴」加入條件後，「最近選過」會顯示最近 5 個不同條件。重複選取會移到最前面，試用搭配不會占用紀錄。沒有可用項目時，這一列會隱藏。
+- 紀錄只存在本機，台服、國際服與一、二代分開保存。重設後從近期清單重新加入條件，需要重新填寫上下限。暫停再啟用同一列，原本的數值會保留。
 
 ## v1.8.3《澄鏡》找裝備可限定「沒有破裂」
 
@@ -31,7 +37,7 @@
 
 [下載 Windows 安裝版](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-Setup-x64.exe)　·　[免安裝 ZIP](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-win-x64.zip)　·　[手機與電腦網頁版](https://henryaa.github.io/poe-tw-price/)　·　[發行紀錄與校驗檔](https://github.com/henryaa/poe-tw-price/releases/latest)
 
-**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[v1.8.3 離線 PDF，24 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.8.3/XingHeng-Manual-v1.8.3.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
+**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[v1.8.4 離線 PDF，24 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.8.4/XingHeng-Manual-v1.8.4.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
 
 第一次使用可從[第一件裝備查價](https://henryaa.github.io/poe-tw-price/manual/#price)開始。想買裝備時，可先[直接找裝備](https://henryaa.github.io/poe-tw-price/manual/#finder)，再看[詞綴 T 級](https://henryaa.github.io/poe-tw-price/manual/#tiers)、[定位購買](https://henryaa.github.io/poe-tw-price/manual/#buy)、[預算追價](https://henryaa.github.io/poe-tw-price/manual/#watch)和[換裝比較](https://henryaa.github.io/poe-tw-price/manual/#compare)。
 
@@ -181,7 +187,7 @@ D、C、Ex 優先列最近完整小時，其餘有資料的通貨採近 24 小�
 ## 第一次使用
 
 1. Windows 10 或 11 x64 需有 .NET Framework 4.8 與 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。兩種下載檔都未簽章，建議先比對發行頁 `SHA256SUMS.txt`。
-2. 安裝版可選位置，會建立 `XingHeng\v1.8.3`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
+2. 安裝版可選位置，會建立 `XingHeng\v1.8.4`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
 3. 選好 PoE 1 或 PoE 2 及台服聯盟。桌面版會載入聯盟清單，失敗時使用內建清單。兩代分別保留聯盟偏好，網頁版可手動輸入新聯盟名稱。
 4. 將游標移到遊戲物品上按 **Ctrl + D**。若遊戲有不同執行權限或使用獨佔全螢幕，可改用視窗化，或在遊戲按 **Ctrl + C** 再回星衡按 **Ctrl + V**。二代建議用 **Ctrl + Alt + C** 複製進階說明。直接輸入繁中全名也能查價。
 
