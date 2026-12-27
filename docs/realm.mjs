@@ -9,8 +9,16 @@ export const globalLeagues={
 }
 
 let webUrl
-export function languageData(engine,{names,stats,bases},db){
+export function languageData(engine,{names,stats,bases,intlOnly,statAliases},db){
   db.trade.english=stats
+  // 切換介面語言也會讀取英文資料，只有切換市場才開放國際服專用代碼。
+  if(intlOnly&&db.trade.season){
+    db.trade.international=true
+    db.trade.statAliases=statAliases
+    db.trade.season.international=Object.entries(intlOnly).map(([id,zh])=>[id,zh||stats[id],stats[id]])
+    names['鮮血祝聖']=['Anoint in Blood']
+    db.names.set('鮮血祝聖',['傳奇','輻照碑牌'])
+  }
   webUrl=engine.tradeWebUrl
   const lookup=new Map()
   for(const [zh,refs] of Object.entries(names)){

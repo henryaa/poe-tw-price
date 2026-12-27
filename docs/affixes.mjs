@@ -1,3 +1,5 @@
+import {tabletTerms,tabletVariants,bloodMods} from './tablets.mjs'
+
 // 只使用目前遊戲的台服交易 ID。物品解析索引中同一 ID 的不同寫法可共用搜尋結果。
 export const affixKinds={
   property:'裝備數值',
@@ -13,7 +15,7 @@ const aliases=new Map(Object.entries({
   es:'能量護盾',爆擊:'暴擊',暴率:'暴擊率',爆率:'暴擊率',物等:'物品等級',打寶:'物品稀有度',
   空前:'空前綴',空後:'空後綴',空詞:'空詞綴',空前綴數:'空前綴',空後綴數:'空後綴',
   賽季詞條:'賽季',賽季詞綴:'賽季',當季:'賽季',熔爐印記:'熔爐標記',血印:'鮮血標記',鮮血印記:'鮮血標記',
-  地圖詞條:'地圖詞綴',換界石詞綴:'地圖詞綴',碑牌詞綴:'地圖詞綴'
+  地圖詞條:'地圖詞綴',換界石詞綴:'地圖詞綴',碑牌詞條:'碑牌詞綴',碑牌:'碑牌詞綴',tablet:'碑牌詞綴',tablets:'碑牌詞綴'
 }))
 const common=[
   'explicit.stat_3299347043','explicit.stat_2923486259','explicit.stat_2250533757',
@@ -73,10 +75,47 @@ export function affixIndex(trade){
         const mark=id.includes('.forgemarked|')
         if(group==='added'||mark)entry.terms.push('賽季','season')
         if(mark)entry.mark=true
+        if(group==='aliases'&&!labels[id]&&!entry.options){
+          entry.label=displayName(zh.replace(/\s*\n\s*/g,' ／ '))
+          entry.numeric=zh.includes('#')
+        }
         if(group==='maps')entry.terms.push('地圖詞綴','mapmods')
         if(!entry.terms.includes(normalize(en)))entry.terms.push(normalize(en))
         if(trade.english)entry.english=en
       }
+    }
+    if(trade.international){
+      for(const id of byId.keys())if(!trade.english[id])byId.delete(id)
+      for(const [id,term] of trade.statAliases||[])byId.get(id)?.terms.push(normalize(term))
+      for(const [id,zh] of bloodMods){
+        const entry=byId.get(id)
+        if(!entry)continue
+        entry.terms.push('碑牌詞綴','tabletmods','地圖詞綴','mapmods','輻照碑牌','irradiatedtablet','鮮血祝聖','anointinblood',normalize(zh))
+        entry.label=zh
+        entry.numeric=zh.includes('#')
+      }
+    }
+    for(const [id,{terms,label}] of tabletTerms){
+      const entry=byId.get(id)
+      if(!entry)continue
+      entry.terms.push('碑牌詞綴','tabletmods','地圖詞綴','mapmods',...terms)
+      if(label){entry.label=label;entry.numeric=true}
+      if(id.startsWith('implicit.')){
+        entry.numeric=false
+        entry.label=id==='implicit.stat_3376302538'?'強化地圖的頭目':entry.label.split(' ／ ')[0]
+      }
+      if(id==='explicit.stat_3040603554')entry.label='地圖內含有額外的一個保險箱'
+    }
+    for(const [id,zh,en] of tabletVariants(trade.season.maps||[])){
+      const entry=byId.get(id)
+      if(!entry)continue
+      entry.terms.push(normalize(zh))
+      if(en)entry.terms.push(normalize(en))
+    }
+    const uses=byId.get('pseudo.pseudo_number_of_uses_remaining')
+    if(uses){
+      uses.label='碑牌剩餘使用次數'
+      uses.terms.push('碑牌詞綴','tabletmods',uses.label)
     }
   }
   for(const [id,english] of Object.entries(trade.english||{})){
@@ -86,6 +125,7 @@ export function affixIndex(trade){
     entry.terms.push(normalize(english))
   }
   for(const ids of trade.equivalents){
+    if(!ids.every(id=>byId.has(id)))continue
     const entry=byId.get(ids[0])
     entry.ids=ids
     for(const id of ids.slice(1)){
@@ -117,9 +157,10 @@ export function affixIndex(trade){
 export function findAffixes(index,input='',kind=''){
   const words=input.trim().split(/[\s,，]+/).map(normalize).filter(Boolean).map(t=>aliases.get(t)||t)
   if(!words.length)return kind?index.rows.filter(r=>r.kind===kind):index.rows
-  const exact=[],other=[],phrase=words.join('')
+  const exact=[],other=[],phrase=words.join(''),literal=normalize(input)
   for(const row of index.rows){
     if(kind&&row.kind!==kind)continue
+    if(row.terms.includes(literal)){exact.push(row);continue}
     if(!words.every(w=>row.terms.some(t=>t.includes(w))||row.ids.includes(w)))continue
     if(row.terms.includes(phrase)||row.ids.includes(words[0]))exact.push(row)
     else other.push(row)

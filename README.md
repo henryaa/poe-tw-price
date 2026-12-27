@@ -1,4 +1,13 @@
-# 星衡 · 澄影 v1.8.6
+# 星衡 · 舒展 v1.8.7
+
+## v1.8.7《舒展》查價可選藍裝與金裝，快查浮窗可拖曳縮放
+
+- 在「查價條件」旁選「魔法（藍）」或「稀有（金）」，即可限定搜尋的稀有度。原有詞綴仍會套用，改查藍裝時可取消多餘的條件。換物品或重設後回到預設。
+- Windows 快查不必先鎖定就能拖曳頂端移動。拉右下角斜線調整浮窗大小，主視窗則拉邊框。窄窗上下排列，寬而矮時可並排查看物品條件、詞綴與掛單。浮窗大小會保留到程式結束。
+- 補上 PoE 2 台服與國際服的碑牌詞綴、搜尋別名和部分英文詞綴對照。遊戲中沒有對應交易代碼的效果仍無法指定。
+- Windows 版新增「更多 → 設定 → 檢查更新」。日後有新版時可按「直接更新」，完成後自行選擇「重新啟動新版」。舊版與設定會保留。
+
+**從 v1.8.6 或更早版本升級**　這次請先從系統匣結束舊版星衡，下載安裝版或將免安裝版完整解壓縮至新資料夾。開啟後到「更多 → 設定」確認版本為 v1.8.7。
 
 ## v1.8.6《澄影》Ctrl＋D 連按與找裝備收合
 
@@ -51,7 +60,7 @@
 
 [下載 Windows 安裝版](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-Setup-x64.exe)　·　[免安裝 ZIP](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-win-x64.zip)　·　[手機與電腦網頁版](https://henryaa.github.io/poe-tw-price/)　·　[發行紀錄與校驗檔](https://github.com/henryaa/poe-tw-price/releases/latest)
 
-**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[v1.8.6 離線 PDF，24 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.8.6/XingHeng-Manual-v1.8.6.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
+**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[v1.8.7 離線 PDF，24 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.8.7/XingHeng-Manual-v1.8.7.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
 
 第一次使用可從[第一件裝備查價](https://henryaa.github.io/poe-tw-price/manual/#price)開始。想買裝備時，可先[直接找裝備](https://henryaa.github.io/poe-tw-price/manual/#finder)，再看[詞綴 T 級](https://henryaa.github.io/poe-tw-price/manual/#tiers)、[定位購買](https://henryaa.github.io/poe-tw-price/manual/#buy)、[預算追價](https://henryaa.github.io/poe-tw-price/manual/#watch)和[換裝比較](https://henryaa.github.io/poe-tw-price/manual/#compare)。
 
@@ -153,8 +162,10 @@ D、C、Ex 優先列最近完整小時，其餘有資料的通貨採近 24 小�
 
 ## v1.6.2《流雲》鎖定後移動浮窗
 
-**Windows 版的 PoE 1、PoE 2 都能用。** 在遊戲裡把滑鼠移到物品上，按 **Ctrl + Alt + D** 鎖定浮窗。也可以先按 **Ctrl + D** 快查，再點右上角「鎖定」。
+**Windows 版的 PoE 1、PoE 2 都能用。** 在遊戲裡把滑鼠移到物品上，按 **Ctrl + D** 快查後可直接拖曳。要讓滑鼠移出後浮窗仍保持顯示，可點右上角「鎖定」或按 **Ctrl + Alt + D**。
 
+- **查價稀有度**　貼上一般、魔法或稀有裝備，或輸入底材名稱後，可在「查價條件」旁選「魔法（藍）」或「稀有（金）」。預設沿用原本的比對方式。切換稀有度不會自動取消已勾選的詞綴，改查藍裝時可先取消不需要的詞綴。換物品或重設時會清除指定。
+- **調整大小**　拖曳主窗邊框或浮窗右下角的斜線。浮窗在本次執行期間記住大小。窄窗上下排列，寬窗左右並排。視窗寬而矮且物品有詞綴時，查價條件、詞綴與掛單分成三欄。
 - **移動**　按住左上角「拖曳」、星衡標誌或頂端空白處拉到想放的位置，放開左鍵即可。展開整頁掃價或物品明細時，可直接拖曳標題。按鈕、選單和輸入欄照常操作。
 - **收起**　點「解除鎖定」回到快速查價模式。按 Esc 會先關閉開著的選單或對話框，再按一次可收起浮窗。拖曳只影響這次顯示，下一次透過遊戲熱鍵開啟時仍會在游標附近定位。
 
@@ -201,13 +212,13 @@ D、C、Ex 優先列最近完整小時，其餘有資料的通貨採近 24 小�
 ## 第一次使用
 
 1. Windows 10 或 11 x64 需有 .NET Framework 4.8 與 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。兩種下載檔都未簽章，建議先比對發行頁 `SHA256SUMS.txt`。
-2. 安裝版可選位置，會建立 `XingHeng\v1.8.6`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
+2. 安裝版可選位置，會建立 `XingHeng\v1.8.7`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
 3. 選好 PoE 1 或 PoE 2 及台服聯盟。桌面版會載入聯盟清單，失敗時使用內建清單。兩代分別保留聯盟偏好，網頁版可手動輸入新聯盟名稱。
 4. 將游標移到遊戲物品上按 **Ctrl + D**。若遊戲有不同執行權限或使用獨佔全螢幕，可改用視窗化，或在遊戲按 **Ctrl + C** 再回星衡按 **Ctrl + V**。二代建議用 **Ctrl + Alt + C** 複製進階說明。直接輸入繁中全名也能查價。
 
 | 預設按鍵 | 用途 |
 |---|---|
-| Ctrl + D | 開啟快速查價。按住 Ctrl 或移進浮窗即可繼續操作，放開並移出後收起。 |
+| Ctrl + D | 快查浮窗可直接拖曳左上角或頂端空白處。放開 Ctrl 並移出浮窗後收起。 |
 | Ctrl + Alt + D | 鎖定查價面板。按住左上角「拖曳」移動，放開即可定位。 |
 | Shift + Space | 開啟工具，查找倉庫搜尋字串、書籤等。 |
 | Ctrl + Shift + G | 二代單次擷取商店或祭祀，整頁掃價與排序。 |
@@ -337,7 +348,7 @@ D、C、Ex 優先列最近完整小時，其餘有資料的通貨採近 24 小�
 
 旅程進度、計時，以及手動保存的裝備、角色快照、追價條件、價格樣本、速查圖、書籤和設定留在該裝置。桌面版和網頁版分開保存。請勿在共用裝置留下私人角色檔。編年史登入走外部瀏覽器，查詢公開角色才會把角色名傳給 `poe2db.tw`。監看窗使用獨立的 WebView2 瀏覽器設定檔 `%LOCALAPPDATA%\XingHeng\MarketProfile`，官方網站可能保留登入狀態。星衡不讀取登入 Cookie，也不會注入網頁操作。請在官方頁面登出。
 
-桌面設定目錄為 `%LOCALAPPDATA%\XingHeng\WebView2`。掛單快取和最近 20 筆操作狀態只存於本次執行記憶體。「回報問題」只開啟 GitHub，不會送出資料。手動查看新版或開啟可選通知時才向 GitHub 讀取公開發行資訊。通知預設關閉，更新須自行下載並確認。
+桌面設定目錄為 `%LOCALAPPDATA%\XingHeng\WebView2`。掛單快取和最近 20 筆操作狀態只存於本次執行記憶體。「回報問題」只開啟 GitHub，不會送出資料。手動查看新版或開啟可選通知時才向 GitHub 讀取公開發行資訊。通知預設關閉。Windows 版可在「更多 → 設定 → 檢查更新」確認版本後按「直接更新」。星衡從本專案 GitHub 下載 ZIP，比對發行檔 SHA-256 與程式版本，保留舊版、設定與追價資料。「重新啟動新版」會結束本次工作階段。安裝版將新版放在相鄰的版本目錄，解壓版則放在原目錄下的 XingHeng 版本資料夾。若更新失敗，可前往發行頁手動下載。
 
 移除時請先結束星衡，再移除對應版本的程式目錄及其捷徑。各版本共用的設定目錄含書籤，請按需要保留。
 
@@ -345,7 +356,7 @@ D、C、Ex 優先列最近完整小時，其餘有資料的通貨採近 24 小�
 
 - 追價測試用 `node --test tests/watch.test.mjs`。安裝 Playwright 和 Edge 後執行 `node tests/watch-live-ui.cjs`，會以測試掛單驗證主畫面與追價卡，不使用正式交易帳號。`tests/WatchSignals.cs` 可用 .NET Framework 編譯，參照 System.Net.Http.dll、System.Web.Extensions.dll，傳入建置完成的 XingHeng.exe 路徑，檢查匿名查詢、追價訊號及定位代號。`tests/WatchWindow.cs` 使用隔離的 WebView2 目錄與記憶體回應來驗證靜音時的掛單載入訊號。
 
-- 用 `node tests/layout-ui.cjs` 驗證鎖定拖曳區、控制項排除和單列版面。`tests/OverlayChecks.cs` 在獨立的解壓縮副本執行，驗證 WinForms 與 WebView2 鎖定、移動及取消，無須啟動遊戲。
+- 用 `node tests/layout-ui.cjs` 驗證快查與鎖定拖曳區、控制項排除和單列版面。`tests/OverlayChecks.cs` 在獨立的解壓縮副本執行，驗證 WinForms 與 WebView2 鎖定、移動及取消，無須啟動遊戲。
 
 - 整頁掃價的特徵資料可依 [來源說明](NOTICE.md) 重建。用 `node --test tests/board.test.mjs tests/board-grid.test.mjs` 與 `node tests/board-ui.cjs` 檢查格線、轉換、佇列及操作。介面測試可加 `--phone` 測試觸控。
 - 直接搜尋的裝備清單由 `python tools/finder.py` 依固定的繁中資料版本重建，保留同名傳奇的底材差異。可用 `node --test tests/finder.test.mjs` 和 `node tests/finder-ui.cjs` 檢查查詢、追價與介面。

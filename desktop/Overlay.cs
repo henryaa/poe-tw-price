@@ -23,9 +23,15 @@ namespace XingHeng {
                 if(e.CloseReason==CloseReason.UserClosing){e.Cancel=true;close();}
             };
         }
+        internal static Size MinimumPanel(float scale){
+            return new Size((int)Math.Ceiling(390*scale),(int)Math.Ceiling(330*scale));
+        }
         internal static Rectangle Place(Point point,Rectangle area,float scale){
-            var w=Math.Min(area.Width,(int)(1000*scale));
-            var h=Math.Min(area.Height,(int)(715*scale));
+            return PlaceSized(point,area,scale,Size.Empty);
+        }
+        internal static Rectangle PlaceSized(Point point,Rectangle area,float scale,Size preferred){
+            var w=Math.Min(area.Width,(int)((preferred.IsEmpty?1000:preferred.Width)*scale));
+            var h=Math.Min(area.Height,(int)((preferred.IsEmpty?715:preferred.Height)*scale));
             int gap=(int)(12*scale);
             int pos=point.X+gap;
             if(pos+w>area.Right && point.X-w-gap>=area.Left)pos=point.X-w-gap;
@@ -33,10 +39,12 @@ namespace XingHeng {
             int y=Math.Max(area.Top,Math.Min(area.Bottom-h,point.Y-(int)(110*scale)));
             return new Rectangle(x,y,w,h);
         }
-        // 只移動這次鎖定的本機浮窗。每個位移都從按下時的原點重算，避免相加造成漂移。
+        // 只移動本次顯示的快查或鎖定浮窗。每個位移都從按下時的原點重算，避免相加造成漂移。
         public int MoveSession {get;private set;}
         Rectangle moveOrigin;
-        bool moving;
+        bool moving,resizing;
+        Size preferredSize;
+        Rectangle resizeArea;
         float scale=1;
         internal static Rectangle StayVisible(Rectangle bounds,Rectangle work){
             if(work.Width<=0||work.Height<=0)return bounds;
@@ -52,13 +60,16 @@ namespace XingHeng {
         void EndMove(){
             if(!moving)return;
             moving=false;
+            entered=true;left=DateTime.UtcNow;
             // 放開時才收回工作區，拖過兩個螢幕的交界時不會卡住。
             var bounds=Bounds;
             Bounds=StayVisible(bounds,Screen.FromRectangle(bounds).WorkingArea);
         }
         internal void Drag(int session,string phase,int dx,int dy){
-            if(!Visible||!Locked||session!=MoveSession)return;
-            if(phase=="start"){
+            if(!Visible||session!=MoveSession)return;
+            if(phase=="start"||phase=="resize"){
+                resizing=phase=="resize";
+                if(resizing)resizeArea=Screen.FromControl(this).WorkingArea;
                 moveOrigin=Bounds;moving=true;
                 return;
             }
@@ -67,7 +78,14 @@ namespace XingHeng {
             if(phase!="move"&&phase!="end")return;
             if(dx< -131072||dx>131072||dy< -131072||dy>131072){EndMove();return;}
             var next=Shift(moveOrigin,dx,dy,scale);
-            if(next.Location!=Location)Location=next.Location;
+            if(resizing){
+                Size minimum=MinimumPanel(scale);
+                int w=Math.Max(minimum.Width,moveOrigin.Width+next.X-moveOrigin.X);
+                int h=Math.Max(minimum.Height,moveOrigin.Height+next.Y-moveOrigin.Y);
+                var bounds=StayVisible(new Rectangle(moveOrigin.Location,new Size(w,h)),resizeArea);
+                if(bounds!=Bounds)Bounds=bounds;
+                if(phase=="end")preferredSize=new Size((int)Math.Round(Width/scale),(int)Math.Round(Height/scale));
+            }else if(next.Location!=Location)Location=next.Location;
             if(phase=="end")EndMove();
         }
         public void Display(GameTarget source,Control ui,bool pin,int opacity){
@@ -75,7 +93,7 @@ namespace XingHeng {
             var point=Cursor.Position;
             var area=Screen.FromPoint(point).WorkingArea;
             using(var gfx=CreateGraphics())scale=Math.Max(1f,gfx.DpiX/96f);
-            Bounds=Place(point,area,scale);
+            Bounds=PlaceSized(point,area,scale,preferredSize);
             Opacity=source==null?0:opacity/100d;
             if(!Controls.Contains(ui))Controls.Add(ui);
             Reset(pin);
@@ -100,7 +118,8 @@ namespace XingHeng {
                 close();return;
             }
             if(Source!=null&&!focused&&GameTarget.Down(0x1b)){close();return;}
-            if(Locked)return;
+            // 保留遊戲失焦與 Esc 收起，僅暫停游標移出的倒數。
+            if(Locked||moving)return;
             if(Bounds.Contains(Cursor.Position)){entered=true;left=now;return;}
             if(GameTarget.Down(0x11)){left=now;return;}
             if((now-left).TotalMilliseconds>(entered?420:2200))close();

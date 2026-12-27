@@ -3,7 +3,7 @@ import {$,button,choices,node,showDialog} from './ui.mjs'
 
 const batch=40
 const shortcuts=['生命','混抗','跑速','護盾','空前綴','空後綴']
-const seasonKeys=['賽季','地圖詞綴']
+const seasonKeys=['賽季','地圖詞綴','碑牌詞綴']
 export class AffixPicker {
   constructor(apply){
     this.apply=apply

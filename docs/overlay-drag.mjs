@@ -1,5 +1,5 @@
-// 浮窗沿用同一份 WebView。只在鎖定期間接受標題拖曳，禁止將移動事件帶到下一個視窗。
-const handles='body > header,dialog[open] > .heading,dialog[open] > .boardHead'
+// 浮窗沿用同一份 WebView。快查與鎖定模式皆可拖曳，禁止將移動事件帶到下一個視窗。
+const handles='#overlayResize,body > header,dialog[open] > .heading,dialog[open] > .boardHead'
 const controls='button,input,select,textarea,label,a,summary,[contenteditable],[role=button],#morePanel'
 
 export function bindOverlayDrag(send){
@@ -11,7 +11,7 @@ export function bindOverlayDrag(send){
     const {handle,id,moved}=drag
     if(moved)post(commit?'end':'cancel')
     drag=null
-    document.body.classList.remove('movingOverlay')
+    document.body.classList.remove('movingOverlay','sizingOverlay')
     if(handle.hasPointerCapture(id))handle.releasePointerCapture(id)
   }
   function position(e){
@@ -20,8 +20,9 @@ export function bindOverlayDrag(send){
     if(!drag.moved&&Math.max(Math.abs(dx),Math.abs(dy))<3)return false
     if(!drag.moved){
       drag.moved=true
-      document.body.classList.add('movingOverlay')
-      post('start')
+      const resize=drag.handle.id==='overlayResize'
+      document.body.classList.add(resize?'sizingOverlay':'movingOverlay')
+      post(resize?'resize':'start')
     }
     drag.dx=dx;drag.dy=dy
     return true
@@ -30,7 +31,7 @@ export function bindOverlayDrag(send){
     if(session===null||drag||!e.isPrimary||e.button!==0||e.target.closest(controls))return
     const handle=e.target.closest(handles)
     if(!handle||!document.body.classList.contains('overlay'))return
-    if(handle.matches('header')&&document.querySelector('dialog[open]'))return
+    if(handle.matches('header,#overlayResize')&&document.querySelector('dialog[open]'))return
     e.preventDefault()
     handle.setPointerCapture(e.pointerId)
     drag={id:e.pointerId,handle,x:e.screenX,y:e.screenY,dx:0,dy:0,moved:false}
@@ -54,9 +55,9 @@ export function bindOverlayDrag(send){
   document.addEventListener('close',e=>{if(drag&&e.target.contains(drag.handle))finish()},true)
   return msg=>{
     finish()
-    session=msg.open&&msg.locked&&Number.isInteger(msg.moveSession)?msg.moveSession:null
+    session=msg.open&&Number.isInteger(msg.moveSession)?msg.moveSession:null
     document.body.classList.toggle('canMoveOverlay',session!==null)
     const brand=document.querySelector('.brand')
-    brand.title=session===null?'星衡 · 流亡黯道台服查價器':'按住左鍵拖曳，可移動已鎖定的浮窗'
+    brand.title=session===null?'星衡 · 流亡黯道台服查價器':'按住左鍵拖曳移動浮窗'
   }
 }

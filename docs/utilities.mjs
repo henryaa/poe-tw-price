@@ -17,8 +17,8 @@ const seasonPicks=[
     'Forgemark|Greater Forgemark|Perfect Forgemark|Upgrading Forgemark|Bloodmarked|Komaki|Eldra|Rithva|Sevira|Corrupted Blood|Blood Nova|Bleeding'],
   ['換界石','物品稀有度 群大小 怪物稀有度 換界石掉落機率 額外投射物 時空鎖鏈 元素要害 衰弱 最大抗性 更少生命和能量護盾恢復率 感電地面 冰緩地面',
     'Item Rarity|Pack Size|Monster Rarity|Waystone Drop Chance|additional Projectiles|Temporal Chains|Elemental Weakness|Enfeeble|maximum Player Resistances|less Recovery|Shocked Ground|Chilled Ground'],
-  ['碑牌','裂痕 祭祀神壇 譫妄 深淵 探險 瓦爾烽塔 照耀區域 精髓 保險箱 神殿 稀有怪物 物品數量',
-    'Breach|Ritual|Delirium|Abyss|Expedition|Vaal Beacon|Irradiated|Essence|Strongbox|Shrine|Rare Monsters|Quantity of Items']
+  ['碑牌','裂痕 祭祀神壇 譫妄 深淵 探險 瓦爾烽塔 照耀區域 精髓 保險箱 神殿 稀有怪物 物品數量 物品稀有度 怪物群大小 怪物稀有度 魔法怪物 金幣數量 經驗量 怪物的效用 換界石數量 稀有箱子 召喚法陣 阿茲莫里魂靈 盜賊流亡者 變動詞綴 地圖頭目 巢裔之血 胎贈 維里西姆 符文怪物 幻像斷片 裂鏡碎片 貢禮 重骰 預兆 無盡深淵 褻瀆通貨 額外水晶',
+    'Breach|Ritual|Delirium|Abyss|Expedition|Vaal Beacon|Irradiated|Essence|Strongbox|Shrine|Rare Monsters|Quantity of Items|Rarity of Items|Pack Size|Monster Rarity|Magic Monsters|Gold|Experience|Monster Effectiveness|Waystones|Rare Chest|Summoning Circle|Azmeri Spirit|Rogue Exile|random Modifier|Map Boss|Verisium|Runic Monster|Simulacrum Splinter|Tribute|Reroll|Omen|Desecrated Currency|extra Crystal']
 ]
 function seasonPanel(add,sheet,useEnglish){
   const box=node('details','','seasonPicks'),list=node('div','','quickPicks')

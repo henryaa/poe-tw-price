@@ -191,7 +191,9 @@ function render(keepAffixes=false){
   gear.hint(activeGear)
   $('follow').hidden=!sheet||!!sheet.bulk
   panel.mount(sheet,game,activeGear?.grades,market?.db.trade,keepAffixes,gear.db)
-  if(!keepAffixes)entryFields.scrollTop=0
+  if(!keepAffixes){
+    entryFields.scrollTop=$('priceOptions').scrollTop=$('mods').scrollTop=0
+  }
   results.idle()
 }
 const mainView=document.querySelector('main')
@@ -337,9 +339,11 @@ async function onDesktop(msg){
     moveOverlay?.(msg)
     overlaySession=msg.open?msg.moveSession:null
     $('overlayBar').hidden=$('boardMain').hidden=!msg.open
-    $('pin').querySelector('span').textContent=msg.locked?'解除鎖定':'鎖定'
+    const pinLabel=msg.locked?'解除鎖定':'鎖定'
+    $('pin').querySelector('span').textContent=pinLabel
     $('pin').setAttribute('aria-pressed',String(!!msg.locked))
-    $('pin').title=msg.locked?'解除鎖定':'鎖定浮窗'
+    $('pin').setAttribute('aria-label',pinLabel)
+    $('pin').title=pinLabel
     if(!msg.open){
       // 控制項只換了上層視窗。保留同一個請求序號、對話框與掃價進度。
       // 定位是另開官網的動作，收起後仍要取消未完成的定位。
@@ -398,7 +402,7 @@ async function onDesktop(msg){
     toast(results.pending?'正在查詢同一件物品，已接回原進度。':'已保留同一件物品的條件與掛單。可按「重查」更新。')
     return
   }
-  if(same&&recovering)results.idle()
+  if(same&&(recovering||$('priceRarity').value))results.idle()
   else parse(msg.text||'')
   if(!international&&prefs.instant&&sheet?.known&&!sheet.unid&&!sheet.limited&&(sheet.unique||sheet.bulk||sheet.gem||sheet.waystone||sheet.tablet))search()
   window.scrollTo(0,0)

@@ -10,6 +10,15 @@ const tw=await openMarket(2,read)
 const league='瓦爾克拉斯征服者'
 const levels=q=>q.filters.map_filters.filters
 const expected={map_iir:28,map_packsize:15,map_rare_monsters:18,map_bonus:95}
+test('換界石與碑牌選擇藍金後，放寬和追價均保留指定稀有度',()=>{
+  for(const text of [f.stone,f.tablet,f.tablet.replace('普通','一般'),f.tablet.replace('普通','魔法')])for(const rarity of ['magic','rare']){
+    const s=analyze(text,tw)
+    for(const stoneMode of [0,1,2]){
+      const job=plan(s,league,{rarity,stoneMode})
+      assert.equal(rulesFor(job).body.query.filters.type_filters.filters.rarity.option,rarity)
+    }
+  }
+})
 const filters=q=>q.stats.flatMap(s=>s.filters).filter(s=>s.id===usesId&&!s.disabled)
 
 test('T15 四維原值、三檔、保留汙染與掛單條件、追價與官網相符',()=>{

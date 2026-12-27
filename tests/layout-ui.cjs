@@ -16,7 +16,7 @@ function measure(){
     return r.height&&r.top>=top-1&&r.bottom<=bottom+1
   }).length
   const overlap=rect('.tools').right>rect('.barActions').left||rect('#league').left<rect('.switch').right
-  const overflow=[document.documentElement,...document.querySelectorAll('.bar,.barActions,.tools,#morePanel,.entryFields,#filterFold,#gearHint,.entry .actions')].filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.id||e.className||e.tagName)
+  const overflow=[document.documentElement,...document.querySelectorAll('.bar,.barActions,.tools,#morePanel,.entryFields,#priceOptions,#mods,#filterFold,#gearHint,.entry .actions')].filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.id||e.className||e.tagName)
   return {visible,overlap,overflow,main:Math.round(rect('main').top),header:rect('header').height,league:rect('#league').width,button:rect('#price').bottom}
 }
 async function run(browser,native){
@@ -85,9 +85,33 @@ async function run(browser,native){
     }
     const moves=async()=>p.evaluate(()=>window.jobs.filter(j=>j.action==='dragOverlay'))
     await show(false)
+    assert.equal(await $('#pin').getAttribute('aria-pressed'),'false')
+    await check(1000,715,0,'quick-grip')
+    assert.ok(await $('#overlayGrip').isVisible())
+    await $('#priceRarity').selectOption('magic')
+    for(const [w,h] of [[1320,375],[1000,330],[811,400],[810,400],[390,330],[420,1000],[1000,1120]]){
+      await check(w,h,w>=1180?3:0,'resize-'+w+'-'+h)
+      if(w>=1180)assert.ok(await p.evaluate(()=>document.querySelector('#mods').getBoundingClientRect().left>=document.querySelector('#priceOptions').getBoundingClientRect().right))
+      assert.equal(await $('#priceRarity').inputValue(),'magic')
+    }
+    await check(1000,715,0)
+    await shot('magic-overlay')
+    await grab('#overlayResize',-200,-210)
+    assert.equal((await moves())[0].phase,'resize')
+    assert.deepEqual((await moves()).at(-1),{action:'dragOverlay',session:8,phase:'end',dx:-200,dy:-210})
+    await click('#price')
+    const blue=JSON.parse((await last('price')).body)
+    assert.equal(blue.query.filters.type_filters.filters.rarity.option,'magic')
+    await click('#reset')
+    assert.equal(await $('#priceRarity').inputValue(),'')
     await grab('.brand',77,132)
-    assert.equal((await moves()).length,0)
-    assert.ok(await $('#overlayGrip').isHidden())
+    assert.deepEqual((await moves()).at(-1),{action:'dragOverlay',session:8,phase:'end',dx:77,dy:132})
+    assert.equal(await $('#pin').getAttribute('aria-pressed'),'false')
+    const quickCount=(await moves()).length
+    await grab('#pin',22,68)
+    await grab('#returnMain',22,68)
+    await grab('#hide',22,68)
+    assert.equal((await moves()).length,quickCount)
     await show(true)
     assert.equal(await p.evaluate(()=>String(getSelection())),'')
     assert.equal(await $('#pin').getAttribute('aria-pressed'),'true')
@@ -98,9 +122,9 @@ async function run(browser,native){
     await grab('#overlayGrip',33,62,'right')
     await grab('#compareGear',21,84)
     await grab('#navToggle',32,62)
-    assert.equal((await moves()).length,0)
+    assert.equal((await moves()).length,quickCount)
     await grab('#overlayGrip',210,87)
-    const events=await moves()
+    const events=(await moves()).slice(quickCount)
     assert.equal(events[0].phase,'start')
     assert.ok(events.every(e=>e.session===9))
     assert.deepEqual(events.at(-1),{action:'dragOverlay',session:9,phase:'end',dx:210,dy:87})
@@ -123,6 +147,22 @@ async function run(browser,native){
     assert.equal((await moves()).at(-1).dx,42)
     await click('#close')
     for(const [w,h] of [[900,650],[811,610],[760,610],[550,510]])await check(w,h,0)
+    for(const lang of ['zh-Hant-TW','en']){
+      if(lang==='en')await p.evaluate(()=>document.querySelector('#language').click())
+      for(const locked of [false,true]){
+        await show(locked)
+        for(const w of [390,525,526,550,625,626,760,850,851,900,901,971,981,1000,1100]){
+          await check(w,715,0,lang==='en'||locked?null:w===550?'narrow-drag':w===390?'mobile-drag':null)
+          const handle=await $('#overlayGrip').boundingBox()
+          assert.ok(handle&&handle.width>0&&handle.height>0,lang+' '+w+' 拖曳區消失')
+          const n=(await moves()).length
+          await grab('#overlayGrip',29,18)
+          const delta=(await moves()).slice(n)
+          assert.deepEqual(delta.at(-1),{action:'dragOverlay',session:locked?9:8,phase:'end',dx:29,dy:18})
+        }
+      }
+    }
+    await p.evaluate(()=>document.querySelector('#language').click())
     await check(1000,715,5,'locked-drag')
     await p.mouse.move(115,24);await p.mouse.down();await p.mouse.move(197,117)
     await p.evaluate(()=>window.dispatchEvent(new Event('blur')))
@@ -167,6 +207,7 @@ async function run(browser,native){
     await $('#league').selectOption({index:0})
   }
   await fold()
+  await $('#priceRarity').selectOption('rare')
   await $('#scope').selectOption('exact')
   await $('#status').selectOption('online')
   await $('#currency').selectOption('divine')
@@ -180,6 +221,7 @@ async function run(browser,native){
   await click('#price')
   const msg=await last(native?'price':'open')
   const {query}=JSON.parse(native?msg.body:new URL(msg.url).searchParams.get('q'))
+  assert.equal(query.filters.type_filters.filters.rarity.option,'rare')
   assert.equal(query.type,'奢華便鞋')
   assert.equal(query.status.option,'online')
   assert.equal(query.filters.trade_filters.filters.indexed.option,'1day')
@@ -191,6 +233,7 @@ async function run(browser,native){
   await $('#ilvl').fill('77')
   await $('.entryFields').evaluate(el=>{el.scrollTop=el.scrollHeight})
   await paste(boots+'\n')
+  assert.equal(await $('#priceRarity').inputValue(),'')
   assert.ok(await $('#choice').isHidden())
   assert.equal(await $('.entryFields').evaluate(el=>el.scrollTop),0)
   await p.evaluate(()=>window.scrollTo(0,0))
@@ -201,6 +244,7 @@ async function run(browser,native){
   for(const [w,h] of sizes)await check(w,h,0,'large-'+w)
   await p.keyboard.press('Escape')
   await click('#clear');await click('.examples button:nth-of-type(3)')
+  assert.ok(await $('#priceRarity').isHidden())
   assert.ok(await $('#addAffix').isHidden())
   await fold()
   assert.equal(await $('#listed').isVisible(),false)

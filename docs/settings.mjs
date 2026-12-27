@@ -59,12 +59,22 @@ export function preferences(){
   $('copyLog').onclick=()=>copyText($('logText').textContent)
   $('clearLog').onclick=clearLog
   record('啟動')
+  if(native)$('updates').textContent='檢查更新'
+  $('releaseLink').onclick=()=>go(repo+'/releases/latest')
   $('updates').onclick=()=>{
     if(!native){go(repo+'/releases/latest');return}
-    $('updateStatus').textContent='正在向 GitHub 檢查公開版本…'
-    $('updates').disabled=true
+    if($('updates').disabled)return
+    updatePhase('checking')
     send({action:'update'})
+    $('updateBox').scrollIntoView({block:'nearest'})
   }
+  $('installUpdate').onclick=()=>{
+    if(!native||!available||$('installUpdate').hidden)return
+    updatePhase('checking')
+    send({action:'installUpdate',tag:available})
+  }
+  $('cancelUpdate').onclick=()=>{ $('cancelUpdate').disabled=true;send({action:'cancelUpdate'}) }
+  $('restartUpdated').onclick=()=>{ $('restartUpdated').disabled=true;send({action:'restartUpdated'}) }
   for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close()
   for(const dialog of document.querySelectorAll('dialog'))dialog.addEventListener('click',e=>{
     if(e.target!==dialog)return
@@ -74,17 +84,57 @@ export function preferences(){
   apply(false)
   return values
 }
+let available=''
+const updateMessages={
+  checking:'正在向 GitHub 檢查公開版本…',
+  current:'目前已是最新版本。',
+  available:'可直接下載並安裝新版。舊版、設定和追價資料會保留，完成後再自行重啟。',
+  download:'正在下載新版',
+  verify:'正在核對下載檔與發行版本…',
+  install:'正在安裝至獨立版本資料夾…',
+  ready:'安裝完成。請先完成目前的操作，再重新啟動新版。',
+  noShortcut:'安裝完成，未新增捷徑。可直接重新啟動新版。',
+  changed:'發行版本已變動，請重新檢查更新。',
+  network:'無法連線或下載中斷，請稍後重試。',
+  unverified:'無法驗證發行檔，已停止更新。請核對 GitHub 發行頁。',
+  cancelled:'下載已取消，原版本未變動。',
+  disk:'無法建立新版資料夾。請檢查寫入權限、可用空間及同名檔案。',
+  busy:'請先完成目前的操作，再試一次。',
+  restartFailed:'未能啟動新版。請確認安裝檔案完整，或稍後重試。'
+}
+function updatePhase(phase,percent=0){
+  const busy=['checking','download','verify','install'].includes(phase)
+  const done=['ready','noShortcut','restartFailed'].includes(phase)
+  $('updateBox').hidden=false
+  $('updates').disabled=busy||done
+  $('updateTarget').textContent='v'+version+(available?' → '+available:'')
+  $('updateStatus').textContent=updateMessages[phase]+(phase==='download'?' '+percent+'%':'')
+  $('updateProgress').hidden=phase!=='download'
+  $('updateProgress').value=percent
+  $('installUpdate').hidden=!available||busy||done||phase==='unverified'||phase==='changed'
+  $('cancelUpdate').hidden=phase!=='download'
+  if(phase==='checking')$('cancelUpdate').disabled=false
+  $('restartUpdated').hidden=!done
+  $('restartUpdated').disabled=false
+  if(done){
+    $('updateBanner').hidden=true
+    store('availableRelease',null)
+  }
+}
 export function showVersion(msg){
-  $('updates').disabled=false
-  if(msg.newer){
-    store('availableRelease',msg.tag)
-    displayRelease(msg.tag)
-  }else if(!msg.error){store('availableRelease',null);$('updateBanner').hidden=true}
-  const label=$('updateStatus')
-  label.textContent=msg.error?'暫時無法確認版本。':msg.newer?'新版 '+msg.tag+' 已發布。':'目前使用 v'+version+'，沒有較新版本。'
-  const link=document.createElement('button')
-  link.className='link';link.textContent='前往 GitHub 發行頁 ↗';link.onclick=()=>go(repo+'/releases/latest')
-  label.append(link)
+  if(!native)return
+  if(msg.phase){
+    if(msg.tag!==available||!Object.hasOwn(updateMessages,msg.phase))return
+    updatePhase(msg.phase,msg.percent)
+    return
+  }
+  available=msg.newer&&/^v\d+\.\d+\.\d+$/.test(msg.tag)?msg.tag:''
+  if(!msg.error){
+    store('availableRelease',available||null)
+    $('updateBanner').hidden=true
+    if(available)displayRelease(available)
+  }
+  updatePhase(msg.error?'network':!available?'current':msg.canInstall?'available':'unverified')
 }
 function displayRelease(tag){
   if(!/^v\d+\.\d+\.\d+$/.test(tag)||store('skipRelease')===tag)return
@@ -93,7 +143,11 @@ function displayRelease(tag){
   if(first<0||candidate[first]<current[first])return
   $('updateBanner').hidden=false
   $('updateTag').textContent='有新版本 '+tag
-  $('showRelease').onclick=()=>go(repo+'/releases/latest')
+  $('showRelease').onclick=()=>{
+    showDialog('preferences')
+    if(available!==tag&&!$('updates').disabled)$('updates').click()
+    $('updateBox').scrollIntoView({block:'nearest'})
+  }
   $('skipRelease').onclick=()=>{store('skipRelease',tag);$('updateBanner').hidden=true}
 }
 export function checkForNews(prefs){
@@ -103,5 +157,6 @@ export function checkForNews(prefs){
     displayRelease(store('availableRelease'));return
   }
   store('lastReleaseCheck',String(Date.now()))
+  $('updates').disabled=true
   send({action:'update'})
 }

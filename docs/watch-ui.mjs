@@ -15,6 +15,7 @@ function keptConditions(){
     if(!input.value)continue
     rows.push(input.closest('label').firstChild.textContent+' '+(input.selectedOptions?.[0]?.textContent||input.value))
   }
+  if($('priceRarity').value)rows.unshift($('priceRarity').selectedOptions[0].textContent)
   if($('listed').value)rows.push('上架 '+$('listed').selectedOptions[0].textContent)
   return rows
 }

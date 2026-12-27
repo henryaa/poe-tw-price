@@ -1,6 +1,6 @@
 import {precisionPanel} from './precision-ui.mjs'
 import {international} from './realm.mjs'
-import {ages,allRows,describeStat,markStat,mechanismNames,plan,presetLabels} from './analysis.mjs'
+import {ages,allRows,canPickRarity,describeStat,markStat,mechanismNames,plan,presetLabels} from './analysis.mjs'
 import {affixKinds,extraRow,sameTradeIds} from './affixes.mjs'
 import {AffixPicker} from './affix-ui.mjs'
 import {filterGrade,tierRanges} from './tiers.mjs'
@@ -175,6 +175,7 @@ export class FilterPanel extends StatRows {
       store(pickKey(k,this.game,this.sheet?.bulk),$(k).value)
       this.changed()
     }
+    $('priceRarity').onchange=()=>this.changed()
     $('reset').onclick=()=>{
       for(const k of keys)store(pickKey(k,this.game,this.sheet?.bulk),null)
       reparse({candidate:this.sheet?.candidate,reset:true})
@@ -185,6 +186,9 @@ export class FilterPanel extends StatRows {
     this.ranges=game===2&&sheet&&!sheet.unique&&!sheet.bulk?tierRanges(equipment,trade,[sheet.base]):null
     if($('affixPicker').open)$('affixPicker').close()
     if(!keepAffixes||this.game!==game||!sheet||sheet.bulk)this.custom=[]
+    const rarity=$('priceRarity')
+    rarity.hidden=!canPickRarity(sheet)
+    if(!keepAffixes||rarity.hidden||this.game!==game)rarity.value=''
     this.trade=trade
     $('addAffix').hidden=!sheet||!!sheet.bulk||!trade
     this.grades=grades
@@ -452,7 +456,7 @@ export class FilterPanel extends StatRows {
     }
     const mods=this.added.filter(m=>!m.disabled&&m.tradeId.length===1).map(m=>({id:m.tradeId[0],min:m.roll?.min,max:m.roll?.max}))
     const custom=[...this.custom,...this.added.filter(m=>m.tradeId.length>1)]
-    const o={...this.edits,mods,custom,status:$('status').value,currency:$('currency').value,listed:this.sheet.bulk?'':$('listed').value}
+    const o={...this.edits,rarity:$('priceRarity').value,mods,custom,status:$('status').value,currency:$('currency').value,listed:this.sheet.bulk?'':$('listed').value}
     if(this.sheet.simple)for(const id of ['ilvl','quality','level','corrupted'])if($(id))o[id]=$(id).value
     return plan(this.sheet,league,o)
   }

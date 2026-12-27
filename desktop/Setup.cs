@@ -1,15 +1,13 @@
 using System;
 using System.Drawing;
 using System.IO;
-using System.IO.Compression;
 using System.Linq;
 using System.Diagnostics;
 using System.Reflection;
-using System.Runtime.InteropServices;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("星衡 · 安裝")]
-[assembly: AssemblyVersion("1.8.6.0")]
+[assembly: AssemblyVersion("1.8.7.0")]
 [assembly: AssemblyProduct("XingHeng Setup")]
 [assembly: AssemblyCompany("henryaa")]
 
@@ -18,7 +16,7 @@ namespace XingHengSetup {
         internal static string L(string tw,string en){
             return System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="zh"?tw:en;
         }
-        internal const string Revision="1.8.6";
+        internal const string Revision="1.8.7";
         internal static string VersionPath(string root){
             return Path.GetFullPath(Path.Combine(root,"XingHeng","v"+Revision));
         }
@@ -33,41 +31,10 @@ namespace XingHengSetup {
                 throw new IOException(Package.L("目的地含資料夾連結，請選擇一般目錄。","Choose a folder without links."));
             var input=Assembly.GetExecutingAssembly().GetManifestResourceStream("XingHeng.package");
             if(input==null)throw new InvalidDataException(Package.L("安裝包不完整。","Incomplete package."));
-            using(input)
-            using(var zip=new ZipArchive(input,ZipArchiveMode.Read)){
-                string[] mandatory={"XingHeng.exe","WebView2Loader.dll","Microsoft.Web.WebView2.Core.dll","Microsoft.Web.WebView2.WinForms.dll","LICENSE","NOTICE.md","README.md"};
-                if(mandatory.Any(f=>zip.GetEntry(f)==null))throw new InvalidDataException(Package.L("安裝包缺少必要的檔案。","Required files missing."));
-                foreach(var e in zip.Entries){
-                    var rel=e.FullName.Replace('\\','/');
-                    if(!mandatory.Contains(rel)&&!System.Text.RegularExpressions.Regex.IsMatch(rel,@"\Alicenses/[A-Za-z0-9_-]+\.(txt|MIT)\z"))
-                        throw new InvalidDataException(Package.L("安裝包包含未預期的內容。","Unexpected package contents."));
-                }
-                Directory.CreateDirectory(Path.Combine(output,"licenses"));
-                foreach(var e in zip.Entries){
-                    string full=Path.GetFullPath(Path.Combine(output,e.FullName));
-                    if(!full.StartsWith(output+Path.DirectorySeparatorChar,StringComparison.OrdinalIgnoreCase))throw new InvalidDataException();
-                    using(var stream=e.Open())
-                    using(var file=new FileStream(full,FileMode.CreateNew,FileAccess.Write,FileShare.None))stream.CopyTo(file);
-                }
-            }
+            using(input)PackageFiles.Extract(input,output);
             return Path.Combine(output,"XingHeng.exe");
         }
-        internal static void Link(string shortcut,string exe){
-            if(File.Exists(shortcut))throw new IOException(Package.L("相同名稱的捷徑已存在，已保留原檔。","Existing shortcut kept."));
-            object obj=Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell",true));
-            dynamic shell=obj;
-            dynamic link=shell.CreateShortcut(shortcut);
-            try{
-                link.TargetPath=exe;
-                link.WorkingDirectory=Path.GetDirectoryName(exe);
-                link.Description="星衡 · XingHeng";
-                link.IconLocation=exe+",0";
-                link.Save();
-            }finally{
-                Marshal.FinalReleaseComObject((object)link);
-                Marshal.FinalReleaseComObject(obj);
-            }
-        }
+        internal static void Link(string shortcut,string exe){PackageFiles.Link(shortcut,exe);}
     }
 
     sealed class Setup : Form {
@@ -105,7 +72,7 @@ namespace XingHengSetup {
             AutoScaleDimensions=new SizeF(96,96);
             FormBorderStyle=FormBorderStyle.FixedDialog;MinimizeBox=true;MaximizeBox=false;
             ClientSize=new Size(550,380);
-            var title=Line(new Label(),Package.L("星衡   ｜   澄影  v","XingHeng  ·  Reflection  v")+Package.Revision,26,22,500,40,Gold);
+            var title=Line(new Label(),Package.L("星衡   ｜   舒展  v","XingHeng  ·  Unfold  v")+Package.Revision,26,22,500,40,Gold);
             title.Font=new Font(Font.FontFamily,18f,FontStyle.Bold);
             Line(new Label(),Package.L("流亡黯道一代、二代台服與國際服查價器。","Path of Exile 1 and 2 · TW and Global Trade"),28,75,492,28,ForeColor);
             Line(new Label(),Package.L("安裝位置","Install location"),28,120,440,25,Gold);
