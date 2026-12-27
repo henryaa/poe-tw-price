@@ -13,8 +13,8 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using Map = System.Collections.Generic.Dictionary<string, object>;
 
-[assembly: AssemblyTitle("星衡 · 澄影")]
-[assembly: AssemblyVersion("1.8.6.0")]
+[assembly: AssemblyTitle("星衡 · 舒展")]
+[assembly: AssemblyVersion("1.8.7.0")]
 [assembly: AssemblyProduct("XingHeng")]
 [assembly: AssemblyCompany("henryaa")]
 
@@ -24,6 +24,15 @@ namespace XingHeng {
             if(args.Length==1&&args[0]=="--pob2"){PoB.Worker();return;}
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
+            if(args.Length==2&&args[0]=="--after-update"){
+                int previous;
+                if(!int.TryParse(args[1],out previous)||previous<=0)return;
+                try{
+                    using(var old=Process.GetProcessById(previous)){
+                        if(!old.WaitForExit(30000)){MessageBox.Show("請先結束舊版星衡，再啟動新版。","星衡");return;}
+                    }
+                }catch(ArgumentException){} // 舊程序已退出。
+            }
             bool first;
             using(var instance=new System.Threading.Mutex(true,@"Local\XingHeng-TW-Price",out first)){
                 if(!first){MessageBox.Show("星衡已在執行，請從工作列開啟。","星衡");return;}
@@ -57,11 +66,12 @@ namespace XingHeng {
         // 隔離驗收時不用全域熱鍵、系統匣或其他應用程式的視窗。
         internal PanelWindow(string profilePath,bool isolated){
             profile=profilePath;this.isolated=isolated;
-            Text="星衡　·　澄影";
+            Text="星衡　·　舒展";
             Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
             BackColor=Color.FromArgb(16,15,13);
             StartPosition=FormStartPosition.CenterScreen;
-            MinimumSize=new Size(550,510);
+            using(var gfx=Graphics.FromHwnd(IntPtr.Zero))
+                MinimumSize=SizeFromClientSize(Overlay.MinimumPanel(Math.Max(1f,gfx.DpiX/96f)));
             ClientSize=new Size(1110,815);
             Size=new Size(Math.Min(Width,Screen.FromPoint(Cursor.Position).WorkingArea.Width),
                 Math.Min(Height,Screen.FromPoint(Cursor.Position).WorkingArea.Height));
@@ -72,7 +82,7 @@ namespace XingHeng {
                 hotkeys=new GameKeys(Triggered,s=>Reply(new {type="hotkeys",warning=s}),n=>{
                     if(n!=selectedGame)Reply(new {type="frontGame",game=n});
                 });
-                tray.Text="星衡 · 澄影";
+                tray.Text="星衡 · 舒展";
                 tray.Icon=Icon;
                 tray.ContextMenuStrip=new ContextMenuStrip();
                 tray.ContextMenuStrip.Items.Add("開啟星衡",null,delegate{ShowMain();});
@@ -84,6 +94,7 @@ namespace XingHeng {
             Shown+=Init;
             FormClosing+=delegate{
                 closed=true;
+                if(updateStop!=null)updateStop.Cancel();
                 StopProbe();
                 DetachMirror();
                 if(bridge!=null)bridge.Dispose();
@@ -185,9 +196,9 @@ namespace XingHeng {
         }
         void DisplayLanguage(Map m){
             bool en=m.ContainsKey("english")&&true.Equals(m["english"]);
-            Text=en?"XingHeng · Reflection | "+(international?"Global":"TW"):"星衡　·　澄影　｜　"+(international?"國際服":"台服");
+            Text=en?"XingHeng · Unfold | "+(international?"Global":"TW"):"星衡　·　舒展　｜　"+(international?"國際服":"台服");
             if(tray.ContextMenuStrip==null)return;
-            tray.Text=en?"XingHeng · Reflection":"星衡 · 澄影";
+            tray.Text=en?"XingHeng · Unfold":"星衡 · 舒展";
             string[] names=en?new[]{"Open XingHeng","Tools","Price alerts","Exit"}:new[]{"開啟星衡","查價工具","裝備追價","結束星衡"};
             for(int i=0;i<names.Length;i++)tray.ContextMenuStrip.Items[i].Text=names[i];
         }
@@ -206,18 +217,6 @@ namespace XingHeng {
             return url!=null&&url.Length<=19000&&Uri.TryCreate(url,UriKind.Absolute,out uri)
                 &&uri.Scheme=="https"&&uri.Host=="pathofexile.tw"&&uri.IsDefaultPort&&uri.UserInfo==""&&
                 Regex.IsMatch(url,@"\Ahttps://pathofexile\.tw/(?:trade/(?:search|exchange)/|trade2/(?:search|exchange)/poe2/)[^/\\\s?#""]+\?q=[^\s""#\\]+\z");
-        }
-        async Task CheckVersion(){
-            using(var http=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false})){
-                http.Timeout=TimeSpan.FromSeconds(12);http.MaxResponseContentBufferSize=500000;
-                http.DefaultRequestHeaders.UserAgent.ParseAdd("XingHeng/1.8.6");
-                var raw=await http.GetStringAsync("https://api.github.com/repos/henryaa/poe-tw-price/releases/latest");
-                var data=(Map)json.DeserializeObject(raw);
-                string tag=(string)data["tag_name"];
-                Version latest;
-                if(!Regex.IsMatch(tag,@"^v\d+\.\d+\.\d+$")||!Version.TryParse(tag.Substring(1),out latest))throw new FormatException();
-                Reply(new {type="update",tag,newer=latest>Assembly.GetExecutingAssembly().GetName().Version});
-            }
         }
         async void Message(object sender,CoreWebView2WebMessageReceivedEventArgs e){
             if(closed||e.Source!=Home)return;
@@ -306,6 +305,9 @@ namespace XingHeng {
                         Reply(await profiles.Load(Convert.ToInt32(m["ticket"]),(string)m["mode"],(string)m["name"]));
                         break;
                     case "update":await CheckVersion();break;
+                    case "installUpdate":await InstallUpdate(m["tag"] as string);break;
+                    case "cancelUpdate":if(updateStop!=null){updateCancelled=true;updateStop.Cancel();}break;
+                    case "restartUpdated":RestartUpdated();break;
                     case "readImage":
                         if(!isolated&&!capturing&&!dialog)await FromFile();
                         break;

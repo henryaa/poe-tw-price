@@ -51,7 +51,7 @@ export function waystoneSheet(text){
 export function remainingUses(text){
   const uses=new Set()
   for(const raw of text.split(/\r?\n/)){
-    const s=simplify(raw).replace(/\s*[（(]碑牌[)）]$/,'')
+    const s=simplify(raw).replace(/\s*[（(](?:碑牌|固定詞綴|固定|implicit)[)）]$/i,'')
     const n=s.match(/^(?:剩餘(?:使用)?次數|Uses Remaining|Remaining Uses)\s*[:：]?\s*(\d{1,3})(?:\s*\/\s*\d+)?$/i)?.[1]
       ??s.match(/^剩餘\s*(\d{1,3})\s*次(?:使用次數|使用)?$/)?.[1]
       ??s.match(/^(\d{1,3})\s*(?:次剩餘使用次數|Uses? Remaining)$/i)?.[1]

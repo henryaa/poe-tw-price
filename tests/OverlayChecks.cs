@@ -138,12 +138,51 @@ class OverlayChecks {
         await Eval("window.q=s=>document.querySelector(s);q('.examples button:nth-of-type(2)').click()");
         await Wait("q('#name').innerText.length>1","載入試用品");
         var item=await Eval("q('#name').innerText");
+        var full=app.Size;
+        app.Size=app.MinimumSize;
+        await Task.Delay(250);
+        Check(await Eval("innerWidth<=810&&q('#price').getBoundingClientRect().bottom<=innerHeight+1&&document.documentElement.scrollWidth<=innerWidth")=="true","主窗壓至最小仍可查價");
+        app.Size=full;
         Invoke(app,"ShowPanel",null,true);
         await Wait("q('.overlay.canMoveOverlay')&&q('#overlayGrip').offsetWidth>0&&q('#pin').getAttribute('aria-pressed')==='true'","直接鎖定");
         var screen=Screen.FromControl(popup).WorkingArea;
         popup.Bounds=new Rectangle(screen.Left+64,screen.Top+55,Math.Min(1000,screen.Width-180),Math.Min(715,screen.Height-140));
         await Task.Delay(350);
         await Sweep();
+        var original=popup.Bounds;
+        await Eval("q('#priceRarity').value='magic';q('#priceRarity').dispatchEvent(new Event('change'))");
+        var corner=Json.Deserialize<int[]>(await Eval("(()=>{let r=q('#overlayResize').getBoundingClientRect();return [Math.round(r.x+12),Math.round(r.y+12)]})()"));
+        await Input("mousePressed",corner[0],corner[1],1);
+        await Input("mouseMoved",corner[0]-180,corner[1]-145,1);
+        await Wait("q('.sizingOverlay')","浮窗縮放開始");
+        await Input("mouseReleased",corner[0]-180,corner[1]-145,0);
+        await Wait("!q('.sizingOverlay')","浮窗縮放放開");
+        await Task.Delay(200);
+        Check(popup.Location==original.Location&&popup.Width<original.Width&&popup.Height<original.Height,"拖曳浮窗右下角縮小");
+        Check(await Eval("q('#priceRarity').value==='magic'&&q('#price').getBoundingClientRect().bottom<=innerHeight")=="true","縮放保留藍裝與查價按鈕");
+        var preferred=popup.Size;
+        var session=(int)popup.GetType().GetProperty("MoveSession").GetValue(popup,null);
+        Invoke(popup,"Drag",session-1,"resize",0,0);
+        Invoke(popup,"Drag",session-1,"end",200,200);
+        Check(popup.Size==preferred,"忽略過期縮放訊息");
+        Invoke(popup,"Drag",session,"resize",0,0);
+        Invoke(popup,"Drag",session,"move",100,60);
+        Check(popup.Width>preferred.Width&&popup.Height>preferred.Height,"浮窗放大");
+        Invoke(popup,"Drag",session,"move",-2000,-2000);
+        Invoke(popup,"Drag",session,"cancel",0,0);
+        await Task.Delay(200);
+        Check(await Eval("innerWidth>=389&&innerHeight>=329&&q('#price').getBoundingClientRect().bottom<=innerHeight+1")=="true","浮窗最小尺寸及查價按鈕");
+        popup.Bounds=original;
+        var normalBounds=popup.Bounds;
+        foreach(int width in new[]{525,526,550,625,626}){
+            popup.Width=width;
+            await Task.Delay(120);
+            Check(await Eval("q('#overlayGrip').offsetWidth>0")=="true","鎖定浮窗可見拖曳區 "+width);
+            await Drag("#overlayGrip",16,8,true);
+            popup.Location=normalBounds.Location;
+        }
+        popup.Bounds=normalBounds;
+        await Task.Delay(160);
         await Drag("#overlayGrip",64,44,true);
         await Drag(".brand",-24,-20,true);
         await Drag("#compareGear",8,44,false);
@@ -155,13 +194,14 @@ class OverlayChecks {
         var last=popup.Bounds;
         int old=(int)popup.GetType().GetProperty("MoveSession").GetValue(popup,null);
         await Eval("q('#pin').click()");
-        await Wait("!q('.canMoveOverlay')&&q('#pin').getAttribute('aria-pressed')==='false'","解除鎖定");
-        await Drag(".brand",22,16,false);
+        await Wait("q('.canMoveOverlay')&&q('#pin').getAttribute('aria-pressed')==='false'","解除鎖定");
+        await Drag(".brand",22,16,true);
+        last=popup.Bounds;
         Invoke(popup,"Drag",old,"start",0,0);
         Invoke(popup,"Drag",old,"end",36,16);
         Check(popup.Bounds==last,"未鎖定時忽略舊移動訊息");
         await Eval("q('#pin').click()");
-        await Wait("q('.canMoveOverlay')","重新鎖定");
+        await Wait("q('#pin').getAttribute('aria-pressed')==='true'","重新鎖定");
         Invoke(popup,"Drag",old,"start",0,0);
         Invoke(popup,"Drag",old,"move",51,18);
         Check(popup.Bounds==last,"重新鎖定時不接續前次拖曳");
@@ -171,10 +211,36 @@ class OverlayChecks {
         await Wait("!q('.overlay')&&!q('.canMoveOverlay')","收起");
         Check(!popup.Visible&&view.Parent==app,"收起後回到一般面板");
         Invoke(app,"ShowPanel",null,false);
-        await Wait("q('.overlay')&&!q('.canMoveOverlay')","快速查價模式");
+        await Wait("q('.overlay.canMoveOverlay')&&q('#pin').getAttribute('aria-pressed')==='false'","快速查價模式");
+        Check(Math.Abs(popup.Width-preferred.Width)<3&&Math.Abs(popup.Height-preferred.Height)<3,"再開浮窗沿用尺寸");
+        popup.Bounds=new Rectangle(screen.Left+50,screen.Top+45,Math.Min(1000,screen.Width-180),Math.Min(715,screen.Height-140));
+        await Task.Delay(150);
+        await Drag("#overlayGrip",33,18,true);
+        Check(await Eval("q('#pin').getAttribute('aria-pressed')")==Json.Serialize("false"),"快查移動後仍未鎖定");
+        // 用局部指標拖動，將浮窗移到游標外，等待超過原本最長的自動收起時間。
+        var grip=Json.Deserialize<int[]>(await Eval("(()=>{let r=q('#overlayGrip').getBoundingClientRect();return [Math.round(r.x+5),Math.round(r.y+6)]})()"));
+        await Input("mousePressed",grip[0],grip[1],1);
+        var shift=Cursor.Position.X<screen.Left+screen.Width/2?screen.Width:-screen.Width;
+        await Input("mouseMoved",grip[0]+shift,grip[1]+12,1);
+        await Wait("q('.movingOverlay')","快查直拖");
+        await Task.Delay(3100);
+        Check(popup.Visible&&await Eval("!!q('.movingOverlay')")=="true","快查持續拖曳三秒未自動收起");
+        await Input("mouseReleased",grip[0],grip[1],0);
+        await Wait("!q('.movingOverlay')","快查放開");
+        Check(popup.Visible,"放開後不立即收起");
+        // 固定在真實游標的另一側，不移動使用者滑鼠。
+        // 實體游標可能同時在移動，確定在窗外且放開 Ctrl 後才計時。
+        for(int n=0;n<40&&popup.Visible;n++){
+            int x=Cursor.Position.X<screen.Left+screen.Width/2?screen.Right-550:screen.Left;
+            popup.Bounds=new Rectangle(x,screen.Top,550,510);
+            await Task.Delay(50);
+        }
+        Check(!popup.Visible&&view.Parent==app,"放開後移出正常收起");
+        Invoke(app,"ShowPanel",null,false);
+        await Wait("q('.overlay.canMoveOverlay')","再次快查");
         popup.Bounds=new Rectangle(screen.Left+50,screen.Top+45,Math.Min(1000,screen.Width-180),Math.Min(715,screen.Height-140));
         await Eval("q('#pin').click()");
-        await Wait("q('.canMoveOverlay')","從快速查價鎖定");
+        await Wait("q('#pin').getAttribute('aria-pressed')==='true'","從快速查價鎖定");
         await Task.Delay(180);
         await Drag(".brand",38,21,true);
         await Eval("document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}))");

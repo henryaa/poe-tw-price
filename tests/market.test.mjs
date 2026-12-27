@@ -19,6 +19,21 @@ for(const game of [1,2]){
       assert.equal(new URL(publicLink(q)).host,'pathofexile.tw')
     })
   }
+  test('PoE '+game+' 物品查價切換藍金，預設、傳奇與通貨維持原條件',()=>{
+    for(const clip of ['藍玉戒指',examples.稀有(game),examples.傳奇(game),examples.通貨(game)]){
+      const sheet=analyze(clip,db[game])
+      const query=rarity=>plan(sheet,'標準模式',{rarity})
+      const original=query().body
+      for(const rarity of ['magic','rare','magic']){
+        const job=query(rarity)
+        if(sheet.bulk||sheet.unique){assert.deepEqual(job.body,original);continue}
+        const target=job.body.query.filters.type_filters.filters.rarity
+        assert.equal(target.option,rarity)
+        assert.deepEqual(JSON.parse(new URL(publicLink(job)).searchParams.get('q')).query.filters.type_filters.filters.rarity,target)
+      }
+      assert.deepEqual(query('').body,original)
+    }
+  })
   test('PoE '+game+' 手動貼上與通貨交換',()=>{
     const s=analyze(examples.通貨(game),db[game])
     assert.equal(s.stack,3)

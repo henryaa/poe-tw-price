@@ -94,6 +94,14 @@ function analyzeItem(text,market,{league='標準模式',tolerance=10,candidate='
     const stone=waystoneSheet(clean)
     if(stone)return stone
   }
+  // 目前的內嵌解析器尚未識別這件國際服傳奇。只接受完整且相符的名稱、底材與稀有度。
+  if(game===2&&global&&/^(?:Item Class: Tablets\nRarity: Unique\nAnoint in Blood\nIrradiated Tablet|物品種類: 碑牌\n稀有度: 傳奇\n鮮血祝聖\n輻照碑牌)\n-{4,}/i.test(clean.replace(/[:：]\s*/g,': '))){
+    // 召喚 Sanguar 的敘述目前沒有獨立交易代碼，保留原文供玩家核對。
+    const unmatched=clean.split('\n').filter(s=>/Blood from slain Enemies in Map merge to summon the Sanguar/i.test(s))
+    return {game,name:'Anoint in Blood',base:'Irradiated Tablet',unique:true,known:true,kind:'傳奇',unmatched,
+      simple:true,mods:[],stack:1,bulk:false,unid:/^(?:未鑑定|Unidentified)$/mi.test(clean),
+      corrupted:/^(?:已?[汙污]染|Corrupted)$/mi.test(clean)}
+  }
   const input=clean.replace(/^\{[^\n}]+\}$/gm,l=>l.replace(/(?:階級|階層)\s*[:：]\s*(\d+)/g,'階層：$1')).replace(/^(物品種類|稀有度|物品等級|堆疊數量)\s*[:：]\s*/gm,'$1: ')
   mod.setHostOptions?.({language,uiLanguage:'cmn-Hant',searchStatRange:tolerance})
   let parsed=safelyParse(mod,input)
@@ -191,6 +199,9 @@ export function addCustomFilters(query,custom){
   }
 }
 
+export const canPickRarity=sheet=>!!sheet&&!sheet.unique&&!sheet.bulk&&!sheet.gem&&
+  (sheet.rare||['底材','普通','一般','中','魔法','稀有'].includes(sheet.kind))
+
 export function plan(sheet,league,options={}){
   if(!sheet)throw Error('請先貼上物品。')
   const game=sheet.game
@@ -220,6 +231,8 @@ export function plan(sheet,league,options={}){
       if(entry){delete entry.filters[key];if(!Object.keys(entry.filters).length)delete q.filters[group]}
     }else (q.filters[group]??={filters:{}}).filters[key]=val
   }
+  if(canPickRarity(sheet)&&['magic','rare'].includes(options.rarity))
+    set('type_filters','rarity',{option:options.rarity})
   if(status)q.status={option:status}
   if(listed)set('trade_filters','indexed',{option:listed})
   if(currency==='all'||coins)set('trade_filters','price',null)

@@ -21,6 +21,12 @@ for(const game of [1,2]){
   test('PoE '+game+' 國際服雙語與聯盟隔離',async()=>{
     const tw=await openMarket(game,read)
     const intl=await openMarket(game,read,'intl')
+    for(const rarity of ['magic','rare']){
+      const job=plan(analyze('Sapphire Ring',intl),'Standard',{rarity})
+      assert.equal(decode(job).filters.type_filters.filters.rarity.option,rarity)
+      const watch=restoreWatch(makeWatch(job,{title:'藍玉戒指',coin:'divine',limit:10}))
+      assert.equal(decode(watchJob(watch)).filters.type_filters.filters.rarity.option,rarity)
+    }
     const base=game===1?'Leather Belt':'Heavy Belt'
     const clip='Item Class: Belts\nRarity: Unique\nHeadhunter\n'+base+'\n--------\nItem Level: 82'
     const query=s=>plan(analyze(s,intl,{league:'Standard'}),'Standard')

@@ -58,7 +58,7 @@ function conditionSummary(s){
   }
   const rows=[...document.querySelectorAll('#mods .mod.selected')]
   const label=id=>$(id).selectedOptions[0]?.textContent?.replace('預設 · ','')
-  const summary=[scopeText(s),label('status'),label('currency'),s.bulk?'':label('listed')].filter(Boolean).join('　·　')
+  const summary=[scopeText(s),$('priceRarity').value&&label('priceRarity'),label('status'),label('currency'),s.bulk?'':label('listed')].filter(Boolean).join('　·　')
   panel.append(node('strong',summary))
   if(rows.length){
     const keys=node('div','','tagList')
@@ -204,7 +204,7 @@ export class Results {
     if(!force && saved && Date.now()-saved.time<30000){this.render(saved,true);return}
     const {sheet}=this.getState()
     blank('正在查詢台服掛單…',league+' · '+(sheet.unique?sheet.name:sheet.base||sheet.name))
-    if(innerWidth<=760)$(sheet.unique&&!$('crossPrice').hidden?'crossPrice':'output').scrollIntoView({block:'start'})
+    if(innerWidth<=810)$(sheet.unique&&!$('crossPrice').hidden?'crossPrice':'output').scrollIntoView({block:'start'})
     if(query.parts)this.basePages=[]
     this.start({action:'price',game,league,op,body,...(query.parts?{multiBase:true}:{})})
   }
@@ -565,7 +565,10 @@ export class Results {
       if(self.fill)table.scrollTop=self.fill.scroll
       else if(cap){
         const added=table.querySelector('.newOffer')
-        if(added)table.scrollTop=Math.round(added.getBoundingClientRect().top-table.getBoundingClientRect().top)
+        if(added){
+          if(getComputedStyle(table).overflowY==='visible')added.scrollIntoView({block:'nearest'})
+          else table.scrollTop=Math.round(added.getBoundingClientRect().top-table.getBoundingClientRect().top)
+        }
       }
       if(listings.length<3)list.append(node('div','樣本不足 3 位賣家，請謹慎估價。','warning'))
       if(!sheet.bulk)list.append(node('div','點選掛單查看裝備與詞綴。定位會核對原掛單，交易請在官網確認。','note compact'))
