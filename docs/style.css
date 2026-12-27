@@ -430,3 +430,57 @@ dialog .primary,dialog .secondary{font-size:14px;padding:9px 13px;min-height:38p
  .customMod .tierBounds{grid-column:1/3}
  .customMod .tierNote{position:static;grid-column:1/3;transform:none}
 }
+
+/* 台服詞綴詞庫 */
+.modSub .atlasLookup{font-size:12px;padding:0 3px;color:var(--muted)}
+.modSub .atlasLookup:hover{color:var(--gold)}
+#affixScope:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#affixScope select{min-width:0;width:100%}
+.atlasRow{position:relative;border-bottom:1px solid var(--border)}
+.atlasRow .affixChoice{padding-right:66px}
+.atlasRow summary{position:absolute;right:4px;top:9px;cursor:pointer;font-size:13px;color:var(--gold);padding:6px}
+.atlasTopics{font-size:12px;color:var(--muted);margin-top:3px;font-weight:400}
+.atlasInfo{font-size:13px;line-height:1.65;overflow-wrap:anywhere;background:var(--field);padding:9px 12px;border-left:2px solid var(--gold);user-select:text}
+.atlasTiers{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:3px 8px;margin-top:4px}
+.atlasTiers span{white-space:nowrap;font-variant-numeric:tabular-nums}
+.atlasInfo code{color:var(--gold);white-space:normal}
+#affixPicker:has(#affixScope:not([hidden])) #affixList{min-height:66px}
+@media(max-height:550px){
+ #affixPicker:has(#affixScope:not([hidden])) #affixQuick{display:none}
+ #affixScope select{padding-block:2px;min-height:28px}
+}
+
+/* 同幣別的詞綴比較 */
+#trialBanner:not([hidden]),.auditLead,#auditFoot{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#trialBanner{padding:8px 0;color:var(--gold);font-size:13px}
+#trialBanner span,#auditStatus{flex:1;min-width:110px;overflow-wrap:anywhere}
+#output .resultBar{flex-wrap:wrap}
+#output .auditOpen{color:var(--gold);border-color:var(--gold)}
+#audit{width:min(94vw,610px);max-height:92dvh;padding:18px 21px}
+#audit .heading{position:static;margin:0 0 12px;padding:0;background:none}
+#audit h2{font-size:19px}
+.auditLead{margin-bottom:14px}
+.auditLead>div{min-width:0;flex:1;overflow-wrap:anywhere}
+.auditLead strong{color:var(--gold);font-size:16px}
+.auditLead select{width:auto;max-width:44%}
+#audit small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
+.auditRow{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(72px,1fr) minmax(62px,.9fr);align-items:center;gap:8px;border-bottom:1px solid var(--border);padding:9px 6px;overflow-wrap:anywhere;line-height:1.45;font-variant-numeric:tabular-nums}
+.auditRow>:not(:first-child){text-align:right}
+.auditRow .link{display:block;padding:2px 0 0;font-size:12px}
+.auditRow .gain{color:var(--jade)}
+.auditRow .loss{color:#ffac8a}
+#auditRows .auditRow:first-child{background:var(--field);color:var(--gold)}
+.auditHead,#auditStatus,#audit p{color:var(--muted);font-size:13px}
+#audit p{margin:9px 0;line-height:1.55}
+#auditFoot{position:sticky;bottom:0;background:var(--field);padding:9px 10px;margin-top:14px;border-top:1px solid var(--border)}
+#auditFoot button{min-height:36px;padding:6px 12px}
+@media(max-width:480px){
+ #audit{padding:12px}
+ .auditRow{font-size:13px;gap:5px;padding-inline:3px}
+ #output .resultBar .priceTabs{min-width:94px}
+}
+.modInfo:has(.atlasLookup:only-child){flex-flow:row wrap;align-items:center;gap:4px}
+.modSub:has(.atlasLookup:only-child){margin:0}
+#audit .auditHead,#audit small,#audit p,#auditStatus{font-size:13px}
+#audit .auditRow>div:first-child{font-size:14px}
+#audit .auditRow .link{font-size:12px}

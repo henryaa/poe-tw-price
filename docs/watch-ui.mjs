@@ -15,6 +15,7 @@ function keptConditions(){
     if(!input.value)continue
     rows.push(input.closest('label').firstChild.textContent+' '+(input.selectedOptions?.[0]?.textContent||input.value))
   }
+  if($('fracture')?.value)rows.unshift($('fracture').selectedOptions[0].textContent)
   if($('priceRarity').value)rows.unshift($('priceRarity').selectedOptions[0].textContent)
   if($('listed').value)rows.push('上架 '+$('listed').selectedOptions[0].textContent)
   return rows
@@ -87,7 +88,7 @@ export class WatchPanel{
   start(row){
     try{
       const sheet=this.state().sheet
-      const source=row?this.results.query:this.query()
+      const source=row||this.results.query?.trial?this.results.query:this.query()
       const exact=row&&source.parts?source.parts.find(p=>p.body.query.type===row.searchBase):source
       if(!exact)throw Error('查無該筆掛單的底材，請重新搜尋。')
       const query=watchTarget(exact,row?.item,sheet)
@@ -98,7 +99,7 @@ export class WatchPanel{
       const coin=watchCoins.includes(row?.currency)?row.currency:watchCoins.includes(selected)?selected:
         watchCoins.includes(this.results.chosen)?this.results.chosen:query.game===1?'chaos':'divine'
       const candidate=row?.item?.name||sheet.name||sheet.base
-      const summary=sheet.finder?sheet.summary:keptConditions()
+      const summary=source.trial?['試查 · '+source.trial.label]:sheet.finder?sheet.summary:keptConditions()
       const label=query.body.query.name||(row?candidate:parts?sheet.category:sheet.base||candidate)
       this.edit({query,parts,title:label,category:sheet.category,coin,limit:row?.price||(sheet.finder?price?.max:null)||'',summary,
         base:base||(!query.body.query.type?sheet.base:''),preferBase:!!row})

@@ -18,6 +18,7 @@ import {Utilities} from './utilities.mjs'
 import {$,button,choices,error,go,native,node,record,repo,send,setText,showDialog,store,toast} from './ui.mjs'
 
 import {connection} from './connection.mjs'
+import {MarketPanel} from './market-ui.mjs'
 import {installCodex} from './codex-ui.mjs'
 
 const prefs=preferences()
@@ -79,6 +80,7 @@ const league=()=>$('league').value==='*'?$('custom').value.trim():$('league').va
 const gear=new GearPanel(state)
 const network=connection(state)
 installCodex(state,gear)
+const lab=new MarketPanel(state,gear)
 const journey=new Journey(state,gear)
 const board=new BoardPanel(state)
 const results=new Results(state)
@@ -87,6 +89,7 @@ sellerControls(results)
 const panel=new FilterPanel({changed:()=>results.idle(),reparse:opts=>parse(currentText,true,opts)})
 finder=new Finder(panel.picker,refreshTarget,()=>gear.db)
 const currentQuery=()=>finder.visible?finder.query(league()):panel.query(league())
+results.currentQuery=currentQuery
 const watch=new WatchPanel(state,currentQuery,results)
 results.watch=watch
 function changeRegion(){
@@ -186,6 +189,7 @@ function render(keepAffixes=false){
       sheet.bulk?'大宗掛單顯示買入一件所需的支付通貨。':sheet.simple&&!sheet.unique?'目前依物品全名查詢，可自選詞綴或貼上完整文字。':''
   }
   itemLinks(sheet)
+  lab.mount(sheet)
   utility.atlas.review()
   const activeGear=gear.item
   gear.hint(activeGear)
@@ -231,6 +235,7 @@ function switchGame(num){
   return gameReady=loadGame(num)
 }
 async function loadGame(num){
+  lab.close()
   if(num!==game&&$('utility').open)$('utility').close()
   const token=++loading
   utility.reference.hide()
@@ -319,6 +324,9 @@ async function onDesktop(msg){
   if(msg.type==='showWatches'){watch.show();return}
   if(msg.type==='watchPage'){watch.page(msg);return}
   if(msg.type==='result'&&msg.id<=-500000&&msg.id> -1000000){board.queue.accept(msg);return}
+  if(msg.id>=700000000&&msg.id<800000000&&msg.type==='exchangeValue'){utility.acceptBook(msg);return}
+  if(msg.id>=800000000&&msg.id<900000000&&['exchangeValue','result'].includes(msg.type)){lab.accept(msg);return}
+  if(msg.type==='result'&&msg.id>=1000000000){results.audit.accept(msg);return}
   if(msg.type==='result')attachSellers(msg)
   if(msg.type==='result'&&msg.id<=-1000000){watch.accept(msg);return}
   if(msg.type==='roleSource'){await gear.roles.accept(msg);return}
@@ -402,7 +410,7 @@ async function onDesktop(msg){
     toast(results.pending?'正在查詢同一件物品，已接回原進度。':'已保留同一件物品的條件與掛單。可按「重查」更新。')
     return
   }
-  if(same&&(recovering||$('priceRarity').value))results.idle()
+  if(same&&(recovering||$('priceRarity').value||panel.fracture))results.idle()
   else parse(msg.text||'')
   if(!international&&prefs.instant&&sheet?.known&&!sheet.unid&&!sheet.limited&&(sheet.unique||sheet.bulk||sheet.gem||sheet.waystone||sheet.tablet))search()
   window.scrollTo(0,0)
@@ -465,6 +473,7 @@ for(const num of [1,2])$('poe'+num).onclick=async()=>{
   if(await switchGame(num)&&serial===eventSerial&&keepFinder&&!currentText)$('openFinder').click()
 }
 function leagueChanged(){
+  lab.close()
   for(const cell of document.querySelectorAll('#precisionBox .stoneCount'))cell.textContent='—'
   gear.hint()
   results.idle()

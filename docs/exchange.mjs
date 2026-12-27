@@ -32,6 +32,23 @@ export function exchangeQuote(book,tag,now=Date.now()){
   if(!item||!Number.isSafeInteger(book.readAt)||book.readAt>now+60000||now-book.readAt>hour)return null
   return {...item,volumeUnit:item.unit,time:book.readAt,source:item.unit,period:'day'}
 }
+export function historyFor(book,tag,now=Date.now()){
+  const quote=exchangeQuote(book,tag,now)
+  if(quote?.period!=='hour')return []
+  const series=book.hourly.find(p=>p?.coin===(tag==='exalted'?'divine':tag))?.history
+  if(!Array.isArray(series))return []
+  const unique=new Map()
+  for(const p of series){
+    if(!Number.isSafeInteger(p?.time)||p.time%hour||now-p.time<hour||now-p.time>=169*hour||
+      !sane(p.price)||!Number.isFinite(p.volume)||p.volume<=0)continue
+    const price=tag==='exalted'?1/p.price:p.price
+    const old=unique.get(p.time)
+    if(old&&(old.price!==price||old.volume!==p.volume))return []
+    unique.set(p.time,{...p,price})
+  }
+  const points=[...unique.values()].sort((a,b)=>a.time-b.time)
+  return points.at(-1)?.time===quote.time?points:[]
+}
 export function exchangeLabel(deal,qty=1){
   return fmt(deal.price*qty)+' '+coin(deal.unit)
 }

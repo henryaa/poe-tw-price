@@ -13,8 +13,8 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using Map = System.Collections.Generic.Dictionary<string, object>;
 
-[assembly: AssemblyTitle("星衡 · 並曜")]
-[assembly: AssemblyVersion("1.8.9.0")]
+[assembly: AssemblyTitle("星衡 · 星流")]
+[assembly: AssemblyVersion("1.9.0.0")]
 [assembly: AssemblyProduct("XingHeng")]
 [assembly: AssemblyCompany("henryaa")]
 
@@ -70,7 +70,7 @@ namespace XingHeng {
         // 隔離驗收時不用全域熱鍵、系統匣或其他應用程式的視窗。
         internal PanelWindow(string profilePath,bool isolated){
             profile=profilePath;this.isolated=isolated;
-            Text="星衡　·　並曜";
+            Text="星衡　·　星流";
             Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
             BackColor=Color.FromArgb(16,15,13);
             StartPosition=FormStartPosition.CenterScreen;
@@ -86,7 +86,7 @@ namespace XingHeng {
                 hotkeys=new GameKeys(Triggered,s=>Reply(new {type="hotkeys",warning=s}),n=>{
                     if(n!=selectedGame)Reply(new {type="frontGame",game=n});
                 });
-                tray.Text="星衡 · 並曜";
+                tray.Text="星衡 · 星流";
                 tray.Icon=Icon;
                 tray.ContextMenuStrip=new ContextMenuStrip();
                 tray.ContextMenuStrip.Items.Add("開啟星衡",null,delegate{ShowMain();});
@@ -200,9 +200,9 @@ namespace XingHeng {
         }
         void DisplayLanguage(Map m){
             bool en=m.ContainsKey("english")&&true.Equals(m["english"]);
-            Text=en?"XingHeng · Twin Lights | "+(international?"Global":"TW"):"星衡　·　並曜　｜　"+(international?"國際服":"台服");
+            Text=en?"XingHeng · Starflow | "+(international?"Global":"TW"):"星衡　·　星流　｜　"+(international?"國際服":"台服");
             if(tray.ContextMenuStrip==null)return;
-            tray.Text=en?"XingHeng · Twin Lights":"星衡 · 並曜";
+            tray.Text=en?"XingHeng · Starflow":"星衡 · 星流";
             string[] names=en?new[]{"Open XingHeng","Tools","Price alerts","Exit"}:new[]{"開啟星衡","查價工具","裝備追價","結束星衡"};
             for(int i=0;i<names.Length;i++)tray.ContextMenuStrip.Items[i].Text=names[i];
         }
@@ -345,7 +345,8 @@ namespace XingHeng {
                     case "exchangeValue":
                         id=Convert.ToInt32(m["id"]);
                         if(selectedGame==2&&Convert.ToInt32(m["game"])==2)
-                            Reply(await trade.ExchangeValue(id,(string)m["league"]));
+                            Reply(m.ContainsKey("includeChance")&&true.Equals(m["includeChance"])?
+                                await trade.ExchangeWithChance(id,(string)m["league"]):await trade.ExchangeValue(id,(string)m["league"]));
                         break;
                     case "boardRates":
                         id=Convert.ToInt32(m["id"]);
@@ -354,7 +355,7 @@ namespace XingHeng {
                         break;
                     case "price":
                         id=Convert.ToInt32(m["id"]);
-                        Reply(await trade.Price(id,Convert.ToInt32(m["game"]),(string)m["league"],(string)m["op"],(string)m["body"],m.ContainsKey("multiBase")&&true.Equals(m["multiBase"])));
+                        Reply(await trade.Price(id,Convert.ToInt32(m["game"]),(string)m["league"],(string)m["op"],(string)m["body"],m.ContainsKey("multiBase")&&true.Equals(m["multiBase"]),m.ContainsKey("sampleOnly")&&true.Equals(m["sampleOnly"])));
                         break;
                     case "more":
                         id=Convert.ToInt32(m["id"]);Reply(await trade.More(id,(string)m["ticket"]));

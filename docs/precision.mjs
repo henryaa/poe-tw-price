@@ -33,9 +33,9 @@ export function waystoneSheet(text){
   const head=lines.slice(0,split<0?5:split)
   const rarity=head.findIndex(s=>/^(?:稀有度|Rarity)\s*[:：]/i.test(s))
   if(rarity<0||/(?:傳奇|Unique)/i.test(head[rarity]))return
-  const id=/(?:換界石|Waystone)\s*[(（]\s*(?:階級|Tier)\s*(\d+)\s*[)）]/i
-  if(!head.some(s=>id.test(s)||/^(?:物品種類|Item Class)\s*[:：]\s*(?:換界石類?|Waystones?)$/i.test(s)))return
-  const tierValues=lines.map(s=>s.match(id)?.[1]??s.match(/^(?:換界石階級|Waystone Tier)\s*[:：]\s*(\d+)$/i)?.[1])
+  const id=/(?:換界石|引路石|Waystone)\s*[(（]\s*(?:階級|Tier)\s*(\d+)\s*[)）]/i
+  if(!head.some(s=>id.test(s)||/^(?:物品種類|Item Class)\s*[:：]\s*(?:換界石類?|引路石類?|Waystones?)$/i.test(s)))return
+  const tierValues=lines.map(s=>s.match(id)?.[1]??s.match(/^(?:換界石階級|引路石階級|Waystone Tier)\s*[:：]\s*(\d+)$/i)?.[1])
     .filter(Boolean).map(Number)
   const tier=tierValues[0]
   if(!Number.isInteger(tier)||tier<1||tier>16||new Set(tierValues).size!==1)

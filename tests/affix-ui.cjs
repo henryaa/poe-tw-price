@@ -55,6 +55,30 @@ async function run(browser,native){
   assert.ok(await $('#addAffix').isHidden())
   await click('.examples button:nth-of-type(2)')
   await click('#addAffix')
+  if(!live){
+    await $('#affixSide').selectOption('後綴')
+    assert.ok(await $('.affixChoice').count()>0)
+    await $('#affixKind').selectOption('explicit')
+    await $('#affixTopic').selectOption('抗性')
+    await $('#affixSide').selectOption('後綴')
+    await find('Chaos Resistance')
+    const match=$('.atlasRow').filter({has:p.locator('[data-stat="'+chaos+'"]')})
+    await match.locator('summary').click()
+    await match.locator('code').waitFor()
+    assert.match(await match.innerText(),/後綴 T1/)
+    assert.match(await match.innerText(),/藍玉戒指/)
+    for(const width of [390,1110]){
+      await p.setViewportSize({width,height:width===390?844:815})
+      await fits('#affixPicker,#affixList,.atlasInfo')
+      await shot('atlas-'+width)
+    }
+    await $('#affixSide').selectOption('')
+    await $('#affixKind').selectOption('fractured')
+    await find('fractured.stat_2923486259')
+    assert.equal(await $('.affixChoice').count(),1)
+    await click('#affixPicker [data-close]')
+    await click('#addAffix')
+  }
   await $('#affixQuick').getByText('賽季',{exact:true}).click()
   assert.match(await $('.affixChoice').first().innerText(),/熔爐標記|鮮血標記/)
   await find('賽季 血印')
@@ -97,6 +121,16 @@ async function run(browser,native){
   await shot('affix-panel','#affixPicker')
   await click('#affixApply')
   assert.equal(await $('.customMod.selected').count(),2)
+  if(!live){
+    const fractured='fractured.stat_2923486259'
+    await $(row(chaos)+' .modSub select').selectOption(fractured)
+    assert.equal(await $(row(fractured)+' .tierBounds').count(),0)
+    await click(row(fractured)+' .atlasLookup')
+    assert.equal(await $('#affixSearch').inputValue(),fractured)
+    await $('#affixList code').waitFor()
+    await click('#affixPicker [data-close]')
+    await $(row(fractured)+' .modSub select').selectOption(chaos)
+  }
   const tierBox=edge=>$(row(chaos)+' select[data-edge="'+edge+'"]')
   await tierBox('min').selectOption('S3')
   await tierBox('max').selectOption('S1')

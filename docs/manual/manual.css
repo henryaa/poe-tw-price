@@ -227,7 +227,8 @@ body:has(#viewer[open]){overflow:hidden}
  .numbers dd:first-of-type{margin:0}
  th,td{padding:2.1mm 2.6mm}
  .contents{gap:0 7mm}
- .contents a{padding:.65mm 1mm}
+ .contents a{padding:.35mm 1mm;line-height:1.4}
+ #start{--gap:4mm}
  .firstSteps{gap:5mm}
  .startLinks{margin-top:1mm}
  .mast{padding:9mm}

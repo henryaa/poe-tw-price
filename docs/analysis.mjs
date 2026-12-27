@@ -1,3 +1,4 @@
+import {tuneRows,repairTriple,includeHiddenZero} from './price-numbers.mjs'
 import {annotateItem,applyPrecision,waystoneSheet} from './precision.mjs'
 // 只有本機解析會接觸整份物品文字。交易站只接收結構化條件。
 import {globalLink,inMarket,languageData} from './realm.mjs'
@@ -31,15 +32,24 @@ export const ages=[['','不限時間'],['1day','1 天內'],['3days','3 天內'],
 
 export async function openMarket(game,read,realm='tw') {
   if(game!==1 && game!==2)throw Error('遊戲版本無效。')
+  if(game===2&&!['tw','intl'].includes(realm))throw Error('無法確認交易市場，請選擇台服或國際服。')
   const get=read|| (async path=>{
     const r=await fetch(new URL(path,import.meta.url))
     if(!r.ok)throw Error('無法讀取 '+path)
     return new Uint8Array(await r.arrayBuffer())
   })
-  const [mod,pack,raw]=await Promise.all([
-    import('./engine/poe'+game+'.mjs'),get('engine/poe'+game+'.pack'),get('data/poe'+game+'.json')
+  const [mod,pack,raw,atlas]=await Promise.all([
+    import('./engine/poe'+game+'.mjs'),get('engine/poe'+game+'.pack'),get('data/poe'+game+'.json'),
+    game===2&&realm==='tw'?Promise.resolve().then(()=>get('data/affix-tw.json'))
+      .then(bytes=>JSON.parse(new TextDecoder().decode(bytes))).catch(()=>null):null
   ])
   const db=catalog(JSON.parse(new TextDecoder().decode(raw)))
+  // 分類表缺漏時仍可沿用本機詞庫。不以其他市場的詞庫代替。
+  if(atlas?.realm==='tw'&&atlas.version==='1.0'&&Array.isArray(atlas.topics)&&atlas.topics.length<=32&&
+    atlas.entries?.['explicit.stat_2923486259']&&Object.keys(atlas.entries).length>6500&&
+    Object.values(atlas.entries).every(row=>Array.isArray(row)&&Number.isInteger(row[0])&&
+      typeof row[1]==='string'&&typeof row[2]==='string'&&typeof row[3]==='boolean'))
+    db.trade.atlas=atlas
   await mod.start(pack)
   if(realm!=='intl')return {game,mod,db}
   const [english,data,names]=await Promise.all([
@@ -60,10 +70,19 @@ function plainAlt(text) {
 function safelyParse(mod,text){
   try{return mod.parse(text)}catch{return {ok:false}}
 }
+const localStats=new WeakMap()
 export function analyze(text,market,options={}){
+  if(market.game===2&&market.db.trade.atlas)text=text.replace(/^減少\s*(\d+(?:\.\d+)?)%\s*對你施加的冰緩效果(?=\s*(?:\r?$|\())/gm,'減少$1%你所承受的冰緩效果')
   const sheet=analyzeItem(text,market,options)
   annotateItem(sheet,text)
   if(sheet?.game===2)appendSeasonMods(sheet,text,market.db.trade,allRows(sheet))
+  if(sheet&&market.db.trade.atlas){
+    const allowed=market.db.trade.atlas.entries
+    localStats.set(sheet,allowed)
+    const rows=allRows(sheet)
+    tuneRows(rows,sheet.tolerance)
+    repairTriple(sheet,text,rows,allowed)
+  }
   if(sheet&&market.global)sheet.global=market.global
   return sheet
 }
@@ -146,6 +165,11 @@ function analyzeItem(text,market,{league='標準模式',tolerance=10,candidate='
     sheet.supplement=basic.mods
     sheet.unmatched=basic.unmatched
   }
+  // 未知末行有時使主解析器整段略過顯性詞。只補回唯一匹配的手動列，不預先勾選。
+  if(db.trade.atlas&&rare&&!unid&&basic?.unmatched?.length&&!original.newMods.some(m=>m.info?.type==='explicit')){
+    sheet.unmatched=[...new Set([...sheet.unmatched,...basic.unmatched])]
+    if(!sheet.supplement)sheet.supplement=basic.mods.filter(m=>m.kind==='explicit'&&Object.hasOwn(db.trade.atlas.entries,m.id))
+  }
   return sheet
 }
 
@@ -154,6 +178,7 @@ export function allRows(sheet){
   return sheet.preset.stats.flatMap(s=>s.group?[s.meta,...s.stats]:[s]).filter(Boolean)
 }
 export function describeStat(stat){
+  if(stat.preciseText)return stat.preciseText
   const id=stat.tradeId?.[0], v=stat.roll?.value, text=(stat.text||stat.statRef||'詞綴').trim()
   if(props[id])return props[id]+(Number.isFinite(v)?' '+v+((percent.has(id)||text.includes('%'))?'%':''):'')
   if(!Number.isFinite(v))return text.replace(/:\s*#$/,'').replace(/^Duplicates$/,'重複數量')
@@ -202,6 +227,16 @@ export function addCustomFilters(query,custom){
 export const canPickRarity=sheet=>!!sheet&&!sheet.unique&&!sheet.bulk&&!sheet.gem&&
   (sheet.rare||['底材','普通','一般','中','魔法','稀有'].includes(sheet.kind))
 
+export function setFracture(query,mode){
+  if(!mode)return
+  if(!['true','false'].includes(mode))throw Error('請確認破裂狀態。')
+  if(mode==='false'&&query.stats.some(g=>!g.disabled&&g.type!=='not'&&
+    g.filters.some(f=>!f.disabled&&f.id.startsWith('fractured.'))&&
+    (g.type==='and'||g.filters.filter(f=>!f.disabled).every(f=>f.id.startsWith('fractured.')))))
+    throw Error('已選「沒有破裂」，請取消或停用破裂詞綴。')
+  const misc=query.filters.misc_filters??={filters:{}}
+  misc.filters.fractured_item={option:mode}
+}
 export function plan(sheet,league,options={}){
   if(!sheet)throw Error('請先貼上物品。')
   const game=sheet.game
@@ -226,6 +261,12 @@ export function plan(sheet,league,options={}){
     if(mods.length)body.query.stats[0].filters.push(...mods.map(m=>({id:m.id,value:normalizeRange(m.min,m.max)})))
   }
   const q=body.query
+  if(sheet.unique&&localStats.has(sheet)&&!sheet.simple)includeHiddenZero(q,allRows(sheet))
+  const allowed=localStats.get(sheet)
+  if(allowed){
+    const ids=[...mods.map(m=>m.id),...(options.custom||[]).filter(s=>!s.disabled).flatMap(s=>s.tradeId)]
+    if(ids.some(id=>!Object.hasOwn(allowed,id)))throw Error('詞綴未對應台服交易代碼，請重新選擇。')
+  }
   addCustomFilters(q,options.custom||[])
   const set=(group,key,val)=>{
     const entry=q.filters[group]
@@ -233,8 +274,9 @@ export function plan(sheet,league,options={}){
       if(entry){delete entry.filters[key];if(!Object.keys(entry.filters).length)delete q.filters[group]}
     }else (q.filters[group]??={filters:{}}).filters[key]=val
   }
-  if(canPickRarity(sheet)&&['magic','rare'].includes(options.rarity))
-    set('type_filters','rarity',{option:options.rarity})
+  if(canPickRarity(sheet)&&['normal','magic','rare','any'].includes(options.rarity))
+    set('type_filters','rarity',options.rarity==='any'?null:{option:options.rarity})
+  if(!sheet.gem)setFracture(q,options.fracture)
   if(status)q.status={option:status}
   if(listed)set('trade_filters','indexed',{option:listed})
   if(currency==='all'||coins)set('trade_filters','price',null)

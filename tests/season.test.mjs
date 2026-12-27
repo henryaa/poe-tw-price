@@ -143,7 +143,7 @@ test('碑牌後備解析保留減少量方向、多個箱子、重骰與裂痕�
 test('兩服自選詞綴依交易代碼區隔，不受切換介面語言影響',async()=>{
   const intl=await openMarket(2,read,'intl')
   const other=affixIndex(intl.db.trade)
-  assert.equal(index.byId.size,7112)
+  assert.equal(index.byId.size,7151)
   assert.equal(other.byId.size,9552)
   assert.equal(findAffixes(index,'鮮血祝聖').length,0)
   assert.equal(findAffixes(other,'鮮血祝聖').length,17)
