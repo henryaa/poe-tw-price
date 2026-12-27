@@ -53,9 +53,11 @@ namespace XingHengSetup {
             using(var key=root.OpenSubKey(Key(dir)))
                 return key!=null&&dir.Equals(key.GetValue("InstallLocation"))&&Command(dir).Equals(key.GetValue("UninstallString"));
         }
-        internal static void Register(RegistryKey root,string dir,Stream inventory=null){
+        internal static void Register(RegistryKey root,string dir,Stream inventory=null,bool freshInstall=false){
             Validate(dir);
-            if(Matches(root,dir))return;
+            // 只有安裝程式剛在空目錄解壓成功時才可更新同路徑的檔案清單。
+            // 一般啟動與重複登錄仍保留原雜湊，避免把玩家改過的檔案當成原始檔。
+            if(!freshInstall&&Matches(root,dir))return;
             var version=new DirectoryInfo(dir).Name;
             var hashes=files.Select(f=>HashFile(Path.Combine(dir,f))).ToArray();
             if(inventory!=null){
@@ -80,9 +82,9 @@ namespace XingHengSetup {
                 key.SetValue("DisplayName",L("星衡 ","XingHeng ")+version);
             }
         }
-        internal static bool TryRegister(string exe){
+        internal static bool TryRegister(string exe,bool freshInstall=false){
             try{
-                using(var root=Registry.CurrentUser.CreateSubKey(Branch))Register(root,Path.GetDirectoryName(exe));
+                using(var root=Registry.CurrentUser.CreateSubKey(Branch))Register(root,Path.GetDirectoryName(exe),freshInstall:freshInstall);
                 return true;
             }catch{return false;}
         }
