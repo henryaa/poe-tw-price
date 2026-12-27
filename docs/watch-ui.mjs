@@ -28,7 +28,7 @@ function tags(host,rows){
 }
 function scope(w){
   const q=w.body.query
-  return ['PoE '+w.game,w.league,q.name,q.type||w.category||'同類物品',statusLabel[q.status.option]].filter(Boolean).join(' · ')
+  return ['PoE '+w.game,w.league,q.name,q.type||(q.name?'所有底材':w.category||'同類物品'),statusLabel[q.status.option]].filter(Boolean).join(' · ')
 }
 
 export class WatchPanel{

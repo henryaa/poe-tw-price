@@ -40,6 +40,14 @@ for(const game of [1,2]){
     for(const text of ['Divine Orb','神聖石'])assert.deepEqual(decode(query(text)).want,['divine'])
     const job=query('獵首')
     for(const league of ['../a','a#x','..','a?b',''])assert.throws(()=>globalLink({...job,league}),/聯盟/)
+    if(game===2){
+      for(const [word,name] of [['岡姆的壯志',"Kaom's Heart"],["Kaom's Heart","Kaom's Heart"],['Ab Aeterno','Ab Aeterno'],['Deathrattle','Deathrattle'],['Death Articulated','Death Articulated']]){
+        const q=decode(query(word))
+        assert.equal(q.name,name)
+        assert.equal(q.type,undefined)
+      }
+      assert.throws(()=>query('死亡之聲'),/無法唯一對應/)
+    }
     const w=makeWatch(job,{title:'獵首',coin:'divine',limit:8})
     const saved=watchJob(restoreWatch(JSON.parse(JSON.stringify(w))))
     assert.equal(saved.realm,'intl')

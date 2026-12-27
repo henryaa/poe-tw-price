@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>星衡 · 展翼｜流亡黯道查價器</title>
+<title>星衡 · 並曜｜流亡黯道查價器</title>
 <link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="gear.css">
@@ -39,7 +39,7 @@
 <symbol id="minIcon" viewBox="0 0 24 24"><path d="M4 17h16m-13-9 5 5 5-5"/></symbol>
 </defs></svg>
 <header><div class="bar">
-  <div class="brand" title="星衡 · 展翼｜流亡黯道查價器"><img src="mark.svg" width="30" height="30" alt="" draggable="false"><strong>星衡</strong><span>展翼</span>
+  <div class="brand" title="星衡 · 並曜｜流亡黯道查價器"><img src="mark.svg" width="30" height="30" alt="" draggable="false"><strong>星衡</strong><span>並曜</span>
     <div id="overlayGrip"><svg viewBox="0 0 12 20" aria-hidden="true"><circle cx="3" cy="4" r="1.55"/><circle cx="9" cy="4" r="1.55"/><circle cx="3" cy="10" r="1.55"/><circle cx="9" cy="10" r="1.55"/><circle cx="3" cy="16" r="1.55"/><circle cx="9" cy="16" r="1.55"/></svg>拖曳</div>
   </div>
   <div class="tools">
@@ -312,7 +312,7 @@
   <div id="networkReport" role="status" translate="no"></div>
   <div class="flex"><button id="networkRun" class="chip">檢查連線</button><button id="networkStop" class="link" hidden>取消檢查</button></div>
 </details>
-<div class="prefGroup" id="maintenance"><h3>星衡 · 展翼</h3>
+<div class="prefGroup" id="maintenance"><h3>星衡 · 並曜</h3>
   <div class="flex desktopOnly"><button class="chip" id="directUpdate">直接更新</button><button class="link" id="uninstall">解除安裝</button></div>
   <p class="desktopOnly">直接更新會檢查並安裝新版，由你決定何時重啟。解除安裝會先確認，保留設定與追價資料。</p>
   <div class="flex"><button class="chip" id="updates">查看新版</button><button class="chip" id="report">回報問題</button><button class="chip" id="restore">還原預設設定</button></div>
@@ -343,7 +343,7 @@
     <div class="boardTips">
       <div><strong>01　打開物品頁</strong><span>讓格子完整入鏡，移開浮動說明，取消反白搜尋。</span></div>
       <div><strong>02　整頁辨識</strong><span>按一次只讀一張圖。在本機辨識，截圖不會上傳。</span></div>
-      <div><strong>03　比對原格</strong><span>D、C、Ex 換算後列出最低與最高價。點排行看原格。</span></div>
+      <div><strong>03　比對原格</strong><span>D、C、Ex、Ch 換算後列出最低與最高價。點排行看原格。</span></div>
     </div>
     <div class="boardTry"><button id="boardTry" class="secondary">試看價格排行</button></div>
   </div>
@@ -375,8 +375,9 @@
       <details id="boardRates">
         <summary><span id="boardRateNote"></span><span>匯率</span></summary>
         <div class="boardRateSource"><span id="boardRateSources"></span><button id="boardRateRefresh" class="chip">更新匯率</button></div>
-        <p>可填入遊戲市集的即時兌價，僅用於本頁。留空再按套用可恢復自動匯率。缺少匯率時分幣列出。</p>
+        <p>Ch 是機會石，C 是混沌石。可填入遊戲市集的即時兌價，僅用於本頁。留空再按套用可恢復自動匯率。缺少匯率時分幣列出。</p>
         <div class="boardTools"><label>1 D 兌 Ex<input type="number" step="any" min="0.000001" id="rateDivine" placeholder="崇高石"></label><label>1 C 兌 Ex<input type="number" step="any" min="0.000001" id="rateChaos" placeholder="崇高石"></label>
+        <label>1 Ch 兌 Ex<input type="number" step="any" min="0.000001" id="rateChance" placeholder="崇高石"></label>
         <button id="boardRateApply" class="chip">套用</button></div>
       </details>
       <div class="boardKicker"><span id="boardStatus" role="status"></span><button id="boardRun" class="chip">查整頁</button></div>
@@ -400,11 +401,11 @@
 <dialog id="utility"><div class="heading"><h2><svg><use href="#stars"/></svg>星衡工具</h2><button class="link" data-close>關閉</button></div>
 <div id="utilityTabs" class="tabs"></div><div id="utilityBody"></div></dialog>
 <dialog id="guide"><div class="heading"><h2>使用星衡</h2><button class="link" id="close">關閉</button></div>
-<p class="manualLink"><a href="./manual/" target="_blank" rel="noopener">開啟圖解使用手冊 ↗</a>　<a href="https://github.com/henryaa/poe-tw-price/releases/download/v1.8.8/XingHeng-Manual-v1.8.8.pdf">下載 PDF（v1.8.8）</a></p>
+<p class="manualLink"><a href="./manual/" target="_blank" rel="noopener">開啟圖解使用手冊 ↗</a>　<a href="https://github.com/henryaa/poe-tw-price/releases/download/v1.8.9/XingHeng-Manual-v1.8.9.pdf">下載 PDF（v1.8.9）</a></p>
 <ol><li>先選遊戲、伺服器和聯盟。國際服可貼上英文或繁中物品，會在官方網站查價及追蹤。星衡不會代為登入。內建掛單、整頁掃價與編年史登入限台服。</li>
 <li>Windows 版查已鑑定的傳奇裝備，右側會顯示另一服同名同底材的價格。台服顯示最低掛價，國際服顯示換算參考價。這格不套用詞綴和預算，讀取時間不代表上架時間。</li>
 <li>新聯盟可自訂完整名稱。右上「更多」（⋯）可開啟工具箱、設定與使用說明。</li>
-<li>二代商店和祭祀可按「更多 → 整頁掃價」。Windows 在遊戲內按 Ctrl + Shift + G，只擷取一次，會換算 D、C、Ex，列出最低與最高掛價。手動框選可修正格線。底材報價不含隨機詞綴，請核對原件。網頁版可選截圖辨識，單件前往交易站查價。</li>
+<li>二代商店和祭祀可按「更多 → 整頁掃價」。Windows 在遊戲內按 Ctrl + Shift + G，只擷取一次，會換算 D、C、Ex、Ch（機會石），列出最低與最高掛價。手動框選可修正格線。底材報價不含隨機詞綴，請核對原件。網頁版可選截圖辨識，單件前往交易站查價。</li>
 <li>沒裝備可貼時，按「找裝備」。選部位，或輸入底材、傳奇名稱後從清單挑選。可選「跑速能盾鞋」試用，點常用條件或「＋ 自選詞綴」指定數值。填最高單價時也要選通貨，按「＋ 追價」可沿用這些條件。</li>
 <li>在遊戲裡把游標移到物品上，按 Ctrl + C，再到這裡按 Ctrl + V。二代可用 Ctrl + Alt + C 複製進階詞綴。</li>
 <li>Windows 版預設按 Ctrl + D 快查，按住 Ctrl 或移入浮窗可繼續操作。按住左上角「拖曳」或頂端空白處即可移動，拉四邊或四角可調整大小。按 Ctrl + Alt + D 或點「鎖定」，移出浮窗後仍保持顯示。整頁掃價及裝備明細也能拖標題。主視窗同步顯示，按「回主窗」接手操作。按 Esc 或收起浮窗，查價仍會繼續。</li>

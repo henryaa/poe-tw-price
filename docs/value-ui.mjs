@@ -36,7 +36,7 @@ function refresh(){
   for(const tag of document.querySelectorAll('.scaleMark'))paint(tag)
 }
 export function scaleMark(host,price,coin,league,rates=null){
-  if(international||!scaleCoins.includes(coin))return
+  if(international||(!scaleCoins.includes(coin)&&!(coin==='chance'&&rates?.has(coin))))return
   const tag=node('small','','scaleMark')
   marks.set(tag,{price,coin,league,rates})
   paint(tag)

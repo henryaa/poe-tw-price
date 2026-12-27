@@ -15,7 +15,7 @@ export function scaleSettings(raw){
 // 降序比對已開啟的檔位，最後一檔接收其餘金額。缺少必要匯率時不猜檔位。
 export function priceTier(price,coin,rates,settings=scaleSettings()){
   const original={price,coin,level:null}
-  if(!scaleCoins.includes(coin)||!Number.isFinite(price)||price<=0)return original
+  if((!scaleCoins.includes(coin)&&coin!=='chance')||!Number.isFinite(price)||price<=0)return original
   for(const target of settings.coins){
     const factor=factorOf(coin,target,rates||new Map())
     const n=price*factor

@@ -212,7 +212,9 @@ export function plan(sheet,league,options={}){
     status:status||'available',currency:coins?'':currency,mods:sheet.simple?mods:[]})
   if(sheet.bulk){
     if(currency==='multi'){
-      simple.body.query.have=(game===2?['divine','exalted','chaos']:['divine','chaos']).filter(c=>c!==sheet.tag)
+      const payment=game===2?['divine','exalted','chaos']:['divine','chaos']
+      if(game===2&&options.board&&!sheet.global)payment.push('chance')
+      simple.body.query.have=payment.filter(c=>c!==sheet.tag)
       simple.url=simple.url.split('?')[0]+'?q='+encodeURIComponent(JSON.stringify({exchange:simple.body.query}))
     }
     return inMarket(simple,sheet.global)
