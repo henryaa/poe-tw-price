@@ -15,6 +15,15 @@ for(const game of [1,2]){
       const s=analyze(text,db[game])
       assert.ok(s && !s.simple)
       const q=plan(s,'標準模式')
+      // 舊快照把國際服專用頭盔增幅列為停用。台服現在保留辨識文字，不輸出該列。
+      if(game===2&&name==='helmet-rare-kamasan-tiara-01'){
+        const group=expected.request.query.stats[0]
+        const id='rune.stat_995044379'
+        assert.equal(group.filters.find(r=>r.id===id).disabled,true)
+        assert.equal(Object.hasOwn(db[2].db.trade.atlas.entries,id),false)
+        assert.ok(s.recognizedOnly.some(t=>t.includes('裝備的頭盔每有3物品護甲')))
+        group.filters=group.filters.filter(r=>r.id!==id)
+      }
       assert.deepEqual(JSON.parse(JSON.stringify({api:q.op==='search'?'trade':'bulk',request:q.body})),expected)
       assert.equal(new URL(publicLink(q)).host,'pathofexile.tw')
     })

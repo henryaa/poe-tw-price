@@ -19,7 +19,7 @@ const league='瓦爾克拉斯征服者'
 
 test('當季中英文代碼可選取，搜尋保留機制與原有優先順序',async()=>{
   const ids=market.db.trade.season.added.map(([id])=>id)
-  assert.equal(new Set(ids).size,600)
+  assert.equal(new Set(ids).size,640)
   assert.ok(ids.every(id=>index.byId.has(id)))
   assert.equal(findAffixes(index)[0].id,'explicit.stat_3299347043')
   assert.equal(findAffixes(index,'賽季詞條')[0].mark,true)
@@ -144,7 +144,7 @@ test('兩服自選詞綴依交易代碼區隔，不受切換介面語言影響',
   const intl=await openMarket(2,read,'intl')
   const other=affixIndex(intl.db.trade)
   assert.equal(index.byId.size,7152)
-  assert.equal(other.byId.size,9552)
+  assert.equal(other.byId.size,9576)
   assert.equal(findAffixes(index,'鮮血祝聖').length,0)
   assert.equal(findAffixes(other,'鮮血祝聖').length,17)
   assert.equal(findAffixes(other,'碑牌詞綴').length,124)
