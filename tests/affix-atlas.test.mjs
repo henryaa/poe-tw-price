@@ -13,8 +13,8 @@ const resist='explicit.stat_2923486259'
 const job=(raw,id)=>plan(analyze(raw,tw),league,{custom:[extraRow(item(id))]})
 test('詞譜與台服完整 ID 相符，增幅使用 rune，無其他市場或一代的專用代碼',async()=>{
   assert.deepEqual([...idx.byId.keys()].sort(),Object.keys(idx.atlas.entries).sort())
-  assert.equal(idx.atlas.topics.length,32)
-  assert.equal(idx.byId.size,7151)
+  assert.equal(idx.atlas.topics.length,54)
+  assert.equal(idx.byId.size,7152)
   assert.equal(idx.kinds.length,10)
   assert.ok(!idx.kinds.includes('augment'))
   for(const realm of ['cn','tencent','zh-CN']){
@@ -81,4 +81,42 @@ test('表缺失時退回原詞庫，仍可查原台服底材',async()=>{
   const market=await openMarket(2,p=>p.includes('affix-tw')?Promise.reject(Error()):read(p))
   assert.equal(affixIndex(market.db.trade).byId.size,7112)
   assert.equal(new URL(plan(analyze('粗製弓',market),league).url).hostname,'pathofexile.tw')
+})
+
+test('全量台服詞條均有主題，保留高位分類與獨立機制，三筆不完整資料僅供查閱',()=>{
+  assert.equal(idx.rows.length,7122)
+  assert.deepEqual(idx.atlas.pending,[])
+  assert.equal(scopedAffixes(idx.rows,'未知','').length,0)
+  for(const key of idx.atlas.topics)assert.ok(scopedAffixes(idx.rows,key,'').length,key)
+  const sheet=analyze('藍玉戒指',tw)
+  let review=0
+  for(const r of idx.rows){
+    assert.ok(r.topics.length,r.id)
+    assert.ok(!r.noChinese||r.note?.hint,r.id)
+    assert.ok(r.english||r.note?.reference,r.id)
+    const build=()=>plan(sheet,league,{custom:[extraRow(r)]})
+    if(r.note?.review){
+      assert.throws(build,/僅供查閱/)
+      review++
+    }else{
+      const q=formatQueryBody(build()).query
+      assert.deepEqual(q.stats.flatMap(g=>g.filters.map(f=>f.id)),r.ids)
+    }
+  }
+  assert.equal(review,3)
+  const ruby=item('fractured.stat_264262054|9')
+  assert.deepEqual(scopedAffixes(findAffixes(idx,'紅玉之遺','fractured'),'遺產',''),[ruby])
+  assert.deepEqual(ruby.topics,['遺產'])
+  assert.equal(item('pseudo.pseudo_number_of_empty_prefix_mods').topics.includes('詞綴與製作'),true)
+  assert.ok(findAffixes(idx,'命定 盛怒','rune').some(r=>r.id==='rune.stat_10502714'))
+})
+test('譯名提示和跨機制英文參照能查找，不能作為同 ID 雙語佐證',()=>{
+  const hint=findAffixes(idx,'緋紅密林')[0]
+  assert.equal(hint.id,'explicit.stat_2862642443')
+  assert.equal(hint.bilingual,false)
+  const ref=findAffixes(idx,'Allocates Bravado','fractured')[0]
+  assert.equal(ref.id,'fractured.stat_2954116742|14777')
+  assert.equal(ref.english,'')
+  assert.equal(ref.bilingual,false)
+  for(const [id,text] of idx.atlas.aliases)assert.ok(findAffixes(idx,text).includes(item(id)),id)
 })
