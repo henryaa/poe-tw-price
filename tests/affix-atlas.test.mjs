@@ -79,7 +79,7 @@ test('引路石與珠寶只依台服對應查價，無碼原文可查閱且不�
 })
 test('表缺失時退回原詞庫，仍可查原台服底材',async()=>{
   const market=await openMarket(2,p=>p.includes('affix-tw')?Promise.reject(Error()):read(p))
-  assert.equal(affixIndex(market.db.trade).byId.size,7112)
+  assert.equal(affixIndex(market.db.trade).byId.size,7152)
   assert.equal(new URL(plan(analyze('粗製弓',market),league).url).hostname,'pathofexile.tw')
 })
 

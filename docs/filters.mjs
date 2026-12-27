@@ -414,6 +414,12 @@ export class FilterPanel extends StatRows {
     if(rendered.length)this.addSummary()
     box.append(...rendered)
     for(const stat of this.custom)this.appendCustom(stat)
+    if(s.recognizedOnly?.length){
+      const more=node('details','','unknown')
+      more.append(node('summary','已辨識 · 無對應交易條件 · '+s.recognizedOnly.length))
+      for(const text of s.recognizedOnly)more.append(node('div',text))
+      box.append(more)
+    }
     if(s.unmatched?.length){
       const more=node('details','','unknown')
       more.append(node('summary','未辨識的詞綴 · '+s.unmatched.length))

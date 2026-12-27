@@ -6,12 +6,12 @@ const fold=s=>s.normalize('NFKC').toLowerCase().replace(/[\s+]/g,'')
 const shape=s=>s.replace(/-?\d+(?:\.\d+)?|#/g,'#')
 const escape=s=>s.replace(/[.*+?^$()|[\]\\]/g,'\\$&')
 const cache=new WeakMap()
-function indexFor(season){
+function indexFor(season,wrapped){
   if(cache.has(season))return cache.get(season)
   const index=new Map()
   const tablets=tabletVariants(season.maps||[])
   if(season.international)tablets.push(...bloodVariants(season.international))
-  for(const [group,entries] of Object.entries({...season,tablets})){
+  for(const [group,entries] of Object.entries({...season,tablets,wrapped:wrapped||[]})){
     for(const [id,zh,en,sign=1] of entries){
       for(const label of [zh,en]){
         if(!label)continue
@@ -38,12 +38,12 @@ const strip=s=>clean(s).normalize('NFKC').replace(/(\d)\([+-]?[\d.]+\s*[-–~至
   .replace(/\s*—\s*無法變動的值$/,'').trim()
 
 // 僅補上解析引擎未列出的詞條。沿用手動比對列，預設不勾選。
-export function appendSeasonMods(sheet,text,{season,equivalents,atlas},rows){
+export function appendSeasonMods(sheet,text,{season,equivalents,atlas,wrapped},rows){
   if(!season||sheet.bulk||sheet.gem||sheet.unid||!text.includes('\n'))return
   const lines=text.split(/\r?\n/).map(strip)
   const start=lines.findIndex(s=>/^-{4,}$/.test(s))
   if(start<0)return
-  const index=indexFor(season)
+  const index=indexFor(season,wrapped)
   // 授予技能可能和增幅同段，舊引擎會將技能歸到 rune 而漏掉交易代碼。
   // 僅在引擎來源和官方詞庫都唯一指向同一技能時修正。
   for(const row of rows){
@@ -111,7 +111,7 @@ export function appendSeasonMods(sheet,text,{season,equivalents,atlas},rows){
       for(const c of candidates){
         if(kind!==c.kind||c.tablet&&!sheet.tablet||c.map&&!sheet.waystone&&!sheet.tablet)continue
         const match=c.pattern.exec(value)
-        if(match)hits.set(c.id,match.length===2?c.sign*Number(match[1]):null)
+        if(match)hits.set(c.id,match.length===2&&c.sign!=null?c.sign*Number(match[1]):null)
       }
       if(!hits.size)continue
       recognized=true
@@ -152,4 +152,119 @@ export function appendSeasonMods(sheet,text,{season,equivalents,atlas},rows){
   }
   if(!sheet.simple&&extra.length)sheet.supplement=extra
   if(matched.size&&sheet.unmatched)sheet.unmatched=sheet.unmatched.filter(s=>typeof s!=='string'||!matched.has(fold(strip(s).replace(suffix,''))))
+}
+
+// 核心可認得跨市場詞綴，但各市場可送出的機制及選項不一定相同。
+export function bindRecognition(trade){
+  const {atlas,labels,extra,season,international,english}=trade
+  const known=international?english:atlas?.entries
+  const local=known?null:new Set([...Object.values(labels).flat(),...extra.map(r=>r[0]),
+    ...Object.values(season).flat().map(r=>r[0])])
+  trade.validStat=id=>{
+    if(!international&&['explicit.stat_3614871769','sanctum.sanctum_effect_0','skill.poison_coating'].includes(id))return false
+    return known?Object.hasOwn(known,id)&&!atlas?.notes?.[id]?.review:local.has(id)
+  }
+  // 解析器可能把跨行效果拆成兩個未知片段，依官方完整文字覆核。
+  const wrapped=trade.wrapped=[]
+  if(international){
+    for(const [id,text] of Object.entries(english))
+      if(text.includes('\n')&&/^explicit\.stat_(?:2422708892\||239702896$|1956823238$)/.test(id))
+        wrapped.push([id,null,text])
+    // 這兩個舊版數值描述如今僅有是非條件，不沿用舊數字當最低值。
+    for(const kind of ['explicit','crafted']){
+      wrapped.push([kind+'.stat_3731939127','以此武器造成的暴擊會於擊中時\n施加等同於#%造成傷害的腐化之血',
+        'Critical Hits with this weapon inflicts Corrupted Blood on\nHit equal to #% of Damage Dealt',null])
+      wrapped.push([kind+'.stat_1027907703',null,'Empowered Spells inflict Corrupted Blood on\nHit equal to #% of Damage Dealt',null])
+    }
+  }
+}
+
+// 歷史疾風詞條的共用碼目前只表示點燃，不能拿來搜感電、冰緩或整組機率。
+function unmatchedGround(lines,i){
+  const line=lines[i],next=lines[i+1]||''
+  const zh=line.startsWith('可以被元素地面強化的疾風技能有')
+  const prefix=zh?'可以被元素地面強化的疾風技能有':'Wind Skills which can be boosted by Elemental Ground Surfaces have'
+  if(!line.startsWith(prefix))return 0
+  const rest=line.slice(prefix.length)
+  if(zh?/^\d+(?:\.\d+)?%機率$/.test(rest)&&/^視為受到(感電|冰緩)地面強化$/.test(next):
+    /^ \d+(?:\.\d+)?% chance$/.test(rest)&&/^to count as being boosted by (Shocked|Chilled) Ground$/.test(next))return 2
+  if(rest!==':')return 0
+  const chance=zh?/^\d+(?:\.\d+)?%機率視為受到(點燃|感電|冰緩)地面強化(、?)$/:/^\d+(?:\.\d+)?% chance to count as being boosted by (Ignited|Shocked|Chilled) Ground(,?)$/
+  const seen=new Set()
+  for(let j=1;j<=3;j++){
+    const m=chance.exec(lines[i+j]||'')
+    if(!m||seen.has(m[1]))break
+    seen.add(m[1])
+    if(!m[2])return j>=2?j+1:0
+  }
+  return 0
+}
+
+export function scopeRecognition(sheet,trade,text,stoneMods){
+  if(!trade.validStat||sheet.bulk||sheet.gem||sheet.unid||!text.includes('\n'))return
+  const lines=text.split(/\r?\n/).map(strip)
+  const known=new Set(),only=new Set(),valid=trade.validStat
+  const record=label=>{
+    if(!label)return
+    only.add(label.replace(/\n/g,' ／ '))
+    for(const part of label.split('\n'))known.add(fold(part.replace(suffix,'')))
+  }
+  // 換界石有獨立的查價流程。僅用核心補認未對應的整句，勿替換地圖四維或擅加條件。
+  for(const mod of stoneMods||[])for(const hit of mod.stats){
+    const label=hit.translation?.string
+    if(label&&sheet.unmatched.some(t=>fold(t)===fold(label)))record(label)
+  }
+  for(let i=0;i<lines.length;i++){
+    const n=unmatchedGround(lines,i)
+    if(n){
+      record(lines.slice(i,i+n).join('\n'))
+      i+=n-1
+    }else if(!trade.international&&lines[i]==='以此武器造成的暴擊會於擊中時'&&
+      /^施加等同於\d+(?:\.\d+)?%造成傷害的腐化之血$/.test((lines[i+1]||'').replace(suffix,''))){
+      record(lines[i]+'\n'+lines[++i])
+    }
+  }
+  // 用核心實際命中的寫法消除備援解析產生的重複未知列，固定數字仍須吻合。
+  const actual=new Map()
+  if(sheet.item?.newMods?.length){
+    const patterns=new Map()
+    for(const mod of sheet.item?.newMods||[])for(const hit of mod.stats){
+      for(const part of (hit.translation?.string||'').split('\n')){
+        if(!part)continue
+        const key=shape(fold(part))
+        if(!patterns.has(key))patterns.set(key,[])
+        patterns.get(key).push({part,re:new RegExp('^'+fold(part).split('#').map(escape).join('-?\\d+(?:\\.\\d+)?')+'$')})
+      }
+    }
+    for(const line of lines){
+      const key=fold(line.replace(suffix,''))
+      for(const {part,re} of patterns.get(shape(key))||[])if(re.test(key)){
+        known.add(key)
+        actual.set(part,line.replace(suffix,''))
+      }
+    }
+  }
+  function keep(row){
+    if(!row.tradeId?.length||row.tag==='property')return true
+    const full=id=>row.option?.value==null?id:id+'|'+row.option.value
+    const ids=row.tradeId.filter(id=>valid(full(id)))
+    if(ids.length===row.tradeId.length)return true
+    if(ids.length){row.tradeId=ids;return true}
+    const template=row.sources?.length===1&&row.sources[0].stat?.translation?.string
+    record(template?template.split('\n').map(part=>actual.get(part)||part).join('\n'):row.text||row.statRef)
+    return false
+  }
+  if(sheet.preset)sheet.preset.stats=sheet.preset.stats.filter(row=>{
+    if(!row.group)return keep(row)
+    row.stats=row.stats.filter(keep)
+    return row.stats.length&&(!row.meta||keep(row.meta))
+  })
+  const key=sheet.simple?'mods':'supplement'
+  if(sheet[key])sheet[key]=sheet[key].filter(m=>{
+    if((m.ids||[m.id]).every(valid))return true
+    record(m.text)
+    return false
+  })
+  if(only.size)sheet.recognizedOnly=[...only]
+  if(known.size&&sheet.unmatched)sheet.unmatched=sheet.unmatched.filter(t=>typeof t!=='string'||!known.has(fold(strip(t).replace(suffix,''))))
 }

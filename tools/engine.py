@@ -202,3 +202,5 @@ if __name__=='__main__':
     for g in [1,2]:
         bundle(base,compiler,g)
         bundle(base,compiler,g,True)
+    from recognition import update
+    update()

@@ -3,7 +3,7 @@ import {annotateItem,applyPrecision,waystoneSheet} from './precision.mjs'
 // 只有本機解析會接觸整份物品文字。交易站只接收結構化條件。
 import {globalLink,inMarket,languageData} from './realm.mjs'
 import {parseItem,request,catalog} from './core.mjs'
-import {appendSeasonMods} from './season.mjs'
+import {appendSeasonMods,bindRecognition,scopeRecognition} from './season.mjs'
 
 export const defaults={realm:'tw',clientLanguage:'cmn-Hant',currency:null,collapseListings:'api',activateStockFilter:false,merchantOnly:false}
 export const presetLabels={
@@ -58,12 +58,17 @@ export async function openMarket(game,read,realm='tw') {
       .map(([id,[,en,extra]])=>[id,extra,en])
   }
   await mod.start(pack)
-  if(realm!=='intl')return {game,mod,db}
+  if(realm!=='intl'){
+    if(game===2)bindRecognition(db.trade)
+    return {game,mod,db}
+  }
   const [english,data,names]=await Promise.all([
     import('./engine/poe'+game+'-en.mjs'),get('engine/poe'+game+'-en.pack'),get('data/poe'+game+'-en.json')
   ])
   await english.start(data)
-  return {game,mod,db,global:languageData(english,JSON.parse(new TextDecoder().decode(names)),db)}
+  const global=languageData(english,JSON.parse(new TextDecoder().decode(names)),db)
+  if(game===2)bindRecognition(db.trade)
+  return {game,mod,db,global}
 }
 
 // 兩種常見的繁中排版差異。只調整數字詞綴，不改名牌、需求或敘述。
@@ -77,15 +82,32 @@ function plainAlt(text) {
 function safelyParse(mod,text){
   try{return mod.parse(text)}catch{return {ok:false}}
 }
-const localStats=new WeakMap()
+const marketStats=new WeakMap()
 export function analyze(text,market,options={}){
   if(market.game===2&&market.db.trade.atlas)text=text.replace(/^減少\s*(\d+(?:\.\d+)?)%\s*對你施加的冰緩效果(?=\s*(?:\r?$|\())/gm,'減少$1%你所承受的冰緩效果')
   const sheet=analyzeItem(text,market,options)
   annotateItem(sheet,text)
-  if(sheet?.game===2)appendSeasonMods(sheet,text,market.db.trade,allRows(sheet))
+  if(sheet?.game===2){
+    const {trade}=market.db
+    marketStats.set(sheet,trade)
+    appendSeasonMods(sheet,text,trade,allRows(sheet))
+    let stoneMods
+    if(sheet.waystone&&sheet.unmatched?.length){
+      const en=/^Rarity\s*:/mi.test(text)
+      const mod=en?market.global.engine:market.mod
+      mod.setHostOptions?.({language:en?'en':'cmn-Hant',uiLanguage:'cmn-Hant'})
+      const raw=text.replace(/\r/g,'')
+      stoneMods=safelyParse(mod,raw).item?.newMods
+      if(sheet.unmatched.length>1&&!stoneMods?.length){
+        const header=raw.slice(0,raw.indexOf('\n--------'))
+        if(header&&raw.includes('\n--------'))
+          stoneMods=safelyParse(mod,[header,...sheet.unmatched].join('\n--------\n')).item?.newMods
+      }
+    }
+    scopeRecognition(sheet,trade,text,stoneMods)
+  }
   if(sheet&&market.db.trade.atlas){
     const allowed=market.db.trade.atlas.entries
-    localStats.set(sheet,market.db.trade.atlas)
     const rows=allRows(sheet)
     tuneRows(rows,sheet.tolerance)
     repairTriple(sheet,text,rows,allowed)
@@ -144,6 +166,22 @@ function analyzeItem(text,market,{league='標準模式',tolerance=10,candidate='
     if(!basic||!basic.known)throw Error('尚未辨識這件物品。請確認遊戲版本，或輸入物品、底材全名。')
     return {...basic,game,simple:true,limited:true}
   }
+  // 普通複製若因一條未知文字漏掉整段，只在原本完全沒有顯性列時拆段重讀。
+  // 不拆進階描述、帶機制的段落或跨行效果，不用備援結果改變物品身分。
+  let recovered=false
+  if(game===2&&basic?.rare&&basic.unmatched.length&&!input.includes('{')&&
+    !parsed.item.newMods.some(m=>m.info?.type==='explicit')){
+    const boundary=input.lastIndexOf('\n--------\n')
+    const lines=input.slice(boundary+10).split('\n')
+    if(boundary>0&&lines.length>=2&&lines.length<=12&&lines.every(l=>l&&!/[()（）:：]|地面強化/.test(l))){
+      const retry=safelyParse(mod,input.slice(0,boundary+10)+lines.join('\n--------\n'))
+      if(retry.ok&&retry.item.info.refName===parsed.item.info.refName&&retry.item.rarity===parsed.item.rarity&&
+        retry.item.newMods.some(m=>m.info?.type==='explicit')){
+        parsed=retry
+        recovered=true
+      }
+    }
+  }
   const original=parsed.item
   const unique=original.rarity==='Unique', unid=!!original.isUnidentified
   const variants=unique&&unid?mod.candidates(original):[]
@@ -167,6 +205,7 @@ function analyzeItem(text,market,{league='標準模式',tolerance=10,candidate='
   const sheet={game,mod,item,preset,presets,name,base,category,bulk,tag,rare,kind,gem,stack,unique,unid,known:true,
     variants,candidate:chosen?.refName||'',lvl:item.itemLevel||0,level:item.gemLevel||basic?.level||0,
     quality:item.quality||0,corrupted,isDouble,unmatched:parsed.unknownModifiers||[],tolerance}
+  if(recovered)sheet.unmatched=[...new Set([...sheet.unmatched,...basic.unmatched])]
   if(gem && !Number.isFinite(f.gemLevel?.value) && sheet.level && f.gemLevel)f.gemLevel.value=sheet.level
   if(!bulk && !gem && !unid && !preset.stats.length && basic?.mods?.length){
     sheet.supplement=basic.mods
@@ -268,8 +307,8 @@ export function plan(sheet,league,options={}){
     if(mods.length)body.query.stats[0].filters.push(...mods.map(m=>({id:m.id,value:normalizeRange(m.min,m.max)})))
   }
   const q=body.query
-  if(sheet.unique&&localStats.has(sheet)&&!sheet.simple)includeHiddenZero(q,allRows(sheet))
-  const atlas=localStats.get(sheet)
+  const trade=marketStats.get(sheet),atlas=trade?.atlas
+  if(sheet.unique&&atlas&&!sheet.simple)includeHiddenZero(q,allRows(sheet))
   if(atlas){
     const ids=[...mods.map(m=>m.id),...(options.custom||[]).filter(s=>!s.disabled).flatMap(s=>s.tradeId)]
     if(ids.some(id=>!Object.hasOwn(atlas.entries,id)))throw Error('詞綴未對應台服交易代碼，請重新選擇。')
@@ -297,6 +336,13 @@ export function plan(sheet,league,options={}){
     throw Error('請檢查篩選數值。')
   if(options.quality!==undefined)set(game===2?'type_filters':'misc_filters','quality',options.quality==null||options.quality===''?null:normalizeRange(options.quality))
   const precision=applyPrecision(sheet,options,q,set)
+  // 機制、選項或鑑金條件可能在解析後改變。以最終送出的完整 ID 再核對市場。
+  if(trade?.validStat){
+    for(const group of q.stats||[])for(const filter of group.filters||[]){
+      if(!group.disabled&&!filter.disabled&&!trade.validStat(filter.id))
+        throw Error('詞綴未對應'+(trade.international?'國際服':'台服')+'交易代碼，請重新選擇。')
+    }
+  }
   if(sheet.candidate) {
     q.name=sheet.name
     q.type=sheet.base
