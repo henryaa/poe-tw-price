@@ -5,7 +5,7 @@ import {openMarket,publicLink} from '../docs/analysis.mjs'
 import {examples} from '../docs/core.mjs'
 import {priceItem,readPrices,conversion,rankings,currentRates,lineFor,uniqueTasks,validateQuantity,ScanQueue,maxAge,equivalents,rateBook,hourlyTask,ratesFor,boardExtremes} from '../docs/board.mjs'
 import {detectGrid,cropGrid,scanBoard,recognitionIndex,identify,matchingGrid,rememberGrid} from '../docs/board-vision.mjs'
-import {exchangeBook,exchangeQuote} from '../docs/exchange.mjs'
+import {exchangeBook,exchangeQuote,exchangeNote,exchangeSource} from '../docs/exchange.mjs'
 
 const read=n=>readFile(new URL('../docs/'+n,import.meta.url))
 const market=await openMarket(2,read)
@@ -42,14 +42,14 @@ test('跨整點或兌價超過 30 秒時先重查匯率，兩分鐘內沿用物�
     }finally{q.stop()}
   }
 })
-test('三種計價單位與整疊數量的最低、最高和中位數，逐一比對獨立換算結果',()=>{
+test('四種計價單位與整疊數量的最低、最高和中位數，逐一比對獨立換算結果',()=>{
   const near=(a,b)=>assert.ok(Math.abs(a-b)<=1e-9*Math.max(1,b),a+' 與 '+b+' 不符')
-  const coins=['exalted','divine','chaos']
+  const coins=['exalted','divine','chaos','chance']
   let seed=48429
   function pick(n){seed=(seed*16807)%2147483647;return seed%n}
   for(let i=0;i<180;i++){
-    const rates=new Map([['exalted',1],['divine',(1+pick(95000))/100],['chaos',(1+pick(1200))/200]])
-    const rows=Array.from({length:3+pick(65)},(_,j)=>offer(pick(8),1+pick(775),1+pick(10),coins[j%3]))
+    const rates=new Map([['exalted',1],['divine',(1+pick(95000))/100],['chaos',(1+pick(1200))/200],['chance',(1+pick(2500))/80]])
+    const rows=Array.from({length:3+pick(65)},(_,j)=>offer(pick(8),1+pick(775),1+pick(10),coins[j%coins.length]))
     const prices=readPrices(rows),qty=1+pick(100)
     const all=rows.map(r=>r.amount*rates.get(r.currency)/r.units*qty)
     const sellers=new Map()
@@ -67,6 +67,17 @@ test('三種計價單位與整疊數量的最低、最高和中位數，逐一�
     }
   }
 })
+test('掃價退回簡易解析時仍保留傳奇全文內的已知底材',()=>{
+  const fallback={...market,mod:{parse:()=>({ok:false})}}
+  for(const base of ['征服者鎧甲','符鍛征服者鎧甲']){
+    const text='稀有度: 傳奇\n岡姆的壯志\n'+base+'\n--------\n物品等級: 80'
+    const {query}=priceItem(text,fallback,league).task.job.body
+    assert.equal(query.name,'岡姆的壯志')
+    assert.equal(query.type,base)
+  }
+  assert.equal(priceItem('岡姆的壯志',fallback,league).task.job.body.query.type,undefined)
+})
+
 test('只看圖示的底材和傳奇不可冒充已讀取整件詞綴',()=>{
   const a=get('粗製弓'),b=get('岡姆的壯志')
   assert.equal(a.type,'底材')
@@ -89,11 +100,15 @@ test('保留重複位置但只查一次，未核對內容不查，聯盟隔離',
   assert.equal(unknown.task,null)
   assert.deepEqual(uniqueTasks([unknown],league),[])
   const jobs=uniqueTasks([a,b,c,unknown],league)
-  assert.equal(jobs.length,5)
+  assert.equal(jobs.length,6)
   assert.deepEqual(jobs.slice(0,2).map(t=>[t.job.body.query.want[0],t.job.body.query.have[0]]),[['divine','exalted'],['chaos','exalted']])
   assert.ok(jobs.filter(t=>t.op!=='boardRates').every(j=>j.job.league===league&&j.job.game===2&&new URL(publicLink(j.job)).host==='pathofexile.tw'))
   assert.equal(jobs[2].op,'boardRates')
-  assert.deepEqual(jobs[3].job.body.query.want,['omen-of-sinistral-exaltation'])
+  assert.deepEqual(jobs[3].job.body.query.want,['chance'])
+  assert.deepEqual(jobs[3].job.body.query.have,['exalted'])
+  assert.deepEqual(jobs[4].job.body.query.want,['omen-of-sinistral-exaltation'])
+  assert.deepEqual(jobs[4].job.body.query.have,['divine','exalted','chaos','chance'])
+  assert.deepEqual(JSON.parse(new URL(publicLink(jobs[4].job)).searchParams.get('q')).exchange.have,jobs[4].job.body.query.have)
   assert.ok(jobs.filter(j=>j.body).every(j=>!j.body.includes('data:')&&!j.body.includes('base64')&&!j.body.includes('suggestions')))
   assert.notEqual(a.task.key,priceItem(a.name,market,'專家模式').task.key)
 })
@@ -209,7 +224,7 @@ test('D、C 和 Ex 先逐筆算單價，再跨幣找最低、最高及每位賣�
   assert.equal(JSON.stringify(valid).includes('甲'),false)
   assert.equal(ex.others.length,0)
   assert.deepEqual(equivalents(ex,rates).map(p=>[p.coin,p.min,p.max]),[
-    ['divine',.4,2],['chaos',8,40],['exalted',40,200]])
+    ['divine',.4,2],['chaos',8,40],['exalted',40,200],['chance',null,null]])
   const stack=conversion(valid,rates,'chaos',3)
   assert.deepEqual([stack.min,stack.max,stack.amount,stack.count],[24,120,66,3])
   assert.equal(stack.high.native,6)
@@ -278,16 +293,16 @@ test('更新匯率只查兌價、不重查物品，等匯率完整才顯示結�
     assert.equal(q.pendingRates,true)
     reply(rates(100));step();reply(rates(5));step()
     assert.equal(calls[2].action,'boardRates')
-    reply({hourly:[]})
+    reply({hourly:[]});step();reply(rates(18))
     assert.equal(q.pendingRates,false)
     step();reply({rows:[offer(1,2,1,'divine'),offer(2,5,1,'chaos')]})
     assert.equal(q.running,false)
     const cached=q.cache.get(row.task.key)
     assert.equal(rankings([row],q.cache,league,{unit:'exalted'})[0].quote.max,200)
     q.start(tasks,0,'rates',true)
-    step();reply(rates(120));step();reply(rates(7));step();reply({hourly:[]})
+    step();reply(rates(120));step();reply(rates(7));step();reply({hourly:[]});step();reply(rates(20))
     assert.equal(q.cache.get(row.task.key),cached)
-    assert.equal(calls.length,7)
+    assert.equal(calls.length,9)
     assert.equal(q.running,false)
     assert.equal(rankings([row],q.cache,league,{unit:'exalted'})[0].quote.max,240)
     assert.equal(rankings([row],q.cache,league,{unit:'exalted'})[0].quote.min,35)
@@ -368,4 +383,61 @@ test('交換成交按幣別與整疊數量換算，只影響指定排序，不�
   assert.equal(boardExtremes(sorted,'exalted').low.line,other)
   assert.equal(rankings([line,other],cache,league)[0].line,other)
   assert.equal(rankings([line],cache,'另一聯盟')[0].exchange,null)
+})
+
+test('機會石本身與以機會石開價的物品，整疊、高低價及同賣家中位數',()=>{
+  const ch=get('機會石'),item=get('改善之兆',1)
+  assert.equal(ch.coin,'chance')
+  assert.ok(!ch.task.job.body.query.have.includes('chance'))
+  assert.equal(uniqueTasks([ch,ch],league).filter(t=>t.rate==='chance').length,1)
+  const stack=priceItem('物品種類: 可堆疊通貨\n稀有度: 通貨\n機會石\n--------\n堆疊數量: 4/10',market,league)
+  assert.equal(stack.quantity,4)
+  assert.equal(stack.coin,'chance')
+  const cache=new Map([[item.task.key,{prices:readPrices([offer(1,4,2,'chance'),offer(1,51),offer(2,1,1,'chaos')])}]])
+  const manual={chance:20,chaos:5,divine:100}
+  ch.quantity=4;item.quantity=2
+  const rows=rankings([ch,item],cache,league,{manual,unit:'exalted',total:true})
+  assert.deepEqual(rows.map(x=>x.quote.max),[102,80])
+  assert.deepEqual([rows[0].quote.min,rows[0].quote.amount,rows[0].quote.count],[10,45,2])
+  const q=rankings([ch,item],cache,league,{manual,unit:'chance'})[0].quote
+  assert.deepEqual([q.min,q.amount],[.25,1.125])
+  assert.ok(Math.abs(q.max-2.55)<1e-12)
+  assert.equal(boardExtremes(rows,'exalted').high.line,item)
+  assert.equal(rankings([ch],cache,league,{unit:'exalted'})[0].quote.comparable,false)
+})
+
+test('機會石分時成交、掛單中位、24h 交易對、過期與手填',()=>{
+  const h=3600000,now=50*h,stamp=now-h
+  const hourly=[{coin:'divine',time:stamp,price:100,volume:200},{coin:'chaos',time:stamp,price:2,volume:60},{coin:'chance',time:stamp,price:25,volume:40}]
+  const day=[{tag:'chance',unit:'exalted',price:30,volume:400}]
+  const book=hours=>({hourly:hours,exchange:exchangeBook({hourly:hours,readAt:now,day})})
+  const key=hourlyTask(league).key,task=ratesFor(league).find(t=>t.rate==='chance')
+  const cache=new Map([[key,book(hourly)]])
+  const rate=(t=now,m={})=>rateBook(cache,league,m,t).sources.get('chance')
+  assert.equal(rate().price,25)
+  assert.equal(rate(now,{chance:.75}).price,.75)
+  assert.equal(rateBook(cache,'另一聯盟',{},now).rates.has('chance'),false)
+  assert.equal(rate(now+2*h),undefined)
+  cache.set(key,book([]))
+  assert.deepEqual([rate().kind,rate().price],['day',30])
+  cache.set(task.key,cached(.25,'exalted',3))
+  assert.equal(rate().price,.25)
+  cache.set(task.key,cached(999,'exalted',2))
+  assert.equal(rate().price,30)
+  const indirect=exchangeBook({day:[{tag:'chance',unit:'divine',price:.04,volume:200}],readAt:now})
+  cache.set(key,{exchange:indirect})
+  assert.equal(rate(),undefined)
+  assert.equal(rate(now,{divine:500}).price,20)
+  assert.equal(rate(now+h+1,{divine:500}),undefined)
+  const q=new ScanQueue(()=>{},()=>{},()=>now)
+  try{
+    q.start([hourlyTask(league),task])
+    q.accept({id:q.current.id,hourly,day,readAt:now})
+    assert.equal(q.running,false)
+    assert.equal(currentRates(q.cache,league,{},now).get('chance'),25)
+    const deal=exchangeQuote(q.cache.get(key).exchange,'chance',now)
+    assert.deepEqual([deal.volumeUnit,deal.unit,deal.source],['chance','exalted','chance'])
+    assert.equal(exchangeSource(deal),'https://poe2db.tw/tw/Economy_chance')
+    assert.match(exchangeNote(deal),/40 Ch$/)
+  }finally{q.stop()}
 })

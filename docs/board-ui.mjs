@@ -50,6 +50,7 @@ function getPoint(canvas,e){
   return {x:Math.round(Math.max(0,Math.min(canvas.width,(e.clientX-left)/scale))),
           y:Math.round(Math.max(0,Math.min(canvas.height,(e.clientY-top)/scale)))}
 }
+const rateFields=[['divine','rateDivine'],['chaos','rateChaos'],['chance','rateChance']]
 const bySpot=(a,b)=>a.row-b.row||a.col-b.col
 const countUnits=q=>q.count?q.count+' 位賣家'+(q.count<3?' · 樣本少':''):'計價基準'
 const number=n=>n.toLocaleString('zh-TW',{maximumSignificantDigits:4})
@@ -61,7 +62,7 @@ const chooseDemo=[
   [0,1,1,1,'混沌稀有度之兆',118,'exalted'],[4,1,1,1,'左旋提升之兆',76,'exalted'],
   [6,1,1,1,'',0,''],[0,2,2,2,'奢華便鞋',29,'exalted'],[3,2,1,1,'永恆凝視',2,'divine'],
   [7,2,2,4,'末日之門',3,'divine'],[5,3,1,1,'改善之兆',37,'exalted'],
-  [9,3,2,1,'獵首',6.5,'divine'],[2,4,1,1,'復興之兆',5,'chaos'],[4,5,2,2,'希塞格之爪',1,'divine']
+  [9,3,2,1,'獵首',6.5,'divine'],[2,4,1,1,'復興之兆',2.5,'chance'],[4,5,2,2,'希塞格之爪',1,'divine']
 ]
 export class BoardPanel {
   constructor(state){
@@ -105,7 +106,7 @@ export class BoardPanel {
     for(const k of ['boardSort','boardScope','boardUnit'])$(k).onchange=()=>{this.update();$('boardList').scrollTop=0}
     $('boardRateApply').onclick=()=>{
       const rates={}
-      for(const [k,id] of [['divine','rateDivine'],['chaos','rateChaos']]){
+      for(const [k,id] of rateFields){
         const el=$(id)
         if(el.validity.badInput||el.value&&!(Number(el.value)>=.000001&&Number(el.value)<=1e9)){
           this.notice('匯率請輸入大於 0 的數字或留白。');el.focus();return
@@ -155,7 +156,7 @@ export class BoardPanel {
     this.manual={};this.followTop=true
     $('boardCols').value='12';$('boardRows').value='10'
     $('boardRates').open=false
-    $('rateDivine').value=$('rateChaos').value=''
+    for(const [,id] of rateFields)$(id).value=''
     $('boardNotice').hidden=$('boardBody').hidden=$('boardCropBox').hidden=true
     $('boardIntro').hidden=false
     $('boardTry').disabled=false
@@ -277,8 +278,8 @@ export class BoardPanel {
       }
       return rowInfo
     })
-    this.manual={divine:100,chaos:5}
-    $('rateDivine').value='100';$('rateChaos').value='5'
+    this.manual={divine:100,chaos:5,chance:10}
+    for(const [k,id] of rateFields)$(id).value=String(this.manual[k])
     this.present()
   }
   present(){
@@ -312,26 +313,27 @@ export class BoardPanel {
   }
   rateView(pending){
     const {queue,manual,sources,example}=this
-    const codes=['divine','chaos']
+    const codes=rateFields.map(([k])=>k)
     const at=(n,full=false)=>new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hourCycle:'h23',
       ...(full?{month:'2-digit',day:'2-digit'}:{}),hour:'2-digit',minute:'2-digit'}).format(n)
     const label=k=>{
       const r=sources.get(k)
       if(!r)return '缺匯率'
       if(r.kind==='manual')return example?'示意':'手填'
-      return (r.kind==='hourly'?'分時 ':'掛單 ')+at(r.time)
+      return (r.kind==='hourly'?'分時 ':r.kind==='day'?'24h 成交 ':'掛單 ')+at(r.time)
     }
     const detail=codes.map(k=>{
       const t=sources.get(k)
       const desc=label(k)
       const info=t?.kind==='hourly'?'編年史台服 '+at(t.time,true)+'–'+at(t.time+3600000)+' 成交':
+        t?.kind==='day'?'編年史台服 24h 成交 · '+shortCoin(t.unit)+' · '+at(t.time,true)+' 讀取':
         t?.kind==='listing'?'台服掛單 '+at(t.time,true)+' · '+t.count+' 位賣家':desc
       return shortCoin(k)+'　'+info
     })
-    const kind=label(codes[0])===label(codes[1])?label(codes[0]):''
+    const kind=codes.every(k=>label(k)===label(codes[0]))?label(codes[0]):''
     const note=codes.map(k=>'1 '+shortCoin(k)+' = '+(sources.has(k)?number(sources.get(k).price)+' Ex':'—')).join('　')
     $('boardRates').hidden=!native&&!example
-    $('boardRateNote').textContent=pending?'正在更新台服 D、C、Ex 匯率…':
+    $('boardRateNote').textContent=pending?'正在更新台服 D、C、Ex、Ch 匯率…':
       (sources.size?note+'　'+(kind||'來源詳見匯率'):'缺匯率 · 依原幣分組')
     $('boardRateSources').textContent=pending?'更新後將重新換算本頁價格。':detail.join('\n')
     $('boardRateRefresh').hidden=example||!native

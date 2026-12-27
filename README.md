@@ -1,4 +1,11 @@
-# 星衡 · 展翼 v1.8.8
+# 星衡 · 並曜 v1.8.9
+
+## v1.8.9《並曜》傳奇同名搜尋與機會石掃價
+
+- 只輸入「岡姆的壯志」等傳奇名稱時，星衡會一起查詢同名的各種底材。掛單下方可分辨一般版和符鍛版。只想查某一版，可貼完整物品或用「找裝備」指定底材。原有追價條件保持不變。
+- PoE 2 台服整頁掃價會納入以機會石開價的掛單，也能選「機會石 Ch」排行。機會石與混沌石 C 分開計算。展開「匯率」可看來源、時間或手動填入每顆機會石能換幾顆崇高石。缺少可靠匯率時會按原幣分列。
+
+**如何升級**　v1.8.8 請按「更多 → 直接更新」，完成後按「重新啟動新版」。v1.8.7 請從「更多 → 設定 → 檢查更新」進入。更早版本請先從系統匣結束星衡，再使用安裝程式或將 ZIP 完整解壓縮到新資料夾。
 
 ## v1.8.8《展翼》直接更新、解除安裝與遊戲浮窗八向縮放
 
@@ -68,7 +75,7 @@
 
 [下載 Windows 安裝版](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-Setup-x64.exe)　·　[免安裝 ZIP](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-win-x64.zip)　·　[手機與電腦網頁版](https://henryaa.github.io/poe-tw-price/)　·　[發行紀錄與校驗檔](https://github.com/henryaa/poe-tw-price/releases/latest)
 
-**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[v1.8.8 離線 PDF，24 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.8.8/XingHeng-Manual-v1.8.8.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
+**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[v1.8.9 離線 PDF，24 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.8.9/XingHeng-Manual-v1.8.9.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
 
 第一次使用可從[第一件裝備查價](https://henryaa.github.io/poe-tw-price/manual/#price)開始。想買裝備時，可先[直接找裝備](https://henryaa.github.io/poe-tw-price/manual/#finder)，再看[詞綴 T 級](https://henryaa.github.io/poe-tw-price/manual/#tiers)、[定位購買](https://henryaa.github.io/poe-tw-price/manual/#buy)、[預算追價](https://henryaa.github.io/poe-tw-price/manual/#watch)和[換裝比較](https://henryaa.github.io/poe-tw-price/manual/#compare)。
 
@@ -188,6 +195,7 @@ D、C、Ex 優先列最近完整小時，其餘有資料的通貨採近 24 小�
 - **定位**　點排行可看到原格，點左邊的物品也能找到右邊對應的列。J4 代表第 10 欄、第 4 列。可按最高、最低、中位價或原始位置排序。金色數字標示各幣別行情組的前三個位置，底材另列。
 - **核對**　圖示相同、外觀陌生或遭遮擋時，問號保留位置，不送出推測的名稱。選「核對／補詞綴」可改名稱、輸入數量或貼入遊戲內用 Ctrl + Alt + C 複製的原件文字。要看整疊價請先核對數量，預設 1 件。空格漏判時可點原格補上。
 - **比價範圍**　神聖石（D）、混沌石（C）、崇高石（Ex）先算單價，再換成選定通貨。每列顯示首批有效掛單的最低與最高價，點選可看原價、三幣等值和中位數。中位數按每位賣家換算後的最低單價計算。只有一筆時，兩端相同。少量掛單或極端高價請到交易站核對。
+- **機會石（Ch）**　整頁掃價可選機會石當排行單位，也納入以機會石開價的掛單。台服當季普通聯盟優先採用[機會石最近完整時段的成交](https://poe2db.tw/tw/Economy_chance)。沒有可靠分時資料時，查同聯盟至少 3 位賣家的大宗掛單中位數。樣本不足時，當季普通聯盟可另用標明「24h 成交」的交易對。展開「匯率」填入每顆機會石可換幾顆崇高石，或留白套用以恢復自動換算。缺匯率時保留原幣，機會石 Ch 和混沌石 C 分開計算。
 - **匯率**　先查當前聯盟的台服大宗掛單，D、C 各取至少 3 位賣家的中位兌價。某一幣別樣本不足時，只有台服名單能確認的當季普通聯盟會改採[流亡 2 編年史台服分時行情](https://poe2db.tw/tw/Economy_exalted)。依最新完整小時的成交比率換算，時段開始距今達 3 小時就捨棄。展開「匯率」可看來源和台灣時間。缺少可靠匯率時分幣顯示。
 - **更新匯率**　查詢完成後可單獨更新匯率，沿用物品掛單重排。要一起重抓掛單請按「重新查價」。若遊戲內兌價已改變，可手填 1 D 和 1 C 各兌多少 Ex。手填優先且僅本頁有效，清空後按「套用」可恢復自動匯率。
 - **怎麼看**　例如 1 D 兌 100 Ex、1 C 兌 5 Ex，三筆示範掛單為 110 C、6 D 和 650 Ex。換成 Ex 後依序為 550、600、650，所以最低 5.5 D、最高 6.5 D。點本頁的最低或最高可找回原格。底材參考另列。無掛單不算零價，貢品和金幣成本須另行衡量。
@@ -221,7 +229,7 @@ D、C、Ex 優先列最近完整小時，其餘有資料的通貨採近 24 小�
 
 1. Windows 10 或 11 x64 需有 .NET Framework 4.8 與 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。兩種下載檔都未簽章，建議先比對發行頁 `SHA256SUMS.txt`。
 2. 安裝後可在星衡「更多 → 設定 → 解除安裝」確認版本與路徑，或先關閉星衡，再從 Windows「已安裝的應用程式」選擇該版本。設定、追價、其他版本、自訂檔案與修改過的說明文件均保留。免安裝版請關閉後自行移除解壓縮的程式檔。
-3. 安裝版可選位置，會建立 `XingHeng\v1.8.8`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
+3. 安裝版可選位置，會建立 `XingHeng\v1.8.9`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
 4. 選好 PoE 1 或 PoE 2 及台服聯盟。桌面版會載入聯盟清單，失敗時使用內建清單。兩代分別保留聯盟偏好，網頁版可手動輸入新聯盟名稱。
 5. 將游標移到遊戲物品上按 **Ctrl + D**。若遊戲有不同執行權限或使用獨佔全螢幕，可改用視窗化，或在遊戲按 **Ctrl + C** 再回星衡按 **Ctrl + V**。二代建議用 **Ctrl + Alt + C** 複製進階說明。直接輸入繁中全名也能查價。
 

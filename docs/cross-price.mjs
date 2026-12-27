@@ -71,7 +71,7 @@ export class CrossPrice{
   async start(query){
     this.clear()
     const {game,market,sheet,league}=this.getState()
-    if(!sheet?.unique||!sheet.name||sheet.unid||sheet.bulk||sheet.gem||query.parts||
+    if(!sheet?.unique||!sheet.name||!sheet.base||sheet.unid||sheet.bulk||sheet.gem||query.parts||
       query.game!==game||league!==query.league||query.op!=='search'||(query.realm==='intl')!==international)return
     const id=this.serial
     const target=otherLeague(game,league,international)

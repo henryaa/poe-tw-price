@@ -2,14 +2,14 @@ import {money,request} from './core.mjs'
 import {exchangeBook,exchangeQuote} from './exchange.mjs'
 import {analyze,plan,formatQueryBody} from './analysis.mjs'
 
-const coins=['divine','chaos','exalted']
-export const shortCoin=c=>({divine:'D',chaos:'C',exalted:'Ex'})[c]||c
-export const measureCoins=coins.map(k=>[k,money[k]+' '+shortCoin(k)])
+const coins=['divine','chaos','exalted','chance']
+export const shortCoin=c=>({divine:'D',chaos:'C',exalted:'Ex',chance:'Ch'})[c]||c
+export const measureCoins=coins.map(k=>[k,labelCoin(k)+' '+shortCoin(k)])
 export const baseCoin='exalted'
 export const maxAge=120000
 export const rateAge=30000
 const good=n=>Number.isFinite(n)&&n>0
-export const labelCoin=(c,db)=>money[c]||db?.currencies?.get(c)||c
+export function labelCoin(c,db){return c==='chance'?'機會石':money[c]||db?.currencies?.get(c)||c}
 export const spotName=(col,row)=>String.fromCharCode(65+col)+(row+1)
 export function validateQuantity(q){
   const n=Number(q)
@@ -31,17 +31,18 @@ export function priceItem(text,market,league){
   let job
   if(s.simple&&s.unique){
     // 同名傳奇有多個底材，單靠圖示不能擅自指定其中一件。
-    job=request({name,unique:true},2,league)
+    const base=s.limited&&market.db.names.get(s.base)?.[0]==='底材'?s.base:undefined
+    job=request({name,unique:true,base},2,league)
   }else if(s.simple&&!s.bulk){
     job=request({base:s.base,rare:true},2,league)
-  }else job=plan(s,league,s.bulk?{currency:'multi',status:'online'}:{currency:'all',status:'available'})
+  }else job=plan(s,league,s.bulk?{currency:'multi',status:'online',board:true}:{currency:'all',status:'available'})
   return {name,type,quantity:validateQuantity(s.stack||1),coin:s.bulk&&coins.includes(s.tag)?s.tag:null,task:taskFor(job,name)}
 }
 
 // 報價一律為買一單位 want 需要付多少 have。只使用所選台服聯盟的掛價。
 export function ratesFor(league){
   return coins.filter(c=>c!==baseCoin).map(c=>({
-    ...taskFor(request({bulk:true,tag:c},2,league,{currency:baseCoin,status:'online'}),money[c]+'匯率'),rate:c
+    ...taskFor(request({bulk:true,tag:c},2,league,{currency:baseCoin,status:'online'}),labelCoin(c)+'匯率'),rate:c
   }))
 }
 export function lineFor(hit,market,league){
@@ -82,20 +83,27 @@ const hour=3600000
 const validRate=n=>good(n)&&n>=.000001&&n<=1e9
 export const hourlyTask=league=>({op:'boardRates',job:{league},key:JSON.stringify([2,league,'boardRates']),
   title:'台服分時兌價',rate:'hourly'})
-// 同聯盟掛單優先。若大宗樣本不足，桌面端才會採用已確認聯盟的最近完整時段。
+// D、C 沿用掛單中位數。機會石在大宗常無掛單，優先用同聯盟完整分時成交。
 export function rateBook(cache,league,manual={},now=Date.now(),preferExchange=false){
   const rates=new Map([[baseCoin,1]]),sources=new Map()
-  const history=cache.get(hourlyTask(league).key)?.hourly||[]
+  const market=cache.get(hourlyTask(league).key)
+  const history=market?.hourly||[]
   for(const task of ratesFor(league)){
     const k=task.rate,entry=cache.get(task.key)
     const q=entry?.prices?.find(p=>p.coin===baseCoin)
     const last=history.find(p=>p?.coin===k&&validRate(p.price)&&good(p.volume)&&
       Number.isSafeInteger(p.time)&&p.time%hour===0&&now-p.time>=hour&&now-p.time<3*hour)
+    // 只有機會石另採已核對的台服 24h 成交交易對，不把它當作掛單或分時成交。
+    const day=k==='chance'&&!last?exchangeQuote(market?.exchange,k,now):null
+    const dayRate=day?.period==='day'?day.price*rates.get(day.unit):0
+    const fallback=validRate(dayRate)?{price:dayRate,kind:'day',time:day.time,unit:day.unit}:null
     let info
     if(validRate(manual[k]))info={price:manual[k],kind:'manual'}
-    else if(preferExchange&&last)info={price:last.price,kind:'hourly',volume:last.volume,time:last.time}
+    else if((preferExchange||k==='chance')&&last)info={price:last.price,kind:'hourly',volume:last.volume,time:last.time}
+    else if(preferExchange&&fallback)info=fallback
     else if(q?.count>=3&&validRate(q.price))info={price:q.price,kind:'listing',count:q.count,time:entry.time}
     else if(last)info={price:last.price,kind:'hourly',volume:last.volume,time:last.time}
+    else if(fallback)info=fallback
     if(info){rates.set(k,info.price);sources.set(k,info)}
   }
   return {rates,sources}
@@ -212,7 +220,8 @@ export function uniqueTasks(lines,league){
     work.set(line.task.key,line.task)
   }
   if(!work.size&&!lines.some(l=>l.coin))return []
-  return [...ratesFor(league),hourlyTask(league),...work.values()]
+  const [divine,chaos,chance]=ratesFor(league)
+  return [divine,chaos,hourlyTask(league),chance,...work.values()]
 }
 export function queueItem(task){
   if(task.op==='boardRates')return {action:'boardRates',game:2,league:task.job.league}
@@ -265,6 +274,12 @@ export class ScanQueue{
   step(){
     clearTimeout(this.timer)
     if(!this.running||this.current)return
+    // 有有效分時成交時，略過額外的機會石交易站請求與冷卻。
+    const atChance=this.rest.findIndex(x=>x.task.rate==='chance')
+    if(atChance>=0){
+      const key=hourlyTask(this.rest[atChance].task.job.league).key
+      if(exchangeQuote(this.cache.get(key)?.exchange,'chance',this.clock())?.period==='hour')this.rest.splice(atChance,1)
+    }
     if(!this.rest.length){
       this.stop(this.total?'查詢完成':'請先核對物品名稱。')
       this.update()
@@ -322,7 +337,7 @@ export class ScanQueue{
     }else{
       this.failures=0
       if(task.op==='boardRates'){
-        const hourly=Array.isArray(msg.hourly)?msg.hourly.slice(0,2):[]
+        const hourly=Array.isArray(msg.hourly)?msg.hourly.slice(0,3):[]
         this.cache.set(task.key,{time:now,hourly,exchange:exchangeBook({...msg,hourly}),rate:true})
       }else this.cache.set(task.key,{time:now,prices:readPrices(msg.rows),rate:!!task.rate})
     }

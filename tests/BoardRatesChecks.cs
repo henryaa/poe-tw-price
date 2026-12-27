@@ -25,7 +25,7 @@ class BoardRatesChecks {
         var now=new DateTimeOffset(2026,12,16,17,31,0,TimeSpan.FromHours(8));
         var hours=new[]{"2026-12-16 12:00:00 GMT+8","2026-12-16 16:00:00 GMT+8","2026-12-16 17:00:00 GMT+8"};
         Func<string,double,string> chart=(coin,n)=>".setOption("+json.Serialize(new{
-            title=new {text="崇高石 <-> "+coin+" hour"},xAxis=new[]{new {data=hours},new {data=hours}},
+            title=new {text=coin=="機會石"?"機會石 <-> 崇高石 hour":"崇高石 <-> "+coin+" hour"},xAxis=new[]{new {data=hours},new {data=hours}},
             series=new object[]{new {name="rate",data=new[]{8,n,18}},new {name="volume traded",data=new[]{"1","10","100"}}}
         })+");";
         var s=header+chart("神聖石",152)+chart("混沌石",.75);
@@ -52,8 +52,20 @@ class BoardRatesChecks {
         Check(quotes(source.Replace("TW Realm","US Realm"))=="[]"&&quotes(source.Replace(hours[1],hours[0]))=="[]","略過異服及過期表格");
         Check(quotes(title+one+one+"</table>")=="[]"&&quotes(source.Replace("1,234 ","0 "))=="[]","重複或無量不猜測");
         Check(quotes(title+pair("1","divine","2","chaos")+"</table>")=="[]","沒有指定計價幣不套用成交價");
+        var chanceMethod=trade.GetMethod("ParseChanceHours",flags);
+        Func<string,DateTimeOffset,string> chance=(html,clock)=>json.Serialize(chanceMethod.Invoke(null,new object[]{html,clock}));
+        var ch=header.Replace("Exalted_Orb","Orb_of_Chance")+chart("機會石",24.7)+
+            "<table><th>24h Value</th><th>24h volume traded</th>"+pair("36.9","exalted","1","chance").Replace("1,234 <a href=\"Economy_exalted","1,234 <a href=\"Economy_chance")+"</table>";
+        Check(chance(ch,now).Contains("\"price\":24.7"),"機會石讀取獨立的完整分時成交");
+        Check(chance(ch.Replace("36.9","0.2"),now)=="[]"&&chance(ch.Replace("TW Realm","Global"),now)=="[]","拒絕無法核對方向或異服機會石成交");
+        Check(chance(ch,now.AddHours(4))=="[]"&&chance(ch.Replace("\"10\"","\"0\""),now)=="[]","拒絕過期或零成交機會石");
+        if(args.Length==4){
+            var live=chance(File.ReadAllText(args[3]),DateTimeOffset.Parse(args[2]));
+            Console.WriteLine(live);
+            Check(live.Contains("\"coin\":\"chance\""),"台服實際機會石分時圖可讀取");
+        }
         if(args.Length>1){
-            var data=read(File.ReadAllText(args[1]),args.Length==3?DateTimeOffset.Parse(args[2]):DateTimeOffset.UtcNow);
+            var data=read(File.ReadAllText(args[1]),args.Length>=3?DateTimeOffset.Parse(args[2]):DateTimeOffset.UtcNow);
             Console.WriteLine(data);
             Check(data.Contains("\"coin\":\"divine\"")&&data.Contains("\"coin\":\"chaos\""),"實際分時圖可讀取");
         }

@@ -17,6 +17,7 @@ namespace XingHeng {
         string boardLeague="";
         DateTime leagueUntil, nextBoardRead;
         string lastBoardLeague="";
+        DateTime marketBackoff;
 
         internal static string Season(string[] ids){
             var names=new HashSet<string>(ids,StringComparer.Ordinal);
@@ -35,8 +36,18 @@ namespace XingHeng {
         }
         // 僅解讀折線圖內固定欄位的 JSON，不執行遠端內容，不拿日均值充當當前報價。
         internal static object[] ParseBoardHours(string html,DateTimeOffset now){
+            return ParseHours(html,now,false);
+        }
+        internal static object[] ParseChanceHours(string html,DateTimeOffset now){
+            // 圖表標題本身沒有標明比值方向。僅在同頁雙向數量確認一顆機會石換多顆崇高石時採用。
+            if(string.IsNullOrEmpty(html)||html.Length>1800000||!html.Contains("href=\"Orb_of_Chance\""))return new object[0];
+            var pair=ParseExchangeDay(html,"chance",now).OfType<DayRate>().FirstOrDefault(p=>p.tag=="exalted");
+            if(pair==null||pair.price>=1)return new object[0];
+            return ParseHours(html,now,true);
+        }
+        static object[] ParseHours(string html,DateTimeOffset now,bool chance){
             if(string.IsNullOrEmpty(html)||html.Length>1800000||!html.Contains(">TW Realm Economy</a>")||
-                !html.Contains("href=\"Exalted_Orb\""))return new object[0];
+                !html.Contains(chance?"href=\"Orb_of_Chance\"":"href=\"Exalted_Orb\""))return new object[0];
             var output=new List<object>();
             var seen=new HashSet<string>();
             var decoder=new JavaScriptSerializer {MaxJsonLength=65000,RecursionLimit=18};
@@ -47,7 +58,7 @@ namespace XingHeng {
                 catch(ArgumentException){continue;}
                 catch(InvalidOperationException){continue;}
                 string title=Text(Part(chart,"title"),"text");
-                string coin=title=="崇高石 <-> 神聖石 hour"?"divine":title=="崇高石 <-> 混沌石 hour"?"chaos":"";
+                string coin=chance?(title=="機會石 <-> 崇高石 hour"?"chance":""):title=="崇高石 <-> 神聖石 hour"?"divine":title=="崇高石 <-> 混沌石 hour"?"chaos":"";
                 if(coin=="")continue;
                 var axes=List(chart,"xAxis").OfType<Map>().ToArray();
                 var series=List(chart,"series").OfType<Map>().ToArray();
@@ -68,16 +79,20 @@ namespace XingHeng {
                     if(hour<=newest||now-hour<TimeSpan.FromHours(1)||now-hour>=TimeSpan.FromHours(3))continue;
                     newest=hour;price=v;volume=vol;
                 }
-                if(price==0)continue;
+                if(price==0||chance&&price<=1)continue;
                 if(!seen.Add(coin))return new object[0];
                 output.Add(new {coin,price,volume,time=newest.ToUnixTimeMilliseconds()});
             }
             return output.ToArray();
         }
+        sealed class DayRate {
+            public string tag,unit;
+            public double price,volume;
+        }
         // 每筆 24 小時資料必須有完整交易對與成交量的幣別。兩側數量都讀，不能假設左邊永遠是 1。
         internal static object[] ParseExchangeDay(string html,string unit,DateTimeOffset now){
-            if(unit!="divine"&&unit!="exalted"||string.IsNullOrEmpty(html)||html.Length>1800000)return new object[0];
-            string wiki=unit=="divine"?"Divine_Orb":"Exalted_Orb";
+            if(unit!="divine"&&unit!="exalted"&&unit!="chance"||string.IsNullOrEmpty(html)||html.Length>1800000)return new object[0];
+            string wiki=unit=="divine"?"Divine_Orb":unit=="chance"?"Orb_of_Chance":"Exalted_Orb";
             if(!html.Contains(">TW Realm Economy</a>")||!html.Contains("href=\""+wiki+"\""))return new object[0];
             // 只有同頁的分時圖確實更新到最近兩個完整小時，才接受它的日統計。
             if(!new[]{1,2}.Any(n=>html.Contains(now.ToOffset(Taiwan).AddHours(-n).ToString("yyyy-MM-dd HH':00:00 GMT+8'",CultureInfo.InvariantCulture))))return new object[0];
@@ -101,7 +116,7 @@ namespace XingHeng {
                 double price=first==unit?a/b:b/a;
                 if(price<.000001||price>1e9||vol>1e15)continue;
                 if(!seen.Add(tag)){rows.Remove(tag);continue;}
-                rows.Add(tag,new {tag,unit,price,volume=vol});
+                rows.Add(tag,new DayRate{tag=tag,unit=unit,price=price,volume=vol});
             }
             return rows.Values.Take(1200).ToArray();
         }
@@ -109,10 +124,12 @@ namespace XingHeng {
         sealed class ExchangeBook {
             internal object[] Hours=new object[0],Day=new object[0];
             internal long ReadAt;
+            internal Task<object[]> Chance;
         }
         ExchangeBook lastBook=new ExchangeBook();
         Task<ExchangeBook> reading;
         async Task<string> MarketPage(string url){
+            if(DateTime.UtcNow<marketBackoff)return "";
             using(var req=new HttpRequestMessage(HttpMethod.Get,url)){
                 req.Headers.Accept.ParseAdd("text/html");
                 using(var limit=new System.Threading.CancellationTokenSource(6800))
@@ -123,8 +140,8 @@ namespace XingHeng {
                         return await response.Content.ReadAsStringAsync();
                     int retry;
                     if(int.TryParse(Header(response,"Retry-After"),out retry)&&retry>0)
-                        nextBoardRead=DateTime.UtcNow.AddSeconds(Math.Max(30,retry));
-                    else if((int)response.StatusCode==429)nextBoardRead=DateTime.UtcNow.AddMinutes(5);
+                        marketBackoff=nextBoardRead=DateTime.UtcNow.AddSeconds(Math.Max(30,retry));
+                    else if((int)response.StatusCode==429)marketBackoff=nextBoardRead=DateTime.UtcNow.AddMinutes(5);
                 }
             }
             return "";
@@ -172,10 +189,25 @@ namespace XingHeng {
                 return lastBook;
             }finally{reading=null;}
         }
+        // 只在掃價時補讀機會石交易對。共用同一份行情快取，失敗仍保留原本兩張表。
+        async Task<object[]> ChanceHours(){
+            try{
+                var html=await MarketPage("https://poe2db.tw/tw/Economy_chance");
+                return ParseChanceHours(html,DateTimeOffset.UtcNow);
+            }catch(HttpRequestException){}catch(TaskCanceledException){}catch(RegexMatchTimeoutException){}
+            return new object[0];
+        }
         public async Task<object> BoardRates(int id,string league){
             if(id> -500000||id<=-1000000)throw new ArgumentException();
             var data=await Market(league);
-            return new {type="result",id,hourly=data.Hours,day=data.Day,readAt=data.ReadAt};
+            var hours=data.Hours;
+            if(data.Day.Length>0&&league==boardLeague&&league==lastBoardLeague){
+                if(data.Chance==null)data.Chance=ChanceHours();
+                var chance=await data.Chance;
+                if(league!=boardLeague||league!=lastBoardLeague)return new {type="result",id,hourly=new object[0]};
+                hours=hours.Concat(chance).ToArray();
+            }
+            return new {type="result",id,hourly=hours,day=data.Day,readAt=data.ReadAt};
         }
         public async Task<object> ExchangeValue(int id,string league){
             if(id<1)throw new ArgumentException();

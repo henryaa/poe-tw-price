@@ -34,6 +34,8 @@ test('缺匯率、過期、不同聯盟、非核心幣別都不猜價',()=>{
     assert.equal(priceTier(7,D,map).level,D)
   }
   assert.deepEqual(priceTier(1,'chance',rates),{price:1,coin:'chance',level:null})
+  const scan=new Map([...rates,['chance',20]])
+  assert.deepEqual(priceTier(2,'chance',scan),{price:8,coin:'chaos',level:'chaos'})
   assert.equal(priceTier(0,D,rates).level,null)
 })
 test('舊書籤與 XH1 格式相容，本機草稿、常用及產生器設定不進分享碼',()=>{

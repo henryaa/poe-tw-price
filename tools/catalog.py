@@ -33,12 +33,21 @@ def build(g):
     bases = {x["refName"]:x["name"] for x in source if x.get("namespace")=="ITEM" and x.get("name")}
     exchange = {x["text"]:x["id"] for x in trade(g,"static") if x.get("id") and x.get("text")} if g==2 else {}
     items = {}
+    unique_bases = {}
+
+    def add_unique(name, base):
+        # 只輸入名稱時，僅有唯一底材才可自動指定。避免最後一筆符鍛／符煉資料覆蓋原版。
+        options = unique_bases.setdefault(name, set())
+        if base:
+            options.add(base)
+        items[name] = ["傳奇", next(iter(options)) if len(options) == 1 else ""]
+
     for row in source:
         name, kind = row.get("name"), row["namespace"]
         if not name or kind not in ("GEM","ITEM","UNIQUE","DIVINATION_CARD"):
             continue
         if kind == "UNIQUE":
-            items[name] = ["傳奇",bases.get(row["unique"].get("base"),"")]
+            add_unique(name, bases.get(row["unique"].get("base")))
         elif kind == "GEM":
             items[name] = ["寶石"]
         else:
@@ -48,9 +57,13 @@ def build(g):
             elif name not in items:
                 items[name] = ["底材" if row.get("craftable") else "物品"]
     if g==2:
+        # 解析器與交易站有時使用同一底材的不同譯名，單一底材以交易站稱呼為準。
+        source_multi = {name for name, options in unique_bases.items() if len(options) > 1}
+        unique_bases.clear()
         for entry in trade(g, "items"):
             if entry.get("name") and entry.get("flags",{}).get("unique"):
-                items[entry["name"]] = ["傳奇",entry["type"]]
+                if entry["name"] not in source_multi:
+                    add_unique(entry["name"], entry["type"])
             elif entry.get("type"):
                 items.setdefault(entry["type"], ["物品"])
         for name, tag in exchange.items():

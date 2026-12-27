@@ -34,6 +34,26 @@ for(const game of [1,2]){
       assert.deepEqual(query('').body,original)
     }
   })
+  test('PoE '+game+' 直接輸入傳奇名稱只在唯一底材時帶入底材',async()=>{
+    const rows=JSON.parse(await read('data/finder.json'))[game].flatMap(group=>group[3])
+    const names=new Map()
+    for(const [base,name] of rows)if(name){
+      if(!names.has(name))names.set(name,new Set())
+      names.get(name).add(base)
+    }
+    for(const [name,bases] of names){
+      const sheet=analyze(name,db[game])
+      const job=plan(sheet,'標準模式')
+      const q=job.body.query
+      assert.equal(q.name,name)
+      if(bases.size>1){
+        assert.equal(sheet.base,'',name)
+        assert.equal(q.type,undefined,name)
+        assert.equal(JSON.parse(new URL(publicLink(job)).searchParams.get('q')).query.type,undefined,name)
+      }
+    }
+    assert.equal(plan(analyze('獵首',db[game]),'標準模式').body.query.type,game===2?'重革腰帶':'皮革腰帶')
+  })
   test('PoE '+game+' 手動貼上與通貨交換',()=>{
     const s=analyze(examples.通貨(game),db[game])
     assert.equal(s.stack,3)
@@ -98,4 +118,15 @@ test('二代一般複製文字的生命及屬性',()=>{
   const s=analyze(examples.稀有(2),db[2])
   assert.ok(allRows(s).some(r=>r.tradeId.includes('pseudo.pseudo_total_life')))
   assert.ok(allRows(s).some(r=>r.tradeId.includes('pseudo.pseudo_total_dexterity')))
+})
+
+test('只輸入名稱含一般與符鍛，貼完整傳奇各自保留指定版本',()=>{
+  for(const base of ['征服者鎧甲','符鍛征服者鎧甲']){
+    const text='物品種類: 胸甲\n稀有度: 傳奇\n岡姆的壯志\n'+base+'\n--------\n物品等級: 80'
+    const q=plan(analyze(text,db[2]),'標準模式').body.query
+    assert.equal(q.name,'岡姆的壯志')
+    assert.equal(q.type,base)
+  }
+  assert.equal(analyze('雷霆步伐',db[2]).base,'鉚釘長靴')
+  assert.equal(analyze('永恆鬥爭',db[1]).base,'')
 })

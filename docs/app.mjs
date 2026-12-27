@@ -179,7 +179,7 @@ function render(keepAffixes=false){
     $('kind').textContent=sheet.bulk?'大宗':sheet.kind==='中'?'一般':sheet.kind
     $('name').textContent=sheet.name
     $('item').dataset.rarity=sheet.bulk?'通貨':sheet.kind
-    $('base').textContent=[sheet.name!==sheet.base?sheet.base:'',sheet.lvl?'物等 '+sheet.lvl:'',sheet.bulk?'數量 '+sheet.stack:'',
+    $('base').textContent=[sheet.unique&&!sheet.base?'所有底材':sheet.name!==sheet.base?sheet.base:'',sheet.lvl?'物等 '+sheet.lvl:'',sheet.bulk?'數量 '+sheet.stack:'',
       sheet.isDouble?'雙重汙染':sheet.corrupted?'已汙染':'',sheet.item?.dustEquivalent?'拆粉約 '+sheet.item.dustEquivalent.toLocaleString():''].filter(Boolean).join(' · ')
     $('notice').textContent=sheet.limited?'部分資料無法解析，請手動確認以下比對條件。':
       sheet.unid?(sheet.variants?.length?'這是未鑑定物品，可指定可能的傳奇或只比對底材。':'未鑑定物品依底材與鑑定狀態比對。'):

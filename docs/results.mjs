@@ -43,7 +43,7 @@ function scopeText(s){
   if(s.finder)return s.unique?'傳奇 · '+s.name+(s.base?' · '+s.base:''):s.base?'底材 · '+s.base:'同類 · '+s.name
   if(s.bulk)return '大宗 · '+s.name+' × '+s.stack
   if(s.candidate)return '未鑑定 · '+s.name
-  if(s.unique&&!s.unid)return '傳奇 · '+s.name
+  if(s.unique&&!s.unid)return '傳奇 · '+s.name+(s.base?'':' · 所有底材')
   if(s.preset?.filters.searchRelaxed&&!s.preset.filters.searchRelaxed.disabled)return '同類 · '+s.category
   return (s.rare?'底材 · ':'')+(s.base||s.name)
 }
@@ -538,6 +538,8 @@ export class Results {
           identity.append(node('span',name,'offerTitle'))
           if(sheet.waystone||sheet.tablet)identity.append(offerPrecision(sheet,r.item,r.price,unit,amount))
           const meta=node('span','','offerMeta')
+          const base=r.item.base||r.item.baseType
+          if(sheet.unique&&!sheet.base&&base)meta.append(node('span',base,'offerBase'))
           if(+r.item.ilvl)meta.append(node('span','物等 '+r.item.ilvl))
           const ranks=rankNumbers((r.item.mods||[]).map(m=>listingGrade(m,r.item.rarity)))
           for(const n of ranks)meta.append(gradeTag(n))

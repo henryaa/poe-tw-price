@@ -1,7 +1,7 @@
 // 交易站的掛單與交換所實際成交分開處理。這裡不產生掛單、賣家或最高最低價。
 const hour=3600000
 const sane=n=>Number.isFinite(n)&&n>=.000001&&n<=1e9
-const coin=c=>({divine:'D',chaos:'C',exalted:'Ex'})[c]
+const coin=c=>({divine:'D',chaos:'C',exalted:'Ex',chance:'Ch'})[c]
 const fmt=n=>n.toLocaleString('zh-TW',{maximumSignificantDigits:4})
 function clock(n,date=false){
   return new Intl.DateTimeFormat('zh-TW',{timeZone:'Asia/Taipei',hourCycle:'h23',hour:'2-digit',minute:'2-digit',
@@ -21,12 +21,12 @@ export function exchangeBook(msg){
 export function exchangeQuote(book,tag,now=Date.now()){
   if(!book||!tag)return null
   const pair=tag==='exalted'?'divine':tag
-  const recent=book.hourly?.find(r=>['divine','chaos'].includes(r?.coin)&&r.coin===pair&&sane(r.price)&&
+  const recent=book.hourly?.find(r=>['divine','chaos','chance'].includes(r?.coin)&&r.coin===pair&&sane(r.price)&&
     Number.isFinite(r.volume)&&r.volume>0&&Number.isSafeInteger(r.time)&&r.time%hour===0&&now-r.time>=hour&&now-r.time<3*hour)
   if(recent){
-    const invert=tag==='exalted'
+    const invert=tag==='exalted',source=tag==='chance'?'chance':'exalted'
     return {tag,unit:invert?'divine':'exalted',price:invert?1/recent.price:recent.price,
-      volume:recent.volume,volumeUnit:'exalted',time:recent.time,source:'exalted',period:'hour'}
+      volume:recent.volume,volumeUnit:source,time:recent.time,source,period:'hour'}
   }
   const item=book.prices?.get(tag)
   if(!item||!Number.isSafeInteger(book.readAt)||book.readAt>now+60000||now-book.readAt>hour)return null
@@ -40,5 +40,5 @@ export function exchangeNote(deal){
   return when+' · 成交量 '+deal.volume.toLocaleString('zh-TW')+' '+coin(deal.volumeUnit)
 }
 export function exchangeSource(deal){
-  return 'https://poe2db.tw/tw/Economy_'+(deal.source==='divine'?'divine':'exalted')
+  return 'https://poe2db.tw/tw/Economy_'+(['divine','chance'].includes(deal.source)?deal.source:'exalted')
 }

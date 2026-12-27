@@ -186,3 +186,10 @@
  #board .boardWhat small,#board .boardValue small,#board .boardPrices th:first-child{font-size:11px}
  #board #boardPicked{padding:8px}
 }
+
+#boardRates .boardTools{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;align-items:end}
+#boardRates .boardTools input{padding-inline:5px}
+@media(max-width:420px),(min-width:751px) and (max-width:895px){
+ #boardRates .boardTools{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #boardRates .boardTools button{height:35px}
+}
