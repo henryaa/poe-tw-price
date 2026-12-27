@@ -327,14 +327,38 @@ html:lang(en) #mods .tierNote,html:lang(en) #findRows .tierNote{font-size:11px}
 #appraisalBody #priceRarity:has([value=magic]:checked),#priceRarity [value=magic]{color:#95bbff}
 #appraisalBody #priceRarity:has([value=rare]:checked),#priceRarity [value=rare]{color:#ffda78}
 #priceRarity option{color:var(--paper);background:var(--field)}
-#overlayResize{display:none}
+[data-resize]{display:none}
+body.canMoveOverlay [data-resize]{
+ display:block;position:fixed;z-index:45;touch-action:none;user-select:none
+}
+body.canMoveOverlay [data-resize]:not(#overlayResize):hover{background:color-mix(in srgb,var(--gold) 55%,transparent)}
+[data-resize=n],[data-resize=s]{left:14px;right:14px;height:6px}
+[data-resize=e],[data-resize=w]{top:14px;bottom:14px;width:6px}
+[data-resize=nw],[data-resize=ne],[data-resize=sw]{width:14px;height:14px}
+body.canMoveOverlay [data-resize]:is([data-resize=nw],[data-resize=ne],[data-resize=sw])::before{
+ content:"";position:absolute;inset:2px;border:solid var(--gold);border-width:2px 0 0 2px;opacity:.8
+}
+[data-resize=ne]::before{transform:rotate(90deg)}
+[data-resize=sw]::before{transform:rotate(-90deg)}
+[data-resize^=n]{top:0}
+[data-resize^=s]{bottom:0}
+[data-resize$=w]{left:0}
+[data-resize$=e]{right:0}
+[data-resize=n],[data-resize=s],body:is([data-sizing=n],[data-sizing=s]) *{cursor:ns-resize!important}
+[data-resize=e],[data-resize=w],body:is([data-sizing=e],[data-sizing=w]) *{cursor:ew-resize!important}
+[data-resize=ne],[data-resize=sw],body:is([data-sizing=ne],[data-sizing=sw]) *{cursor:nesw-resize!important}
+[data-resize=nw],body:is([data-sizing=nw],[data-sizing=se]) *{cursor:nwse-resize!important}
+#maintenance>.flex{flex-wrap:wrap}
+#maintenance #directUpdate{background:var(--gold);color:var(--bar);font-weight:600}
+#maintenance #uninstall{margin-left:auto;color:#ffb59b}
+#maintenance #uninstall:hover{text-decoration:underline}
 body.canMoveOverlay #overlayResize{
  display:block;position:fixed;right:0;bottom:0;width:24px;height:24px;z-index:45;
  cursor:nwse-resize;touch-action:none;user-select:none;color:var(--gold);
  background:linear-gradient(135deg,transparent 46%,currentColor 47% 51%,transparent 52% 62%,currentColor 63% 67%,transparent 68%) center / 18px 18px no-repeat
 }
 body.canMoveOverlay #overlayResize:hover{color:var(--paper)}
-body.sizingOverlay,body.sizingOverlay *{cursor:nwse-resize!important;user-select:none}
+body.sizingOverlay,body.sizingOverlay *{user-select:none}
 @media(min-width:811px){
  .wrap{--panelHeight:max(190px,calc(100dvh - var(--top) - var(--gapTop) - 16px - var(--extraTop,0px)))}
  .card.result{max-height:var(--panelHeight);overflow:auto}

@@ -7,7 +7,7 @@ using System.Reflection;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("星衡 · 安裝")]
-[assembly: AssemblyVersion("1.8.7.0")]
+[assembly: AssemblyVersion("1.8.8.0")]
 [assembly: AssemblyProduct("XingHeng Setup")]
 [assembly: AssemblyCompany("henryaa")]
 
@@ -16,7 +16,7 @@ namespace XingHengSetup {
         internal static string L(string tw,string en){
             return System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="zh"?tw:en;
         }
-        internal const string Revision="1.8.7";
+        internal const string Revision="1.8.8";
         internal static string VersionPath(string root){
             return Path.GetFullPath(Path.Combine(root,"XingHeng","v"+Revision));
         }
@@ -72,7 +72,7 @@ namespace XingHengSetup {
             AutoScaleDimensions=new SizeF(96,96);
             FormBorderStyle=FormBorderStyle.FixedDialog;MinimizeBox=true;MaximizeBox=false;
             ClientSize=new Size(550,380);
-            var title=Line(new Label(),Package.L("星衡   ｜   舒展  v","XingHeng  ·  Unfold  v")+Package.Revision,26,22,500,40,Gold);
+            var title=Line(new Label(),Package.L("星衡   ｜   展翼  v","XingHeng  ·  Wings  v")+Package.Revision,26,22,500,40,Gold);
             title.Font=new Font(Font.FontFamily,18f,FontStyle.Bold);
             Line(new Label(),Package.L("流亡黯道一代、二代台服與國際服查價器。","Path of Exile 1 and 2 · TW and Global Trade"),28,75,492,28,ForeColor);
             Line(new Label(),Package.L("安裝位置","Install location"),28,120,440,25,Gold);
@@ -98,7 +98,9 @@ namespace XingHengSetup {
                 }
                 exe=Package.Install(target.Text.Trim());
                 target.Text=Path.GetDirectoryName(exe);target.ReadOnly=true;browse.Enabled=false;menu.Enabled=false;
-                note.Text=Package.L("安裝完成。要移除時，關閉程式並移除這個版本目錄及對應捷徑。","Installed. To uninstall, close the app and remove its version folder and shortcut.");
+                note.Text=Maintenance.TryRegister(exe)?
+                    Package.L("安裝完成。可從星衡設定或 Windows「已安裝的應用程式」解除安裝。","Installed. Uninstall from XingHeng settings or Windows Installed apps."):
+                    Package.L("安裝完成，但未能登錄解除安裝資訊。","Installed, but uninstall registration failed.");
                 install.Text=Package.L("開啟星衡","Open XingHeng");
                 if(menu.Checked){
                     var shortcut=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs),Package.L("星衡 v","XingHeng v")+Package.Revision+".lnk");

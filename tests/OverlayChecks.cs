@@ -53,6 +53,29 @@ class OverlayChecks {
         var expected=moving?new Point(start.X+dx,start.Y+dy):start;
         Check(moved==expected&&popup.Location==expected,(moving?"移動後定位 ":"不移動 ")+selector);
     }
+    static async Task ResizeEdges(){
+        var baseline=popup.Bounds;
+        foreach(string side in new[]{"n","s","e","w","ne","nw","se","sw"}){
+            popup.Bounds=baseline;
+            await Task.Delay(120);
+            var pos=Json.Deserialize<int[]>(await Eval("(()=>{let r=q('[data-resize="+side+"]').getBoundingClientRect();return [Math.round(r.x+r.width/2),Math.round(r.y+r.height/2)]})()"));
+            int x=pos[0],y=pos[1],dx=side.Contains("e")?-33:33,dy=side.Contains("s")?-28:28;
+            await Input("mousePressed",x,y,1);
+            await Input("mouseMoved",x+dx,y+dy,1);
+            await Wait("q('.sizingOverlay')","開始縮放 "+side);
+            await Task.Delay(90);
+            await Input("mouseReleased",x+dx-popup.Left+baseline.Left,y+dy-popup.Top+baseline.Top,0);
+            await Wait("!q('.sizingOverlay')","結束縮放 "+side);
+            await Task.Delay(100);
+            var b=popup.Bounds;
+            Check((side.Contains("w")?b.Left>baseline.Left:b.Left==baseline.Left)&&
+                  (side.Contains("e")?b.Right<baseline.Right:b.Right==baseline.Right)&&
+                  (side.Contains("n")?b.Top>baseline.Top:b.Top==baseline.Top)&&
+                  (side.Contains("s")?b.Bottom<baseline.Bottom:b.Bottom==baseline.Bottom),"固定對側縮放 "+side);
+        }
+        popup.Bounds=baseline;
+        await Task.Delay(130);
+    }
     static async Task Sweep(){
         var start=popup.Location;
         // 下列座標是相對於按下時的總位移。逐段折回測試視窗座標，確認不會逐幀累加。
@@ -149,6 +172,7 @@ class OverlayChecks {
         popup.Bounds=new Rectangle(screen.Left+64,screen.Top+55,Math.Min(1000,screen.Width-180),Math.Min(715,screen.Height-140));
         await Task.Delay(350);
         await Sweep();
+        await ResizeEdges();
         var original=popup.Bounds;
         await Eval("q('#priceRarity').value='magic';q('#priceRarity').dispatchEvent(new Event('change'))");
         var corner=Json.Deserialize<int[]>(await Eval("(()=>{let r=q('#overlayResize').getBoundingClientRect();return [Math.round(r.x+12),Math.round(r.y+12)]})()"));

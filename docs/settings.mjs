@@ -60,6 +60,19 @@ export function preferences(){
   $('clearLog').onclick=clearLog
   record('啟動')
   if(native)$('updates').textContent='檢查更新'
+  $('quickUpdate').onclick=()=>{
+    $('prefs').click()
+    if(!$('directUpdate').disabled)($('installUpdate').hidden?$('directUpdate'):$('installUpdate')).click()
+    $('maintenance').scrollIntoView({block:'start'})
+  }
+  $('directUpdate').onclick=()=>{
+    if(!native||$('directUpdate').disabled)return
+    available=''
+    updatePhase('checking')
+    send({action:'updateNow'})
+    $('updateBox').scrollIntoView({block:'nearest'})
+  }
+  $('uninstall').onclick=()=>{if(native&&!$('uninstall').disabled)send({action:'uninstall'})}
   $('releaseLink').onclick=()=>go(repo+'/releases/latest')
   $('updates').onclick=()=>{
     if(!native){go(repo+'/releases/latest');return}
@@ -92,6 +105,7 @@ const updateMessages={
   download:'正在下載新版',
   verify:'正在核對下載檔與發行版本…',
   install:'正在安裝至獨立版本資料夾…',
+  noRegistration:'新版已安裝，但未能登錄解除安裝資訊。',
   ready:'安裝完成。請先完成目前的操作，再重新啟動新版。',
   noShortcut:'安裝完成，未新增捷徑。可直接重新啟動新版。',
   changed:'發行版本已變動，請重新檢查更新。',
@@ -104,14 +118,16 @@ const updateMessages={
 }
 function updatePhase(phase,percent=0){
   const busy=['checking','download','verify','install'].includes(phase)
-  const done=['ready','noShortcut','restartFailed'].includes(phase)
+  const done=['ready','noShortcut','noRegistration','restartFailed'].includes(phase)
   $('updateBox').hidden=false
-  $('updates').disabled=busy||done
+  $('updates').disabled=$('directUpdate').disabled=busy||done
+  $('uninstall').disabled=busy
   $('updateTarget').textContent='v'+version+(available?' → '+available:'')
   $('updateStatus').textContent=updateMessages[phase]+(phase==='download'?' '+percent+'%':'')
   $('updateProgress').hidden=phase!=='download'
   $('updateProgress').value=percent
   $('installUpdate').hidden=!available||busy||done||phase==='unverified'||phase==='changed'
+  $('directUpdate').hidden=!$('installUpdate').hidden||done
   $('cancelUpdate').hidden=phase!=='download'
   if(phase==='checking')$('cancelUpdate').disabled=false
   $('restartUpdated').hidden=!done
@@ -124,6 +140,7 @@ function updatePhase(phase,percent=0){
 export function showVersion(msg){
   if(!native)return
   if(msg.phase){
+    if(msg.phase==='checking'&&msg.direct&&/^v\d+\.\d+\.\d+$/.test(msg.tag))available=msg.tag
     if(msg.tag!==available||!Object.hasOwn(updateMessages,msg.phase))return
     updatePhase(msg.phase,msg.percent)
     return
@@ -157,6 +174,6 @@ export function checkForNews(prefs){
     displayRelease(store('availableRelease'));return
   }
   store('lastReleaseCheck',String(Date.now()))
-  $('updates').disabled=true
+  $('updates').disabled=$('directUpdate').disabled=$('uninstall').disabled=true
   send({action:'update'})
 }

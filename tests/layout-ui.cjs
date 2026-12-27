@@ -96,9 +96,18 @@ async function run(browser,native){
     }
     await check(1000,715,0)
     await shot('magic-overlay')
+    await p.setViewportSize({width:540,height:800})
+    await shot('resize-portrait')
+    await p.setViewportSize({width:1000,height:715})
     await grab('#overlayResize',-200,-210)
     assert.equal((await moves())[0].phase,'resize')
     assert.deepEqual((await moves()).at(-1),{action:'dragOverlay',session:8,phase:'end',dx:-200,dy:-210})
+    for(const edge of ['n','ne','e','s','sw','w','nw']){
+      const start=(await moves()).length
+      await grab('[data-resize='+edge+']',edge.includes('e')?-40:40,edge.includes('s')?-30:30)
+      assert.equal((await moves())[start].phase,'resize-'+edge)
+      assert.equal((await moves()).at(-1).phase,'end')
+    }
     await click('#price')
     const blue=JSON.parse((await last('price')).body)
     assert.equal(blue.query.filters.type_filters.filters.rarity.option,'magic')

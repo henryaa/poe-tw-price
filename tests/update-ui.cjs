@@ -37,7 +37,31 @@ async function run(browser,native){
   }
   await p.goto(base,{waitUntil:'networkidle'})
   await p.waitForSelector('#input:enabled')
-  await click('#navToggle');await click('#prefs')
+  const current=await p.evaluate(async()=> (await import('./ui.mjs')).version)
+  const tag='v'+current.replace(/\d+$/,patch=>String(Number(patch)+1))
+  await click('#navToggle')
+  if(native){
+    await p.screenshot({path:path.join(out,'quick-menu.png')})
+    await click('#quickUpdate')
+    assert.equal((await last()).action,'updateNow')
+    assert.ok(await $('#uninstall').isDisabled())
+    await receive({tag:'v'+current,newer:false})
+    await p.setViewportSize({width:390,height:844})
+    await $('#maintenance').evaluate(el=>el.scrollIntoView({block:'center'}))
+    await p.screenshot({path:path.join(out,'maintenance.png')})
+    assert.equal(await p.evaluate(()=>document.querySelector('#maintenance').scrollWidth<=document.querySelector('#maintenance').clientWidth),true)
+    await click('#uninstall');assert.equal((await last()).action,'uninstall')
+    await click('#directUpdate')
+    assert.equal((await last()).action,'updateNow')
+    await receive({phase:'checking',tag,direct:true})
+    await receive({phase:'download',tag,percent:42})
+    assert.equal(await $('#updateProgress').getAttribute('value'),'42')
+    await receive({phase:'cancelled',tag})
+  }else{
+    assert.ok(await $('#quickUpdate').isHidden())
+    await click('#prefs')
+    assert.ok(await $('#uninstall').isHidden()&&await $('#directUpdate').isHidden())
+  }
   await click('#updates')
   if(!native){
     assert.match((await last()).url,/releases\/latest$/)
@@ -45,8 +69,7 @@ async function run(browser,native){
     await ctx.close();return
   }
   assert.equal((await last()).action,'update')
-  const tag='v1.8.8'
-  await receive({tag:'v1.8.7',newer:false})
+  await receive({tag:'v'+current,newer:false})
   assert.ok(await $('#installUpdate').isHidden())
   await click('#updates')
   await receive({tag,newer:true,canInstall:false})
