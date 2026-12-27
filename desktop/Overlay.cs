@@ -42,7 +42,8 @@ namespace XingHeng {
         // 只移動本次顯示的快查或鎖定浮窗。每個位移都從按下時的原點重算，避免相加造成漂移。
         public int MoveSession {get;private set;}
         Rectangle moveOrigin;
-        bool moving,resizing;
+        bool moving;
+        string edge;
         Size preferredSize;
         Rectangle resizeArea;
         float scale=1;
@@ -57,6 +58,23 @@ namespace XingHeng {
             return new Rectangle(origin.X+(int)Math.Round(dx*dpiScale),origin.Y+(int)Math.Round(dy*dpiScale),
                 origin.Width,origin.Height);
         }
+        static string ResizeEdge(string phase){
+            switch(phase){
+                case "resize":return "se";
+                case "resize-n":case "resize-ne":case "resize-e":case "resize-se":
+                case "resize-s":case "resize-sw":case "resize-w":case "resize-nw":return phase.Substring(7);
+                default:return null;
+            }
+        }
+        // 固定另一側的螢幕座標，避免左、上拉到最小尺寸時整個視窗漂移。
+        internal static Rectangle Stretch(Rectangle origin,Rectangle area,Size min,string side,int dx,int dy){
+            int l=origin.Left,r=origin.Right,t=origin.Top,b=origin.Bottom;
+            if(side.Contains("w"))l=Math.Max(area.Left,Math.Min(l+dx,r-min.Width));
+            if(side.Contains("e"))r=Math.Min(area.Right,Math.Max(r+dx,l+min.Width));
+            if(side.Contains("n"))t=Math.Max(area.Top,Math.Min(t+dy,b-min.Height));
+            if(side.Contains("s"))b=Math.Min(area.Bottom,Math.Max(b+dy,t+min.Height));
+            return Rectangle.FromLTRB(l,t,r,b);
+        }
         void EndMove(){
             if(!moving)return;
             moving=false;
@@ -67,9 +85,10 @@ namespace XingHeng {
         }
         internal void Drag(int session,string phase,int dx,int dy){
             if(!Visible||session!=MoveSession)return;
-            if(phase=="start"||phase=="resize"){
-                resizing=phase=="resize";
-                if(resizing)resizeArea=Screen.FromControl(this).WorkingArea;
+            var side=ResizeEdge(phase);
+            if(phase=="start"||side!=null){
+                edge=side;
+                if(edge!=null)resizeArea=Screen.FromControl(this).WorkingArea;
                 moveOrigin=Bounds;moving=true;
                 return;
             }
@@ -78,11 +97,8 @@ namespace XingHeng {
             if(phase!="move"&&phase!="end")return;
             if(dx< -131072||dx>131072||dy< -131072||dy>131072){EndMove();return;}
             var next=Shift(moveOrigin,dx,dy,scale);
-            if(resizing){
-                Size minimum=MinimumPanel(scale);
-                int w=Math.Max(minimum.Width,moveOrigin.Width+next.X-moveOrigin.X);
-                int h=Math.Max(minimum.Height,moveOrigin.Height+next.Y-moveOrigin.Y);
-                var bounds=StayVisible(new Rectangle(moveOrigin.Location,new Size(w,h)),resizeArea);
+            if(edge!=null){
+                var bounds=Stretch(moveOrigin,resizeArea,MinimumPanel(scale),edge,next.X-moveOrigin.X,next.Y-moveOrigin.Y);
                 if(bounds!=Bounds)Bounds=bounds;
                 if(phase=="end")preferredSize=new Size((int)Math.Round(Width/scale),(int)Math.Round(Height/scale));
             }else if(next.Location!=Location)Location=next.Location;

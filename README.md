@@ -1,4 +1,12 @@
-# 星衡 · 舒展 v1.8.7
+# 星衡 · 展翼 v1.8.8
+
+## v1.8.8《展翼》直接更新、解除安裝與遊戲浮窗八向縮放
+
+- Windows 版在「更多」按「直接更新」就能檢查並安裝可驗證的新版。完成後可自行決定何時按「重新啟動新版」。只想確認版本，可用「更多 → 設定 → 檢查更新」。
+- 遊戲內按 Ctrl＋D 快查，拖左右邊調寬度，拖上下邊調高度，拉四角同時改寬高。快查和鎖定都能調整，拉窄改成直排，寬而矮時可並排查看條件、詞綴與掛單。
+- 安裝版可從「更多 → 設定 → 解除安裝」確認版本和路徑，或先結束星衡，再到 Windows「已安裝的應用程式」移除。保留設定、追價、其他版本與自行加入的檔案。免安裝版請自行移除解壓縮的程式檔。
+
+**如何升級**　v1.8.7《舒展》請到「更多 → 設定 → 檢查更新」，按「直接更新」。更早版本請先從系統匣結束舊版，再下載安裝程式或將 ZIP 完整解壓縮到新資料夾。
 
 ## v1.8.7《舒展》查價可選藍裝與金裝，快查浮窗可拖曳縮放
 
@@ -60,7 +68,7 @@
 
 [下載 Windows 安裝版](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-Setup-x64.exe)　·　[免安裝 ZIP](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-win-x64.zip)　·　[手機與電腦網頁版](https://henryaa.github.io/poe-tw-price/)　·　[發行紀錄與校驗檔](https://github.com/henryaa/poe-tw-price/releases/latest)
 
-**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[v1.8.7 離線 PDF，24 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.8.7/XingHeng-Manual-v1.8.7.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
+**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[v1.8.8 離線 PDF，24 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.8.8/XingHeng-Manual-v1.8.8.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
 
 第一次使用可從[第一件裝備查價](https://henryaa.github.io/poe-tw-price/manual/#price)開始。想買裝備時，可先[直接找裝備](https://henryaa.github.io/poe-tw-price/manual/#finder)，再看[詞綴 T 級](https://henryaa.github.io/poe-tw-price/manual/#tiers)、[定位購買](https://henryaa.github.io/poe-tw-price/manual/#buy)、[預算追價](https://henryaa.github.io/poe-tw-price/manual/#watch)和[換裝比較](https://henryaa.github.io/poe-tw-price/manual/#compare)。
 
@@ -165,7 +173,7 @@ D、C、Ex 優先列最近完整小時，其餘有資料的通貨採近 24 小�
 **Windows 版的 PoE 1、PoE 2 都能用。** 在遊戲裡把滑鼠移到物品上，按 **Ctrl + D** 快查後可直接拖曳。要讓滑鼠移出後浮窗仍保持顯示，可點右上角「鎖定」或按 **Ctrl + Alt + D**。
 
 - **查價稀有度**　貼上一般、魔法或稀有裝備，或輸入底材名稱後，可在「查價條件」旁選「魔法（藍）」或「稀有（金）」。預設沿用原本的比對方式。切換稀有度不會自動取消已勾選的詞綴，改查藍裝時可先取消不需要的詞綴。換物品或重設時會清除指定。
-- **調整大小**　拖曳主窗邊框或浮窗右下角的斜線。浮窗在本次執行期間記住大小。窄窗上下排列，寬窗左右並排。視窗寬而矮且物品有詞綴時，查價條件、詞綴與掛單分成三欄。
+- **調整大小**　拖曳主窗邊框，或直接拖遊戲快查浮窗的四邊、四角。拉側邊只改寬度，拉上下邊只改高度，拉角落可同時改寬高。快查和鎖定模式都能調整。浮窗在本次執行期間記住大小。窄窗上下排列，寬窗左右並排。視窗寬而矮且物品有詞綴時，查價條件、詞綴與掛單分成三欄。
 - **移動**　按住左上角「拖曳」、星衡標誌或頂端空白處拉到想放的位置，放開左鍵即可。展開整頁掃價或物品明細時，可直接拖曳標題。按鈕、選單和輸入欄照常操作。
 - **收起**　點「解除鎖定」回到快速查價模式。按 Esc 會先關閉開著的選單或對話框，再按一次可收起浮窗。拖曳只影響這次顯示，下一次透過遊戲熱鍵開啟時仍會在游標附近定位。
 
@@ -212,9 +220,10 @@ D、C、Ex 優先列最近完整小時，其餘有資料的通貨採近 24 小�
 ## 第一次使用
 
 1. Windows 10 或 11 x64 需有 .NET Framework 4.8 與 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。兩種下載檔都未簽章，建議先比對發行頁 `SHA256SUMS.txt`。
-2. 安裝版可選位置，會建立 `XingHeng\v1.8.7`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
-3. 選好 PoE 1 或 PoE 2 及台服聯盟。桌面版會載入聯盟清單，失敗時使用內建清單。兩代分別保留聯盟偏好，網頁版可手動輸入新聯盟名稱。
-4. 將游標移到遊戲物品上按 **Ctrl + D**。若遊戲有不同執行權限或使用獨佔全螢幕，可改用視窗化，或在遊戲按 **Ctrl + C** 再回星衡按 **Ctrl + V**。二代建議用 **Ctrl + Alt + C** 複製進階說明。直接輸入繁中全名也能查價。
+2. 安裝後可在星衡「更多 → 設定 → 解除安裝」確認版本與路徑，或先關閉星衡，再從 Windows「已安裝的應用程式」選擇該版本。設定、追價、其他版本、自訂檔案與修改過的說明文件均保留。免安裝版請關閉後自行移除解壓縮的程式檔。
+3. 安裝版可選位置，會建立 `XingHeng\v1.8.8`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
+4. 選好 PoE 1 或 PoE 2 及台服聯盟。桌面版會載入聯盟清單，失敗時使用內建清單。兩代分別保留聯盟偏好，網頁版可手動輸入新聯盟名稱。
+5. 將游標移到遊戲物品上按 **Ctrl + D**。若遊戲有不同執行權限或使用獨佔全螢幕，可改用視窗化，或在遊戲按 **Ctrl + C** 再回星衡按 **Ctrl + V**。二代建議用 **Ctrl + Alt + C** 複製進階說明。直接輸入繁中全名也能查價。
 
 | 預設按鍵 | 用途 |
 |---|---|
@@ -348,9 +357,9 @@ D、C、Ex 優先列最近完整小時，其餘有資料的通貨採近 24 小�
 
 旅程進度、計時，以及手動保存的裝備、角色快照、追價條件、價格樣本、速查圖、書籤和設定留在該裝置。桌面版和網頁版分開保存。請勿在共用裝置留下私人角色檔。編年史登入走外部瀏覽器，查詢公開角色才會把角色名傳給 `poe2db.tw`。監看窗使用獨立的 WebView2 瀏覽器設定檔 `%LOCALAPPDATA%\XingHeng\MarketProfile`，官方網站可能保留登入狀態。星衡不讀取登入 Cookie，也不會注入網頁操作。請在官方頁面登出。
 
-桌面設定目錄為 `%LOCALAPPDATA%\XingHeng\WebView2`。掛單快取和最近 20 筆操作狀態只存於本次執行記憶體。「回報問題」只開啟 GitHub，不會送出資料。手動查看新版或開啟可選通知時才向 GitHub 讀取公開發行資訊。通知預設關閉。Windows 版可在「更多 → 設定 → 檢查更新」確認版本後按「直接更新」。星衡從本專案 GitHub 下載 ZIP，比對發行檔 SHA-256 與程式版本，保留舊版、設定與追價資料。「重新啟動新版」會結束本次工作階段。安裝版將新版放在相鄰的版本目錄，解壓版則放在原目錄下的 XingHeng 版本資料夾。若更新失敗，可前往發行頁手動下載。
+桌面設定目錄為 `%LOCALAPPDATA%\XingHeng\WebView2`。掛單快取和最近 20 筆操作狀態只存於本次執行記憶體。「回報問題」只開啟 GitHub，不會送出資料。手動查看新版或開啟可選通知時才向 GitHub 讀取公開發行資訊。通知預設關閉。Windows 版可從「更多 → 直接更新」檢查並安裝新版，也可以在「設定」先按「檢查更新」查看版本。星衡從本專案 GitHub 下載 ZIP，比對發行檔 SHA-256 與程式版本，保留舊版、設定與追價資料。「重新啟動新版」會結束本次工作階段。安裝版將新版放在相鄰的版本目錄，解壓版則放在原目錄下的 XingHeng 版本資料夾。若更新失敗，可前往發行頁手動下載。
 
-移除時請先結束星衡，再移除對應版本的程式目錄及其捷徑。各版本共用的設定目錄含書籤，請按需要保留。
+解除安裝只移除指定版本和對應的捷徑。各版本共用的設定目錄含書籤與追價資料，會一併保留。
 
 ## 開發與驗證
 

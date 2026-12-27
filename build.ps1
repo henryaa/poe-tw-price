@@ -19,6 +19,9 @@ foreach ($dll in 'Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinFo
 }
 Copy-Item -LiteralPath (Join-Path $sdk 'build/native/x64/WebView2Loader.dll') -Destination $out -Force
 $compiler = Join-Path $env:WINDIR 'Microsoft.NET/Framework64/v4.0.30319/csc.exe'
+$remover = Join-Path $dir 'XingHeng-Remove.exe'
+& $compiler /nologo /target:winexe /platform:x64 /optimize+ /codepage:65001 /r:Microsoft.CSharp.dll /r:System.Windows.Forms.dll "/out:$remover" "$PSScriptRoot\desktop\Maintenance.cs" "$PSScriptRoot\desktop\RemoveVersion.cs"
+if ($LASTEXITCODE -ne 0) { throw 'Uninstaller compilation failed' }
 $winmd = Join-Path $env:WINDIR 'System32/WinMetadata'
 $flags = @('/nologo','/target:winexe','/platform:x64','/optimize+','/codepage:65001',
     "/win32manifest:$PSScriptRoot\desktop\app.manifest","/out:$out\XingHeng.exe",
@@ -38,7 +41,13 @@ foreach ($file in 'page.html','page.css','page.mjs') {
 foreach ($script in 'HeadlessWrapper.lua','_SimpleGraphic.def.lua','Compute.lua') {
     $flags += "/resource:$PSScriptRoot\desktop\pob\$script,pob.$script"
 }
-& $compiler @flags /r:Microsoft.CSharp.dll "$PSScriptRoot\desktop\PackageFiles.cs" "$PSScriptRoot\desktop\Updater.cs" "$PSScriptRoot\desktop\Release.cs" "$PSScriptRoot\desktop\PoB.cs" "$PSScriptRoot\desktop\LiveMarket.cs" "$PSScriptRoot\desktop\Program.cs" "$PSScriptRoot\desktop\Adventure.cs" "$PSScriptRoot\desktop\PreferenceBridge.cs" "$PSScriptRoot\desktop\Trail.cs" "$PSScriptRoot\desktop\TrailCard.cs" "$PSScriptRoot\desktop\Markers.cs" "$PSScriptRoot\desktop\Trade.cs" "$PSScriptRoot\desktop\CrossPrice.cs" "$PSScriptRoot\desktop\Location.cs" "$PSScriptRoot\desktop\Profiles.cs" "$PSScriptRoot\desktop\Game.cs" "$PSScriptRoot\desktop\Overlay.cs" "$PSScriptRoot\desktop\OverlayMirror.cs" "$PSScriptRoot\desktop\Recognition.cs" "$PSScriptRoot\desktop\BoardCapture.cs" "$PSScriptRoot\desktop\BoardRates.cs" "$PSScriptRoot\desktop\Connection.cs"
+# 舊版升級後補登錄時，只認隨本次建置發行的原件。
+$inventory = Join-Path $dir 'package-hashes.txt'
+$items = @('LICENSE','NOTICE.md','README.md') + @(Get-ChildItem -LiteralPath "$PSScriptRoot\licenses" -File | ForEach-Object { 'licenses\'+$_.Name })
+$hashes = @($items | ForEach-Object { $_+'|'+(Get-FileHash -LiteralPath (Join-Path $PSScriptRoot $_)).Hash })
+$hashes += @('Microsoft.Web.WebView2.Core.dll','Microsoft.Web.WebView2.WinForms.dll','WebView2Loader.dll') | ForEach-Object { $_+'|'+(Get-FileHash -LiteralPath (Join-Path $out $_)).Hash }
+$hashes | Set-Content -LiteralPath $inventory -Encoding ascii
+& $compiler @flags "/resource:$inventory,XingHeng.Inventory" /r:Microsoft.CSharp.dll "/resource:$remover,XingHeng.Remove" "$PSScriptRoot\desktop\Maintenance.cs" "$PSScriptRoot\desktop\PackageFiles.cs" "$PSScriptRoot\desktop\Updater.cs" "$PSScriptRoot\desktop\Release.cs" "$PSScriptRoot\desktop\PoB.cs" "$PSScriptRoot\desktop\LiveMarket.cs" "$PSScriptRoot\desktop\Program.cs" "$PSScriptRoot\desktop\Adventure.cs" "$PSScriptRoot\desktop\PreferenceBridge.cs" "$PSScriptRoot\desktop\Trail.cs" "$PSScriptRoot\desktop\TrailCard.cs" "$PSScriptRoot\desktop\Markers.cs" "$PSScriptRoot\desktop\Trade.cs" "$PSScriptRoot\desktop\CrossPrice.cs" "$PSScriptRoot\desktop\Location.cs" "$PSScriptRoot\desktop\Profiles.cs" "$PSScriptRoot\desktop\Game.cs" "$PSScriptRoot\desktop\Overlay.cs" "$PSScriptRoot\desktop\OverlayMirror.cs" "$PSScriptRoot\desktop\Recognition.cs" "$PSScriptRoot\desktop\BoardCapture.cs" "$PSScriptRoot\desktop\BoardRates.cs" "$PSScriptRoot\desktop\Connection.cs"
 if ($LASTEXITCODE -ne 0) { throw 'Compilation failed' }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'licenses') -Destination $out -Recurse -Force
 foreach ($file in 'README.md','NOTICE.md','LICENSE') {
@@ -52,6 +61,6 @@ $installer = @('/nologo','/target:winexe','/platform:x64','/optimize+','/codepag
     "/win32manifest:$PSScriptRoot\desktop\app.manifest","/out:$setup","/win32icon:$PSScriptRoot\desktop\mark.ico",
     '/r:System.IO.Compression.dll','/r:System.Drawing.dll','/r:System.Windows.Forms.dll','/r:Microsoft.CSharp.dll',
     "/resource:$zip,XingHeng.package")
-& $compiler @installer "$PSScriptRoot\desktop\PackageFiles.cs" "$PSScriptRoot\desktop\Setup.cs"
+& $compiler @installer "$PSScriptRoot\desktop\Maintenance.cs" "$PSScriptRoot\desktop\PackageFiles.cs" "$PSScriptRoot\desktop\Setup.cs"
 if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed' }
 Get-FileHash -LiteralPath @($zip,$setup) -Algorithm SHA256

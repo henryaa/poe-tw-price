@@ -13,8 +13,8 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using Map = System.Collections.Generic.Dictionary<string, object>;
 
-[assembly: AssemblyTitle("星衡 · 舒展")]
-[assembly: AssemblyVersion("1.8.7.0")]
+[assembly: AssemblyTitle("星衡 · 展翼")]
+[assembly: AssemblyVersion("1.8.8.0")]
 [assembly: AssemblyProduct("XingHeng")]
 [assembly: AssemblyCompany("henryaa")]
 
@@ -36,6 +36,10 @@ namespace XingHeng {
             bool first;
             using(var instance=new System.Threading.Mutex(true,@"Local\XingHeng-TW-Price",out first)){
                 if(!first){MessageBox.Show("星衡已在執行，請從工作列開啟。","星衡");return;}
+                if(args.Length==1&&args[0]=="--uninstall"){
+                    XingHengSetup.Maintenance.Request(null);return;
+                }
+                XingHengSetup.Maintenance.AdoptUpgrade(Application.ExecutablePath);
                 Application.Run(new PanelWindow(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"XingHeng","WebView2")));
             }
         }
@@ -66,7 +70,7 @@ namespace XingHeng {
         // 隔離驗收時不用全域熱鍵、系統匣或其他應用程式的視窗。
         internal PanelWindow(string profilePath,bool isolated){
             profile=profilePath;this.isolated=isolated;
-            Text="星衡　·　舒展";
+            Text="星衡　·　展翼";
             Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
             BackColor=Color.FromArgb(16,15,13);
             StartPosition=FormStartPosition.CenterScreen;
@@ -82,7 +86,7 @@ namespace XingHeng {
                 hotkeys=new GameKeys(Triggered,s=>Reply(new {type="hotkeys",warning=s}),n=>{
                     if(n!=selectedGame)Reply(new {type="frontGame",game=n});
                 });
-                tray.Text="星衡 · 舒展";
+                tray.Text="星衡 · 展翼";
                 tray.Icon=Icon;
                 tray.ContextMenuStrip=new ContextMenuStrip();
                 tray.ContextMenuStrip.Items.Add("開啟星衡",null,delegate{ShowMain();});
@@ -196,9 +200,9 @@ namespace XingHeng {
         }
         void DisplayLanguage(Map m){
             bool en=m.ContainsKey("english")&&true.Equals(m["english"]);
-            Text=en?"XingHeng · Unfold | "+(international?"Global":"TW"):"星衡　·　舒展　｜　"+(international?"國際服":"台服");
+            Text=en?"XingHeng · Wings | "+(international?"Global":"TW"):"星衡　·　展翼　｜　"+(international?"國際服":"台服");
             if(tray.ContextMenuStrip==null)return;
-            tray.Text=en?"XingHeng · Unfold":"星衡 · 舒展";
+            tray.Text=en?"XingHeng · Wings":"星衡 · 展翼";
             string[] names=en?new[]{"Open XingHeng","Tools","Price alerts","Exit"}:new[]{"開啟星衡","查價工具","裝備追價","結束星衡"};
             for(int i=0;i<names.Length;i++)tray.ContextMenuStrip.Items[i].Text=names[i];
         }
@@ -305,6 +309,16 @@ namespace XingHeng {
                         Reply(await profiles.Load(Convert.ToInt32(m["ticket"]),(string)m["mode"],(string)m["name"]));
                         break;
                     case "update":await CheckVersion();break;
+                    case "uninstall":
+                        if(isolated||dialog||checkingVersion||updateStop!=null||capturing||computing){
+                            Reply(new{type="toast",text="請先完成目前的操作，再試一次。"});break;
+                        }
+                        ShowMain();
+                        dialog=true;
+                        try{if(XingHengSetup.Maintenance.Request(this))Close();}
+                        finally{dialog=false;}
+                        break;
+                    case "updateNow":await InstallUpdate("",true);break;
                     case "installUpdate":await InstallUpdate(m["tag"] as string);break;
                     case "cancelUpdate":if(updateStop!=null){updateCancelled=true;updateStop.Cancel();}break;
                     case "restartUpdated":RestartUpdated();break;
