@@ -38,7 +38,7 @@ const strip=s=>clean(s).normalize('NFKC').replace(/(\d)\([+-]?[\d.]+\s*[-–~至
   .replace(/\s*—\s*無法變動的值$/,'').trim()
 
 // 僅補上解析引擎未列出的詞條。沿用手動比對列，預設不勾選。
-export function appendSeasonMods(sheet,text,{season,equivalents},rows){
+export function appendSeasonMods(sheet,text,{season,equivalents,atlas},rows){
   if(!season||sheet.bulk||sheet.gem||sheet.unid||!text.includes('\n'))return
   const lines=text.split(/\r?\n/).map(strip)
   const start=lines.findIndex(s=>/^-{4,}$/.test(s))
@@ -92,6 +92,7 @@ export function appendSeasonMods(sheet,text,{season,equivalents},rows){
     const next=lines[i+1]||''
     const head=sheet.tablet&&/剩餘|uses? remaining/i.test(next)&&sourceOf(line.match(suffix)?.[1])==='implicit'
       ?line.replace(suffix,''):line
+    let recognized=false
     for(const pair of [true,false]){
       if(pair&&(!next||/^----|^\{/.test(next)||suffix.test(head)))continue
       const raw=pair?head+'\n'+next:line
@@ -113,6 +114,7 @@ export function appendSeasonMods(sheet,text,{season,equivalents},rows){
         if(match)hits.set(c.id,match.length===2?c.sign*Number(match[1]):null)
       }
       if(!hits.size)continue
+      recognized=true
       const [first,roll]=hits.entries().next().value
       let ids=hits.size===1?[first]:equivalents.find(group=>group.length===hits.size&&group.every(id=>hits.has(id)))
       if(sheet.tablet){
@@ -122,7 +124,7 @@ export function appendSeasonMods(sheet,text,{season,equivalents},rows){
           if(hits.size===2&&/^Delirium Fog in Map/i.test(label)&&options.every(id=>hits.has(id)))ids=options
         }else if(hits.size===1||options.length===hits.size&&options.every(id=>hits.has(id)))ids=options
       }
-      if(!ids){
+      if(!ids||atlas&&ids.some(key=>!Object.hasOwn(atlas.entries,key))){
         // 同名但未確認等價，保留文字供玩家到自選詞綴比對。
         const unknown=sheet.unmatched??=[]
         if(!unknown.includes(label))unknown.push(label)
@@ -139,6 +141,13 @@ export function appendSeasonMods(sheet,text,{season,equivalents},rows){
       matched.add(fold(line.replace(suffix,'')))
       if(pair)matched.add(fold(lines[++i].replace(suffix,'')))
       break
+    }
+    // 換界石沒有一般裝備解析器的未知列。保留未對應的效果供人工核對，不送成搜尋條件。
+    if(atlas&&sheet.waystone&&!recognized&&!/[：:]/.test(line)&&
+      !/^(?:未鑑定|已?[汙污]染|已腐化|雙重[汙污]染|Unidentified|Corrupted)$/.test(line)&&
+      line.length<=160&&!line.startsWith('(')){
+      const unknown=sheet.unmatched??=[]
+      if(!unknown.includes(line))unknown.push(line)
     }
   }
   if(!sheet.simple&&extra.length)sheet.supplement=extra

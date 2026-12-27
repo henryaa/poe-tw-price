@@ -23,7 +23,7 @@ function input(label,type='search'){
   return el
 }
 let pending
-function load(){
+export function loadCodex(){
   return pending??=fetch(new URL('./data/codex.json',import.meta.url)).then(res=>{
     if(!res.ok)throw Error('codex')
     return res.json()
@@ -260,7 +260,7 @@ function hints(state){
     if(!/Affinity|親和/i.test(text)&&!/^explicit\.stat_(1867001943|2541588780|3850797892)\|/.test(code))return
     anchor=row
     try{
-      const data=await load()
+      const data=await loadCodex()
       if(anchor!==row||!row.isConnected||state().game!==2)return
       const a=findAffinity(data.affinities,opt?code.split('|')[0]+'|'+opt.value:code,text)
       if(!a)return hide()
@@ -315,7 +315,7 @@ export function installCodex(state,gear){
     showDialog(dialog.id)
     const tabs=div('cxTabs'),pages=[]
     try{
-      const data=await load()
+      const data=await loadCodex()
       if(!dialog.open||!heading.isConnected)return
       const views=[b=>drops(b,data,state,()=>choose(1)),b=>affinities(b,data),b=>calculator(b,data,gear.profile)]
       function choose(i){

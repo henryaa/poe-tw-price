@@ -42,7 +42,7 @@ namespace XingHeng {
                 AllowAutoRedirect = false, UseCookies = false,
                 AutomaticDecompression = DecompressionMethods.Deflate | DecompressionMethods.GZip
             }) { Timeout = TimeSpan.FromSeconds(18), MaxResponseContentBufferSize = 8000000 };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("PoETWPrice/1.8.9 (contact: https://github.com/henryaa/poe-tw-price)");
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("PoETWPrice/1.9.0 (contact: https://github.com/henryaa/poe-tw-price)");
             http.DefaultRequestHeaders.Accept.ParseAdd("application/json");
         }
 
@@ -116,7 +116,15 @@ namespace XingHeng {
                 }
             }
         }
+        Task<List<string>> pendingSeason;
         public async Task<List<string>> Leagues(int game) {
+            if(game!=2)return await ReadLeagues(game);
+            // 啟動時主窗與第一筆成交可能同時需要季名，等同一個要求完成。
+            var pending=pendingSeason??(pendingSeason=ReadLeagues(game));
+            try{return await pending;}
+            finally{if(pendingSeason==pending)pendingSeason=null;}
+        }
+        async Task<List<string>> ReadLeagues(int game) {
             var list=new List<string>();
             var res=await Read(game,"leagues"+game,"data/leagues",null);
             foreach(Map row in (object[])res["result"]) {
@@ -140,7 +148,7 @@ namespace XingHeng {
         sealed class Query {
             public string Key=Guid.NewGuid().ToString("N"),Id,Live="",League,Body;
             public int Game,Total,Offset;
-            public bool Watching,MultiBase;
+            public bool Watching,MultiBase,SampleOnly;
             public DateTime Expires=DateTime.UtcNow.AddMinutes(2);
             public List<string> Ids=new List<string>();
             public Dictionary<string,int> Sellers=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
@@ -171,11 +179,11 @@ namespace XingHeng {
             return new {name=display?account.Trim():"",own};
         }
         object Response(Query q,int id) {
-            var badges=q.Game==2&&(displaySellers||self!="")&&(id>0||id<=-1000000)
+            var badges=!q.SampleOnly&&q.Game==2&&(displaySellers||self!="")&&(id>0||id<=-1000000)
                 ?q.Sellers.OrderBy(pair=>pair.Value).Select(pair=>SellerLabel(pair.Key,displaySellers,self)).ToArray():null;
             return new {type="result",id,total=q.Total,rows=q.Rows,sample=q.Offset,live=q.Live,badges,sellerRevision,
                 watchIds=q.Watching?q.Ids.Select(s=>WatchKey("id:",s)).ToArray():null,
-                ticket=!q.Watching&&q.Offset<q.Ids.Count?q.Key:"",remaining=q.Ids.Count-q.Offset};
+                ticket=!q.SampleOnly&&!q.Watching&&q.Offset<q.Ids.Count?q.Key:"",remaining=q.Ids.Count-q.Offset};
         }
         readonly Dictionary<string,Query> sessions=new Dictionary<string,Query>();
         public void Dispose(){http.Dispose();watchHash.Dispose();sessions.Clear();targets.Clear();verified=null;}
@@ -257,7 +265,7 @@ namespace XingHeng {
                 var online=Part(acc,"online");
                 string state=listing.ContainsKey("fee")&&listing["fee"]!=null?"即時":
                     online==null?"離線":Text(online,"status")=="afk"?"暫離":"在線";
-                rows.Add(new {currency=Text(price,"currency"),amount=price["amount"],units=1,locate=Remember(q,entry,ids),
+                rows.Add(new {currency=Text(price,"currency"),amount=price["amount"],units=1,locate=q.SampleOnly?null:Remember(q,entry,ids),
                     watchId=q.Watching?WatchKey("id:",Text(entry,"id")):null,
                     watchItem=q.Watching?WatchKey("item:",Text(Part(entry,"item"),"id")):null,
                     watchSeller=(q.Watching||q.MultiBase)?WatchKey("seller:",Text(acc,"name").Trim().ToUpperInvariant()):null,
@@ -282,7 +290,7 @@ namespace XingHeng {
                 return Response(q,id);
             }finally{busy=false;}
         }
-        public async Task<object> Price(int id,int game,string league,string op,string body,bool multiBase=false) {
+        public async Task<object> Price(int id,int game,string league,string op,string body,bool multiBase=false,bool sampleOnly=false) {
             if(busy)throw new TradeWait(2);
             if((op!="search"&&op!="exchange")||string.IsNullOrWhiteSpace(league)||league.Length>60||
                Regex.IsMatch(league,@"[\\/?#\x00-\x1F]|^\.+$")||body.Length>32000)throw new ArgumentException();
@@ -323,13 +331,14 @@ namespace XingHeng {
                     }else if(q.Total>0)throw new FormatException();
                 }else{
                     q.Ids=List(data,"result").Take(100).Select(SafeId).ToList();
+                    q.SampleOnly=sampleOnly;
                     q.Watching=id<=-1000000;
                     q.MultiBase=multiBase&&id>0;
                     if(q.Watching)q.Live=LiveMarket.LiveLink(game,league,Text(data,"id"));
                     if(q.Ids.Count>0){
                         q.Id=SafeId(data["id"]);
                         await LoadPage(q);
-                        if(!q.Watching&&q.Offset<q.Ids.Count){Prune();sessions.Add(q.Key,q);}
+                        if(!q.SampleOnly&&!q.Watching&&q.Offset<q.Ids.Count){Prune();sessions.Add(q.Key,q);}
                     }
                 }
                 return Response(q,id);

@@ -68,6 +68,7 @@ namespace XingHeng {
                 var volumes=List(series[1],"data").ToArray();
                 if(labels.Length==0||labels.Length!=values.Length||volumes.Length!=values.Length||
                     !labels.SequenceEqual(List(axes[1],"data")))continue;
+                var points=new SortedDictionary<long,double[]>();
                 DateTimeOffset newest=DateTimeOffset.MinValue;
                 double price=0,volume=0;
                 for(int i=0;i<labels.Length;i++){
@@ -76,12 +77,22 @@ namespace XingHeng {
                     if(!DateTime.TryParseExact(labels[i] as string,"yyyy-MM-dd HH':00:00 GMT+8'",CultureInfo.InvariantCulture,
                         DateTimeStyles.None,out stamp)||!Numeric(values[i],out v)||!Numeric(volumes[i],out vol)||v>1e9||v<.000001)continue;
                     var hour=new DateTimeOffset(stamp,Taiwan);
-                    if(hour<=newest||now-hour<TimeSpan.FromHours(1)||now-hour>=TimeSpan.FromHours(3))continue;
+                    var age=now-hour;
+                    if(age<TimeSpan.FromHours(1)||age>=TimeSpan.FromHours(169)||chance&&v<=1)continue;
+                    // 缺資料不插值，交易方向不明不顯示。相同時段的重複值只採一次。
+                    var key=hour.ToUnixTimeMilliseconds();
+                    if(points.ContainsKey(key)){
+                        if(points[key][0]!=v||points[key][1]!=vol)return new object[0];
+                        continue;
+                    }
+                    points.Add(key,new[]{v,vol});
+                    if(hour<=newest||age>=TimeSpan.FromHours(3))continue;
                     newest=hour;price=v;volume=vol;
                 }
                 if(price==0||chance&&price<=1)continue;
                 if(!seen.Add(coin))return new object[0];
-                output.Add(new {coin,price,volume,time=newest.ToUnixTimeMilliseconds()});
+                output.Add(new {coin,price,volume,time=newest.ToUnixTimeMilliseconds(),
+                    history=points.Select(p=>new {time=p.Key,price=p.Value[0],volume=p.Value[1]}).ToArray()});
             }
             return output.ToArray();
         }
@@ -189,7 +200,7 @@ namespace XingHeng {
                 return lastBook;
             }finally{reading=null;}
         }
-        // 只在掃價時補讀機會石交易對。共用同一份行情快取，失敗仍保留原本兩張表。
+        // 只在掃價或請求機會石報價時補讀交易對。共用同一份行情快取，失敗仍保留原本兩張表。
         async Task<object[]> ChanceHours(){
             try{
                 var html=await MarketPage("https://poe2db.tw/tw/Economy_chance");
@@ -208,6 +219,16 @@ namespace XingHeng {
                 hours=hours.Concat(chance).ToArray();
             }
             return new {type="result",id,hourly=hours,day=data.Day,readAt=data.ReadAt};
+        }
+        public async Task<object> ExchangeWithChance(int id,string league){
+            if(id<1)throw new ArgumentException();
+            var data=await Market(league);
+            if(data.Day.Length==0||league!=boardLeague||league!=lastBoardLeague)
+                return new {type="exchangeValue",id,league,hourly=data.Hours,day=data.Day,readAt=data.ReadAt};
+            if(data.Chance==null)data.Chance=ChanceHours();
+            var chance=await data.Chance;
+            if(league!=boardLeague||league!=lastBoardLeague)return new {type="exchangeValue",id,league};
+            return new {type="exchangeValue",id,league,hourly=data.Hours.Concat(chance).ToArray(),day=data.Day,readAt=data.ReadAt};
         }
         public async Task<object> ExchangeValue(int id,string league){
             if(id<1)throw new ArgumentException();

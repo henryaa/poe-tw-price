@@ -1,3 +1,6 @@
+import {trendView} from './market-ui.mjs'
+import {Appraisal} from './appraisal-ui.mjs'
+import {relaxations} from './appraisal.mjs'
 import {scaleMark,acceptRates,requestScale} from './value-ui.mjs'
 import {stoneResult,offerPrecision} from './precision-ui.mjs'
 import {validPage} from './precision.mjs'
@@ -58,7 +61,7 @@ function conditionSummary(s){
   }
   const rows=[...document.querySelectorAll('#mods .mod.selected')]
   const label=id=>$(id).selectedOptions[0]?.textContent?.replace('預設 · ','')
-  const summary=[scopeText(s),$('priceRarity').value&&label('priceRarity'),label('status'),label('currency'),s.bulk?'':label('listed')].filter(Boolean).join('　·　')
+  const summary=[scopeText(s),$('priceRarity').value&&label('priceRarity'),$('fracture')?.value&&label('fracture'),label('status'),label('currency'),s.bulk?'':label('listed')].filter(Boolean).join('　·　')
   panel.append(node('strong',summary))
   if(rows.length){
     const keys=node('div','','tagList')
@@ -115,6 +118,7 @@ export function closePreview(){$('peek').hidden=true}
 export class Results {
   constructor(getState){
     this.getState=getState
+    this.audit=new Appraisal(this)
     this.cross=new CrossPrice(getState)
     this.cache=new Map()
     this.sequence=0
@@ -125,6 +129,9 @@ export class Results {
     window.addEventListener('resize',closePreview)
   }
   invalidate(){
+    this.audit.close()
+    $('trialBanner').hidden=true
+    $('trialBanner').replaceChildren()
     this.sequence++
     this.moreButton=null
     this.currencyJob=null
@@ -147,6 +154,7 @@ export class Results {
       if(!sheet)return blank('想找哪一件裝備？','直接選部位，或輸入底材、傳奇名稱後從清單挑選。')
       blank(scopeText(sheet),international?'已套用國際服條件，按下方按鈕前往官方交易站。':native?'搜尋後可查看掛單、和現裝比較，或定位到交易站。':'帶著這些條件前往台服交易站。官網可能要求登入。')
       $('output').append(conditionSummary(sheet))
+      this.webAudit(sheet)
       return
     }
     if(!sheet)return blank('等候物品資料',native?'將游標移到物品上，按查價熱鍵。也可以在這裡貼上遊戲物品文字。':'遊戲裡按 Ctrl + C 複製物品，再貼到這裡。也可以選一個範例試試看。')
@@ -155,6 +163,13 @@ export class Results {
     else if(!native)blank('已準備搜尋'+name,'按「前往台服查價」即可查看官方掛單。交易站可能要求登入。',true)
     else blank('已辨識'+name,sheet.rare?'請核對搜尋範圍與自動勾選的詞綴。':'確認聯盟和交易條件後，就能查詢台服掛單。')
     $('output').append(conditionSummary(sheet))
+    this.webAudit(sheet)
+  }
+  webAudit(sheet){
+    if(native||international||sheet.game!==2||sheet.bulk||sheet.multi||!document.querySelector('#mods .mod.selected,#findRows .mod.selected'))return
+    $('output').append(button('鑑金 · 分組比價',()=>{
+      try{this.audit.show(this.currentQuery())}catch(e){error(e.message)}
+    },'chip'))
   }
   open(query){
     if(query.parts){
@@ -188,13 +203,19 @@ export class Results {
     }
     this.cross.start(query)
     this.query=query
+    if(query.trial){
+      const banner=$('trialBanner')
+      banner.hidden=false
+      banner.append(node('span','試查 · '+query.trial.label+'（原條件保留）'),
+        button('回原查詢',()=>this.search(query.trial.original),'chip'))
+    }
     const {game,league,op,coins}=query
     const body=JSON.stringify(formatQueryBody(query))
     this.key=JSON.stringify([game,league,op,body,coins,query.parts?.map(p=>p.body.query.type)])
     if(game===2&&op==='exchange'&&query.body.query.want?.length===1){
       const id=this.sequence
       this.currencyJob={id,tag:query.body.query.want[0],league}
-      send({action:'exchangeValue',id,game,league})
+      send({action:'exchangeValue',id,game,league,includeChance:this.currencyJob.tag==='chance'})
     }
     this.chosen=''
     this.retries=0
@@ -213,7 +234,7 @@ export class Results {
         (msg.id===this.sequence||msg.id===this.currencyJob?.id))acceptRates(msg)
     const job=this.currencyJob
     if(!job||job.id!==msg.id||job.league!==msg.league||job.league!==this.getState().league)return
-    const deal=exchangeQuote(exchangeBook(msg),job.tag)
+    const book=exchangeBook(msg),deal=exchangeQuote(book,job.tag)
     const panel=$('exchangeValue')
     if(!deal)return
     const sheet=this.getState().sheet
@@ -224,6 +245,8 @@ export class Results {
     if(count>1)summary.append(node('span',count+' 件 ≈ '+exchangeLabel(deal,count)))
     summary.append(button('台服來源 ↗',()=>go(exchangeSource(deal)),'link'))
     panel.replaceChildren(summary,node('small',exchangeNote(deal)+' · 成交參考'))
+    const chart=trendView(book,deal)
+    if(chart)panel.append(chart)
     panel.hidden=false
   }
   // 查詢站的一批是 10 個掛單 ID。使用者要的是目前幣別再多 10 位符合條件的賣家。
@@ -462,7 +485,17 @@ export class Results {
         tab.disabled=!!this.fill&&g.currency!==this.fill.currency
         tabs.append(tab)
       })
-      toolbar.append(tabs,switchLayout,refresh)
+      tabs.classList.add('priceTabs')
+      const eligible=!this.query.parts&&this.query.game===2&&this.query.op==='search'&&
+        this.query.body.query.stats?.some(g=>!g.disabled&&g.filters.some(f=>!f.disabled))
+      toolbar.append(tabs)
+      if(eligible){
+        const audit=button('鑑金',()=>this.audit.show(this.query,this.chosen),'chip auditOpen')
+        audit.title='依序移除詞綴，比較同一通貨的掛單中位價'
+        audit.disabled=!!this.fill
+        toolbar.append(audit)
+      }
+      toolbar.append(switchLayout,refresh)
       out.replaceChildren(node('div',scopeText(sheet)+'　·　'+this.query.league,'scopeResult'),toolbar,list)
       pick(Math.max(0,groups.findIndex(g=>g.currency===this.chosen)))
     }else if(this.query.coins&&res.total){
@@ -474,7 +507,13 @@ export class Results {
         $(id).value=value;$(id).dispatchEvent(new Event('change'))
         toast('已更改條件，確認後再按查價。')
       },'chip')
-      if(sheet.bulk&&$('currency').value!=='multi'&&$('currency').querySelector('option[value=multi]'))bottom.append(broaden('currency','multi','改用多幣比價'))
+      if(!sheet.bulk&&res.total===0&&this.query.game===2){
+        const original=this.query.trial?.original||this.query
+        for(const {label,trial} of relaxations(this.query)){
+          const description=this.query.trial?this.query.trial.label+'、'+label:label
+          bottom.append(button('試查 · '+label,()=>this.search({...trial,trial:{original,label:description}}),'chip trialAction'))
+        }
+      }else if(sheet.bulk&&$('currency').value!=='multi'&&$('currency').querySelector('option[value=multi]'))bottom.append(broaden('currency','multi','改用多幣比價'))
       else if(!sheet.bulk&&['securable','online'].includes(this.query.body.query.status.option))bottom.append(broaden(sheet.finder?'findStatus':'status','available','改為即時或在線'))
       else if(!sheet.bulk&&this.query.body.query.filters.trade_filters?.filters?.indexed)bottom.append(broaden(sheet.finder?'findListed':'listed','','取消時間限制'))
       bottom.append(refresh)

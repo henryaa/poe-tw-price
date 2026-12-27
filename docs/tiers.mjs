@@ -150,7 +150,7 @@ function patternsById(db,trade){
 }
 
 // 使用搜尋目標的完整一般詞綴池，不用貼上物品的物等截掉可搜尋的高階詞綴。
-export function tierRanges(db,trade,bases){
+export function tierRanges(db,trade,bases,level=Infinity){
   if(!db?.tiers||!trade)return null
   const pools=new Set()
   for(const base of bases){
@@ -160,7 +160,8 @@ export function tierRanges(db,trade,bases){
   if(!pools.size)return null
   const patterns=patternsById(db,trade),tables=new Map()
   for(const pool of pools)for(const index of db.tiers.pools[pool]){
-    let [pattern,code,,bounds]=db.tiers.rows[index]
+    let [pattern,code,required,bounds]=db.tiers.rows[index]
+    if(required>level)continue
     if(pattern==='grenadeskillshave#cooldownuses')pattern='grenadeskillshave#cooldownuse'
     if(pattern==='#%chanceforspellskillstofire#additionalprojectiles'){
       // 交易條件固定「額外 2 個」，只有機率可填。

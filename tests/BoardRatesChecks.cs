@@ -31,6 +31,7 @@ class BoardRatesChecks {
         var s=header+chart("神聖石",152)+chart("混沌石",.75);
         string both=read(s,now.ToUniversalTime());
         Check(both.Contains("\"price\":152")&&both.Contains("\"price\":0.75")&&both.Contains("\"time\":1797408000000"),"最近完整台灣時段和小數兌價");
+        Check(both.Contains("\"history\":[")&&both.Contains("\"price\":8,")&&!both.Contains("\"price\":18,"),"分時歷史保留舊時段，排除本小時");
         Check(read(s.Replace(" hour"," day"),now)=="[]","拒絕日均價");
         Check(read(s.Replace("TW Realm","Global"),now)=="[]","拒絕其他地區");
         Check(read(s.Replace("GMT+8","GMT+0"),now)=="[]","拒絕不明時區");

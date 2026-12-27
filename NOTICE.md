@@ -56,3 +56,18 @@ Windows 版的傳奇跨服比價使用 [POE2 Scout](https://poe2scout.com/) 的�
 - 掉落來源、首領及親和索引取自 [PoE2Lab 快照](https://github.com/a1006542588/poe2lab/tree/72ae4bfc88c12362631994485cbe2c645de84b2b/server) 的 drop_sources.json 與 affinity_data.json。程式授權見 [MIT](licenses/PoE2Lab.MIT)。遊戲資料、商標、美術等權利仍屬原權利人。未收錄該專案的遊戲圖像、價格快照或執行檔。
 - 台服詞綴名稱對照[交易站](https://pathofexile.tw/api/trade2/data/stats)與[編年史](https://poe2db.tw/tw/Pale_Sovereigns_Demand)。機率沿用快照的資料性質，缺值不推算。
 - 天賦摘錄自 [Path of Building Community PoE2 v0.26.0](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/tree/v0.26.0/src/TreeData/1_0)，以 [MIT](licenses/path-of-building.MIT) 授權。乘區只比較所選適用加成，不預測實戰 DPS。
+
+## 《詞譜》台服 PoE 2 詞綴分類
+
+- 分類方法與介面為星衡本機實作。核對 [ExileAppraiser 主授權](https://github.com/Hsiung-Shao/exile-appraiser/blob/7df7e0d468a8b220b6aaeb7d6af0507bb4c1290d/LICENSE)與[第三方聲明](https://github.com/Hsiung-Shao/exile-appraiser/blob/7df7e0d468a8b220b6aaeb7d6af0507bb4c1290d/NOTICE.md)，參考其詞綴分組、逐條機制與推定階級標示。未匯入該版本的程式、資料包或圖片。
+- 上游另列 Awakened PoE Trade、Exiled Exchange 2、Path of Building、PoENavi、poe-disenchant-tool、exile-leveling、Exile UI 七份 MIT 文字。Exiled Exchange 2 的資料說明明確排除交易快照，遊戲資料權利仍屬 GGG。此次不取用拆粉、章節、倉庫、速查圖、RePoE 或第三方快照。
+- 交易代碼與分類依 [台服](https://pathofexile.tw/api/trade2/data/stats)及[國際服英文](https://www.pathofexile.com/api/trade2/data/stats)核對。僅台服代碼可進入新索引，台英文案重用既有本機詞庫。語義分類為關鍵字索引，並非官方詞綴標籤或裝備可出詞證明。
+- 前後綴及數值範圍重用既有 PoB 2 v0.26.0 底材池，見[該版本完整授權](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/v0.26.0/LICENSE.md)和本機 licenses/path-of-building.MIT。未新增 Lua、執行元件或新的 PoB 資料。其餘解析和桌面相依的原始聲明與授權檔照舊保留。
+
+## 《精衡》與《鑑金》
+
+查價條件的方向與特殊數值測試參考 [ExileAppraiser 版本說明](https://github.com/Hsiung-Shao/exile-appraiser/releases)及[台服交易條件](https://pathofexile.tw/api/trade2/data/stats)。數值修正、分組試查、同幣別逐條估價及介面為星衡本機實作。驗證使用公開掛單，不收錄賣家資訊。
+
+## 《星流》的行情、王戰及打造試算
+
+沿用原有台服[分時資料](https://poe2db.tw/tw/Economy_exalted)、[機會石交易對](https://poe2db.tw/tw/Economy_chance)與同聯盟交易站。行情於執行時讀取，沒有封裝歷史行情或原始掛單。入場材料與活動以本機交換代碼、既有 PoE2Lab 圖鑑和[巔峰鑰匙資料](https://poe2db.tw/tw/Pinnacle_Keys)核對。機率與來源沿用本機圖鑑的限制。前後綴參照[物品稀有度說明](https://poe2db.tw/tw/Item_Rarity)及已有的 PoB 2 v0.26.0 底材詞綴池。未加入新的第三方執行元件或付費服務。

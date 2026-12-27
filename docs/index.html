@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>星衡 · 並曜｜流亡黯道查價器</title>
+<title>星衡 · 星流｜流亡黯道查價器</title>
 <link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="gear.css">
@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="finder.css">
 <link rel="stylesheet" href="board.css">
 <link rel="stylesheet" href="codex.css">
+<link rel="stylesheet" href="market.css">
 <link rel="stylesheet" href="precision.css">
 <link rel="stylesheet" href="utility-presets.css">
 <script type="module" src="app.mjs"></script>
@@ -39,7 +40,7 @@
 <symbol id="minIcon" viewBox="0 0 24 24"><path d="M4 17h16m-13-9 5 5 5-5"/></symbol>
 </defs></svg>
 <header><div class="bar">
-  <div class="brand" title="星衡 · 並曜｜流亡黯道查價器"><img src="mark.svg" width="30" height="30" alt="" draggable="false"><strong>星衡</strong><span>並曜</span>
+  <div class="brand" title="星衡 · 星流｜流亡黯道查價器"><img src="mark.svg" width="30" height="30" alt="" draggable="false"><strong>星衡</strong><span>星流</span>
     <div id="overlayGrip"><svg viewBox="0 0 12 20" aria-hidden="true"><circle cx="3" cy="4" r="1.55"/><circle cx="9" cy="4" r="1.55"/><circle cx="3" cy="10" r="1.55"/><circle cx="9" cy="10" r="1.55"/><circle cx="3" cy="16" r="1.55"/><circle cx="9" cy="16" r="1.55"/></svg>拖曳</div>
   </div>
   <div class="tools">
@@ -142,7 +143,7 @@
           <summary><span id="findSummary"></span><span>調整</span></summary>
           <div class="findTrade"><label>掛單狀態<select id="findStatus"></select></label><label>上架時間<select id="findListed"></select></label><label>汙染狀態<select id="findCorrupt"></select></label></div>
         </details>
-        <label class="findUnfractured"><input type="checkbox" id="findUnfractured">沒有破裂</label>
+        <label class="findFracture">破裂狀態<select id="findFracture"><option value="">不限破裂</option><option value="true">有破裂</option><option value="false">沒有破裂</option></select></label>
       </details>
       <div class="heading line">
         <h2><button id="findConditionsToggle" aria-expanded="true" aria-controls="findConditions"><svg><use href="#sliders"/></svg>指定條件<small id="findConditionsCount"></small></button></h2>
@@ -176,6 +177,8 @@
   <div class="heading line"><h2><svg><use href="#sliders"/></svg>查價條件</h2>
     <select id="priceRarity" aria-label="稀有度" hidden>
       <option value="">預設稀有度</option>
+      <option value="any">稀有度不限</option>
+      <option value="normal">普通（白）</option>
       <option value="magic">魔法（藍）</option>
       <option value="rare">稀有（金）</option>
     </select>
@@ -207,6 +210,7 @@
   </details>
   <div id="exchangeValue" role="status" hidden></div>
   <div id="progress" role="status" hidden></div>
+  <div id="trialBanner" hidden></div>
   <div id="output" aria-live="polite"></div>
 </section>
 </main>
@@ -232,11 +236,29 @@
   <p>已套用相同的詞綴和預算。點選底材，分別開啟交易站。</p>
   <div id="baseUrls"></div>
 </dialog>
+<dialog id="marketLab" translate="no" aria-labelledby="labTitle">
+  <div class="heading"><h2 id="labTitle"></h2><button id="labClose" class="link">關閉</button></div>
+  <div id="labBody"></div>
+  <div id="labFoot"><span role="status" id="labStatus"></span><button id="labRun" class="primary"></button></div>
+</dialog>
+<dialog id="audit" aria-labelledby="auditName" translate="no">
+  <div class="heading"><h2 id="auditName">鑑金 · 詞綴價差</h2><button class="link" id="auditClose">關閉</button></div>
+  <div class="auditLead"><div><strong id="auditTitle"></strong><small id="auditLeague"></small></div><select id="auditCurrency" aria-label="比較通貨"></select></div>
+  <div class="auditRow auditHead"><span>查價條件</span><span>中位單價</span><span>價差</span></div>
+  <div id="auditRows"></div>
+  <p>價差＝全部條件中位價 − 移除後中位價。每位賣家只取最低價，任一組不足 3 位不算差額。條件可能互相影響，價差不能相加。</p>
+  <p>底材參考只保留交易條件與稀有度。點各列的交易站可核對查詢。</p>
+  <div id="auditFoot"><span id="auditStatus" role="status"></span><button id="auditCancel" hidden>停止</button><button class="primary" id="auditStart">開始分析</button></div>
+</dialog>
 <dialog id="affixPicker" aria-labelledby="affixTitle">
   <div class="heading"><h2 id="affixTitle"><svg><use href="#sliders"/></svg>自選詞綴 <small id="affixGame"></small></h2><button class="link" data-close>取消</button></div>
   <div class="affixTools">
     <input id="affixSearch" type="search" aria-label="搜尋詞綴" maxlength="100" autocomplete="off" placeholder="搜尋詞綴，如混抗、跑速" autofocus>
     <select id="affixKind" aria-label="詞綴類型"></select>
+  </div>
+  <div id="affixScope" hidden>
+    <select id="affixTopic" aria-label="詞綴主題"></select>
+    <select id="affixSide" aria-label="底材推定前後綴"></select>
   </div>
   <div id="affixQuick" class="flex" aria-label="常用搜尋"></div>
   <div id="affixStatus" role="status"></div>
@@ -312,7 +334,7 @@
   <div id="networkReport" role="status" translate="no"></div>
   <div class="flex"><button id="networkRun" class="chip">檢查連線</button><button id="networkStop" class="link" hidden>取消檢查</button></div>
 </details>
-<div class="prefGroup" id="maintenance"><h3>星衡 · 並曜</h3>
+<div class="prefGroup" id="maintenance"><h3>星衡 · 星流</h3>
   <div class="flex desktopOnly"><button class="chip" id="directUpdate">直接更新</button><button class="link" id="uninstall">解除安裝</button></div>
   <p class="desktopOnly">直接更新會檢查並安裝新版，由你決定何時重啟。解除安裝會先確認，保留設定與追價資料。</p>
   <div class="flex"><button class="chip" id="updates">查看新版</button><button class="chip" id="report">回報問題</button><button class="chip" id="restore">還原預設設定</button></div>
@@ -401,7 +423,7 @@
 <dialog id="utility"><div class="heading"><h2><svg><use href="#stars"/></svg>星衡工具</h2><button class="link" data-close>關閉</button></div>
 <div id="utilityTabs" class="tabs"></div><div id="utilityBody"></div></dialog>
 <dialog id="guide"><div class="heading"><h2>使用星衡</h2><button class="link" id="close">關閉</button></div>
-<p class="manualLink"><a href="./manual/" target="_blank" rel="noopener">開啟圖解使用手冊 ↗</a>　<a href="https://github.com/henryaa/poe-tw-price/releases/download/v1.8.9/XingHeng-Manual-v1.8.9.pdf">下載 PDF（v1.8.9）</a></p>
+<p class="manualLink"><a href="./manual/" target="_blank" rel="noopener">開啟圖解使用手冊 ↗</a>　<a href="https://github.com/henryaa/poe-tw-price/releases/download/v1.9.0/XingHeng-Manual-v1.9.0.pdf">下載 PDF（v1.9.0）</a></p>
 <ol><li>先選遊戲、伺服器和聯盟。國際服可貼上英文或繁中物品，會在官方網站查價及追蹤。星衡不會代為登入。內建掛單、整頁掃價與編年史登入限台服。</li>
 <li>Windows 版查已鑑定的傳奇裝備，右側會顯示另一服同名同底材的價格。台服顯示最低掛價，國際服顯示換算參考價。這格不套用詞綴和預算，讀取時間不代表上架時間。</li>
 <li>新聯盟可自訂完整名稱。右上「更多」（⋯）可開啟工具箱、設定與使用說明。</li>

@@ -1,3 +1,6 @@
+import {exchangeBook,exchangeNote} from './exchange.mjs'
+import {priced,unitRate} from './market-tools.mjs'
+import {shortCoin} from './board.mjs'
 import {international} from './realm.mjs'
 import {english} from './locale.mjs'
 import {$,button,check,copyText,drop,labeled,native,node,readSetting,send,showDialog,store,toast} from './ui.mjs'
@@ -39,6 +42,7 @@ export class Utilities{
     this.pick=pick
     this.body=$('utilityBody')
     this.serial=-10
+    this.bookId=700000000
     this.atlas=new Atlas(state,key=>this.open(key))
     this.reference=new Reference(state)
     $('utility').onclose=()=>{
@@ -304,18 +308,36 @@ export class Utilities{
       }
     }else{
       output.append(node('h3','符文塑形 · '+result.hits.length+' 個可查項目'))
-      output.append(node('p',international?'國際服請逐件開啟官網查價。':'查整批時略過模糊辨識，逐件以台服首批掛單中位數估算整疊總價。'))
+      output.append(node('p',international?'國際服請逐件開啟官網查價。':'整批略過推定品項。成交優先時，沒有可靠成交才查同聯盟掛單。缺匯率時保留原幣。'))
+      const clearPrices=()=>{
+        this.cancel()
+        summary.textContent='選項已變更，請重新查整批。'
+        for(const item of work){item.hit.quote='';item.label.textContent=''}
+        updateMarks()
+      }
+      const source=drop('runeSource',[['deal','成交優先'],['listing','只看掛單']],'deal',clearPrices)
+      const unit=drop('runeUnit',[['','原幣'],['exalted','崇高石 Ex'],['divine','神聖石 D'],['chaos','混沌石 C'],['chance','機會石 Ch']],'',clearPrices)
+      const summary=node('small','','runeTotals')
       const work=[]
       const run=button('查整批',()=>{
         if(this.queue){this.cancel();return}
         const {league}=this.state()
         for(const item of work){item.hit.quote='';item.label.textContent=''}
         updateMarks()
-        this.queue={work:work.slice(),league,run,count:0,updateMarks}
-        this.next()
+        const q=this.queue={work:work.slice(),league,run,count:0,updateMarks,unit:unit.value,deal:source.value==='deal',summary,totals:new Map()}
+        summary.textContent=''
+        if(!q.deal&&!q.unit){this.next();return}
+        q.bookId=++this.bookId
+        run.textContent='取消 · 讀取台服成交'
+        this.timer=setTimeout(()=>this.acceptBook({id:q.bookId,league}),16000)
+        send({action:'exchangeValue',id:q.bookId,game:2,league,includeChance:q.unit==='chance'||work.some(x=>x.s.tag==='chance')})
       },'chip')
       run.id='batchRun'
-      if(native&&!international)output.append(run)
+      if(native&&!international){
+        const controls=node('div','','pair')
+        controls.append(labeled('符文估價',source),labeled('顯示單位',unit))
+        output.append(controls,run,summary)
+      }
       for(const hit of result.hits){
         const el=node('div','','bookRow')
         const text=node('span',hit.name+(hit.fuzzy?'（推定）':''))
@@ -324,7 +346,7 @@ export class Utilities{
         const label=node('small','')
         text.append(label)
         if(!hit.fuzzy)work.push({s,label,hit})
-        el.append(text,node('small','× '+hit.quantity),button('查價',()=>this.choose(hit.name,true,hit),'chip'))
+        el.append(text,node('small','× '+hit.quantity+(hit.boxes.length>1?' · '+hit.boxes.length+' 組':'')),button('查價',()=>this.choose(hit.name,true,hit),'chip'))
         output.append(el)
       }
       run.disabled=!work.length
@@ -358,9 +380,43 @@ export class Utilities{
     }
     this.queue=null
   }
+  acceptBook(msg){
+    const q=this.queue
+    if(!q||!q.bookId||msg.id!==q.bookId)return
+    if(!this.valid(q)||msg.league&&msg.league!==q.league){this.cancel();return}
+    clearTimeout(this.timer)
+    q.bookId=null
+    q.book=exchangeBook(msg)
+    if(q.deal)q.work=q.work.filter(item=>{
+      if(!item.s.bulk)return true
+      const value=priced(q.book,item.s.tag,item.hit.quantity,q.unit)||priced(q.book,item.s.tag,item.hit.quantity,'')
+      if(!value)return true
+      this.runePrice(item,value.amount,value.unit,exchangeNote(value.deal),value.deal.period==='hour'?'分時成交':'24h 成交')
+      q.count++
+      return false
+    })
+    q.updateMarks()
+    this.next()
+  }
+  valid(q){
+    const state=this.state()
+    return $('utility').open&&state.game===2&&state.league===q.league&&!international
+  }
+  runePrice(item,value,coin,note,source){
+    const q=this.queue
+    const factor=q.unit?unitRate(q.book,coin,q.unit):1
+    if(q.unit&&factor){value*=factor;coin=q.unit}
+    const name=money[coin]||this.state().db.currencies.get(coin)||coin
+    const total=Number(value.toPrecision(5))+' '+name
+    item.hit.quote='約 '+total+' · '+source
+    item.label.textContent='　'+item.hit.quote+'（'+note+'）'
+    q.totals.set(coin,(q.totals.get(coin)||0)+value*Math.max(1,item.hit.boxes.length))
+    q.summary.textContent='已估項目合計　'+[...q.totals].map(([key,n])=>Number(n.toPrecision(5))+' '+shortCoin(key)).join(' ／ ')
+  }
   next(retry=false){
     const q=this.queue
-    if(!q||!$('utility').open)return
+    if(!q)return
+    if(!this.valid(q)){this.cancel();return}
     if(!retry&&!q.work.length){
       q.run.textContent='完成 '+q.count+' 筆 · 再查一次'
       this.queue=null
@@ -373,15 +429,16 @@ export class Utilities{
     try{
       const job=plan(s,q.league,{level:s.level||'',status:s.bulk?'online':'available',currency:s.bulk?'':'all'})
       q.id=--this.serial
-      send({action:'price',id:q.id,game:2,league:q.league,op:job.op,body:JSON.stringify(formatQueryBody(job))})
+      send({action:'price',id:q.id,sampleOnly:true,game:2,league:q.league,op:job.op,body:JSON.stringify(formatQueryBody(job))})
     }catch(e){this.cancel();label.textContent='　'+e.message}
   }
   accept(msg){
     const q=this.queue
-    if(!q||msg.id!==q.id||!q.current||!$('utility').open)return
+    if(!q||msg.id!==q.id||!q.current)return
+    if(!this.valid(q)){this.cancel();return}
     const {s,label}=q.current
     if(msg.error){
-      if(!q.retried&&Number.isInteger(msg.retry)&&msg.retry>0&&msg.retry<=30){
+      if(!String(msg.error).includes('429')&&!q.retried&&Number.isInteger(msg.retry)&&msg.retry>0&&msg.retry<=30){
         q.retried=true;q.id=null
         const end=Date.now()+msg.retry*1000
         const wait=()=>{
@@ -397,11 +454,10 @@ export class Utilities{
       label.textContent='　'+(msg.retry?'請等 '+msg.retry+' 秒後再試。':msg.error)
       return
     }
-    const groups=summarize(msg.rows)
+    const groups=summarize((msg.rows||[]).filter(r=>r.seller!=null&&!(r.seller<0)&&(r.stock==null||r.stock>0)))
     const g=groups[0]
-    const coin=g&&(money[g.currency]||this.state().db.currencies.get(g.currency)||g.currency)
-    q.current.hit.quote=g?'約 '+Number((s.stack*g.median).toPrecision(5))+' '+coin:''
-    label.textContent=g?'　'+q.current.hit.quote+'（'+g.listings.length+' 位）':'　查無報價'
+    if(g)this.runePrice(q.current,q.current.hit.quantity*g.median,g.currency,g.listings.length+' 位賣家'+(g.listings.length<3?' · 樣本少':''),'掛單')
+    else label.textContent='　查無報價'
     q.updateMarks()
     q.current=null
     q.count++

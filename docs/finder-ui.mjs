@@ -56,10 +56,12 @@ export class Finder extends StatRows {
       if(e.target.type==='checkbox'&&e.target.checked)this.remember([e.target.value])
     },{capture:true})
     $('findAdd').onclick=()=>this.picker.open(null,this.index.game,this.rowMap.keys(),{
-      index:this.stats,commit:entries=>this.add(entries),canTier:entry=>!!this.ranges?.(extraRow(entry))
+      index:this.stats,commit:entries=>this.add(entries),ranges:this.ranges,
+      target:this.target.slot.label+' · '+(this.bases.length?this.bases.map(b=>b.base).join('、'):this.target.base||'所有底材'),
+      canTier:entry=>!!this.ranges?.(extraRow(entry))
     })
     $('findBudget').oninput=()=>this.changed()
-    for(const id of ['findStatus','findCoin','findListed','findCorrupt','findUnfractured'])$(id).onchange=()=>this.changed()
+    for(const id of ['findStatus','findCoin','findListed','findCorrupt','findFracture'])$(id).onchange=()=>this.changed()
     $('findRarity').onchange=()=>{this.refreshTiers();this.changed()}
     $('findOptions').ontoggle=()=>$('findOptions').querySelector('summary span:last-child').textContent=$('findOptions').open?'收合':'調整'
   }
@@ -96,7 +98,7 @@ export class Finder extends StatRows {
     $('findRows').replaceChildren()
     this.showRows()
     $('findBudget').value=''
-    $('findUnfractured').checked=false
+    $('findFracture').value=''
     $('findOptions').open=false
     choices($('findRarity'),rarities,'')
     choices($('findCoin'),coinChoices(this.index.game),'')
@@ -386,7 +388,7 @@ export class Finder extends StatRows {
       $('findStatus').value!=='available'&&current('findStatus'),
       $('findListed').value&&current('findListed'),
       $('findCorrupt').value&&current('findCorrupt'),
-      $('findUnfractured').checked&&'沒有破裂'
+      $('findFracture').value&&current('findFracture')
     ].filter(Boolean)
     $('findTradeBrief').replaceChildren(...brief.map(value=>node('span',value)))
     if(this.visible)this.notify()
@@ -396,7 +398,7 @@ export class Finder extends StatRows {
     if($('findRarity').value&&!this.target?.name)rows.unshift(current('findRarity'))
     if($('findListed').value)rows.push('上架 '+current('findListed'))
     if($('findCorrupt').value)rows.push(current('findCorrupt'))
-    if($('findUnfractured').checked)rows.push($('findUnfractured').parentElement.textContent.trim())
+    if($('findFracture').value)rows.push(current('findFracture'))
     return rows
   }
   get sheet(){
@@ -421,7 +423,7 @@ export class Finder extends StatRows {
     }
     const build=t=>inMarket(findQuery(this.index,league,t,{currency:$('findCoin').value,budget:$('findBudget').value,
       rarity:$('findRarity').value,listed:$('findListed').value,status:$('findStatus').value,
-      corrupted:$('findCorrupt').value,unfractured:$('findUnfractured').checked,rows:this.custom}),this.market.global,t.ref)
+      corrupted:$('findCorrupt').value,fracture:$('findFracture').value,rows:this.custom}),this.market.global,t.ref)
     try{
       if(this.bases.length<2)return build(this.target)
       const parts=this.bases.map(build)

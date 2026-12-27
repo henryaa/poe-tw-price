@@ -124,10 +124,25 @@ export function affixIndex(trade){
     entry.english??=english
     entry.terms.push(normalize(english))
   }
+  const atlas=trade.international?null:trade.atlas
+  if(atlas){
+    for(const id of byId.keys())if(!Object.hasOwn(atlas.entries,id))byId.delete(id)
+    for(const [id,[mask,en,extra,zh]] of Object.entries(atlas.entries)){
+      if(extra&&!byId.has(id))add(id,extra)
+      const row=byId.get(id)
+      if(!row)continue
+      row.topics=atlas.topics.filter((_,i)=>mask&(1<<i))
+      row.bilingual=zh&&!!en
+      row.english=en
+      if(en)row.terms.push(normalize(en))
+      if(!zh)row.noChinese=true
+    }
+  }
   for(const ids of trade.equivalents){
     if(!ids.every(id=>byId.has(id)))continue
     const entry=byId.get(ids[0])
     entry.ids=ids
+    if(atlas)entry.topics=entry.topics.filter(t=>ids.every(id=>byId.get(id).topics.includes(t)))
     for(const id of ids.slice(1)){
       entry.terms=[...new Set([...entry.terms,...byId.get(id).terms])]
       byId.set(id,entry)
@@ -145,16 +160,33 @@ export function affixIndex(trade){
   for(const same of names.values())if(same.length>1){
     for(const row of same){
       const code=row.id.split('.').at(-1).replace(/^stat_/,'')
+      row.ambiguous=true
       row.label+='〔'+code+'〕'
       row.terms.push(code)
     }
   }
-  const result={byId,rows,kinds,english:trade.english}
+  const result={byId,rows,kinds,english:trade.english,atlas}
   cache.set(trade,result)
   return result
 }
 
+// 只按明示的語義及目前目標的階級池篩選。偽屬性的參考區間不能視為前後綴。
+export function scopedAffixes(rows,topic,side,ranges){
+  if(!topic&&!side)return rows
+  return rows.filter(r=>{
+    if(!r.topics)return false
+    if(topic==='未知'?r.topics.length:topic&&!r.topics.includes(topic))return false
+    if(!side)return true
+    const pool=r.kind==='explicit'?ranges?.(extraRow(r)):null
+    return side==='未知'?!pool:!!pool?.some(t=>t.kind===side)
+  })
+}
 export function findAffixes(index,input='',kind=''){
+  if(index.atlas&&index.byId.has(input.trim())){
+    const row=index.byId.get(input.trim())
+    return !kind||kind===row.kind?[row]:[]
+  }
+  if(index.atlas)input=input.replace(/引路石/g,'換界石')
   const words=input.trim().split(/[\s,，]+/).map(normalize).filter(Boolean).map(t=>aliases.get(t)||t)
   if(!words.length)return kind?index.rows.filter(r=>r.kind===kind):index.rows
   const exact=[],other=[],phrase=words.join(''),literal=normalize(input)
@@ -169,6 +201,17 @@ export function findAffixes(index,input='',kind=''){
   return exact.concat(other)
 }
 
+// 只在完整代碼主體、台英兩種說明與數值格式都一致時提供自選列的機制切換。
+export function equivalentKinds(index,id){
+  const source=index?.byId.get(id)
+  if(!index?.atlas||source?.ids.length!==1||!source.bilingual||source.options||source.ambiguous)return []
+  const key=id.slice(id.indexOf('.'))
+  if(!/^\.stat_\d+$/.test(key))return []
+  const kinds=['explicit','fractured','crafted','rune','desecrated']
+  if(!kinds.includes(source.kind))return []
+  return kinds.map(k=>index.byId.get(k+key)).filter(r=>r?.ids.length===1&&r.bilingual&&!r.options&&!r.ambiguous&&
+    r.label===source.label&&r.english===source.english&&r.numeric===source.numeric)
+}
 export function extraRow(entry){
   return {
     custom:true,english:entry.english,text:entry.label,tag:entry.kind,tradeId:[...entry.ids],disabled:false,

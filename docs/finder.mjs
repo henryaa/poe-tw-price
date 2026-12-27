@@ -1,5 +1,5 @@
 import {request,money} from './core.mjs'
-import {addCustomFilters,ages,normalizeRange} from './analysis.mjs'
+import {setFracture,addCustomFilters,ages,normalizeRange} from './analysis.mjs'
 import {affixIndex} from './affixes.mjs'
 import {watchCoins} from './watch.mjs'
 
@@ -104,7 +104,7 @@ export function finderStats(index,target){
   const entries=fields(index.game,target.slot.code),base=index.stats
   const byId=new Map(base.byId)
   for(const [key,value] of entries)byId.set(key,value)
-  return {byId,rows:[...entries.values(),...base.rows],kinds:['property',...base.kinds]}
+  return {atlas:base.atlas,byId,rows:[...entries.values(),...base.rows],kinds:['property',...base.kinds]}
 }
 
 const standard=[
@@ -128,7 +128,7 @@ function checkOption(options,value,field){
 export function findQuery(index,league,target,options={}){
   if(!target||index.targets[target.id]!==target)throw Error('請先選擇裝備部位、底材或傳奇名稱。')
   const {game}=index
-  const {currency='',budget='',listed='',corrupted='',unfractured=false,status='available',rarity='',rows=[]}=options
+  const {currency='',budget='',listed='',corrupted='',unfractured=false,fracture='',status='available',rarity='',rows=[]}=options
   const {name,base,slot}=target
   checkOption(rarities,rarity,'稀有度')
   checkOption(listings(game),status,'掛單狀態')
@@ -143,7 +143,7 @@ export function findQuery(index,league,target,options={}){
   if(!base)put('type_filters','category',{option:slot.code})
   if(name||rarity)put('type_filters','rarity',{option:name?'unique':rarity})
   if(listed)put('trade_filters','indexed',{option:listed})
-  if(unfractured)put('misc_filters','fractured_item',{option:'false'})
+  const mode=unfractured?'false':fracture
   if(budget!==''){
     if(!currency)throw Error('設定預算時，請選擇計價通貨。')
     if(!Number.isFinite(Number(budget))||Number(budget)<0.000001||Number(budget)>1e9)throw Error('最高單價請填 0.000001 至 10 億，或留白不限。')
@@ -159,7 +159,7 @@ export function findQuery(index,league,target,options={}){
     if(!def){
       const stat=index.stats.byId.get(id)
       if(!stat)throw Error('條件不適用於這件裝備，請重新選擇。')
-      if(unfractured&&stat.kind==='fractured')throw Error('已勾選「沒有破裂」，請取消勾選或停用破裂詞綴。')
+      if(mode==='false'&&stat.kind==='fractured')throw Error('已勾選「沒有破裂」，請取消勾選或停用破裂詞綴。')
       custom.push({...row,tradeId:stat.ids,options:stat.options})
       continue
     }
@@ -170,6 +170,7 @@ export function findQuery(index,league,target,options={}){
     put(def.group,def.key,range)
   }
   addCustomFilters(q,custom)
+  setFracture(q,mode)
   job.url=job.url.split('?')[0]+'?q='+encodeURIComponent(JSON.stringify(job.body))
   return job
 }

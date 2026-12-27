@@ -1,7 +1,7 @@
 import {precisionPanel} from './precision-ui.mjs'
 import {international} from './realm.mjs'
 import {ages,allRows,canPickRarity,describeStat,markStat,mechanismNames,plan,presetLabels} from './analysis.mjs'
-import {affixKinds,extraRow,sameTradeIds} from './affixes.mjs'
+import {affixIndex,affixKinds,extraRow,sameTradeIds,equivalentKinds} from './affixes.mjs'
 import {AffixPicker} from './affix-ui.mjs'
 import {filterGrade,tierRanges} from './tiers.mjs'
 import {gradeTag} from './ui.mjs'
@@ -98,7 +98,11 @@ export class StatRows {
     label.append(ck,node('span',title));box.append(label)
     if(stat.english)label.lastChild.dataset.english=stat.english
     const sub=node('div','','modSub'),tier=simple?'':filterGrade(stat,sheet,this.grades)
-    if(tier)sub.append(gradeTag(tier))
+    if(tier){
+      const badge=gradeTag(tier)
+      if(this.trade?.atlas&&/T\d/.test(tier)&&!tier.includes('推定'))badge.textContent='原始 '+tier
+      sub.append(badge)
+    }
     const options=simple?[]:sheet.mod.mechanismOptions(stat,sheet.item)
     let mech
     if(options.length>1){
@@ -110,8 +114,36 @@ export class StatRows {
     }else if(stat.custom){
       row.classList.add('customMod')
       row.dataset.stat=stat.tradeId[0]
-      sub.append(node('small',affixKinds[stat.tag],'affixType'))
+      const index=this.stats||this.trade?.atlas&&affixIndex(this.trade)
+      const variants=equivalentKinds(index,stat.tradeId[0])
+      if(variants.length>1){
+        const mechanism=drop('',variants.map(r=>[r.id,affixKinds[r.kind]]),stat.tradeId[0],value=>{
+          const next=variants.find(r=>r.id===value)
+          if(!next||[...this.rowMap.keys()].some(r=>r!==stat&&r.tradeId?.includes(value))){
+            mechanism.value=stat.tradeId[0]
+            error('已有相同機制的詞綴，請直接使用原有條件。')
+            return
+          }
+          stat.tradeId=[next.id];stat.tag=next.kind
+          row.dataset.stat=next.id
+          row.querySelector('.affixRemove').setAttribute('aria-label','移除'+affixKinds[stat.tag]+title)
+          this.sync();this.changed()
+        })
+        mechanism.setAttribute('aria-label',title+'的自選詞綴機制')
+        sub.append(mechanism)
+      }else sub.append(node('small',affixKinds[stat.tag],'affixType'))
     }else if(tags[stat.tag])sub.append(node('small',tags[stat.tag]))
+    const atlas=this.trade?.atlas||this.stats?.atlas
+    if(atlas&&stat.tradeId?.some(id=>Object.hasOwn(atlas.entries,id))){
+      const lookup=button('詞庫',()=>{
+        const id=stat.tradeId.find(k=>Object.hasOwn(atlas.entries,k))
+        if(!id)return
+        $(this.stats?'findAdd':'addAffix').click()
+        this.picker.inspect(id)
+      },'link atlasLookup')
+      lookup.setAttribute('aria-label','查閱詞庫 '+title)
+      sub.append(lookup)
+    }
     if(sub.childElementCount)box.append(sub)
     row.append(box)
     const fields=[]
@@ -170,7 +202,9 @@ export class FilterPanel extends StatRows {
     this.reparse=reparse
     this.custom=[]
     this.picker=new AffixPicker(entries=>this.addEntries(entries))
-    $('addAffix').onclick=()=>this.picker.open(this.trade,this.game,this.rowMap.keys())
+    $('addAffix').onclick=()=>this.picker.open(this.trade,this.game,this.rowMap.keys(),{
+      ranges:this.ranges,target:this.affixTarget
+    })
     for(const k of keys)$(k).onchange=()=>{
       store(pickKey(k,this.game,this.sheet?.bulk),$(k).value)
       this.changed()
@@ -184,11 +218,13 @@ export class FilterPanel extends StatRows {
 
   mount(sheet,game,grades,trade,keepAffixes,equipment){
     this.ranges=game===2&&sheet&&!sheet.unique&&!sheet.bulk?tierRanges(equipment,trade,[sheet.base]):null
+    this.affixTarget=[sheet?.category||sheet?.kind,sheet?.base].filter(Boolean).join(' · ')
     if($('affixPicker').open)$('affixPicker').close()
     if(!keepAffixes||this.game!==game||!sheet||sheet.bulk)this.custom=[]
     const rarity=$('priceRarity')
     rarity.hidden=!canPickRarity(sheet)
     if(!keepAffixes||rarity.hidden||this.game!==game)rarity.value=''
+    if(!keepAffixes||this.game!==game||!sheet||sheet.bulk||sheet.gem)this.fracture=''
     this.trade=trade
     $('addAffix').hidden=!sheet||!!sheet.bulk||!trade
     this.grades=grades
@@ -237,6 +273,9 @@ export class FilterPanel extends StatRows {
       const opts=[0,5,10,15,20,25,30,40,50].map(n=>[String(n),n+'%'])
       box.append(labeled('數值容差',drop('tolerance',opts,String(sheet.tolerance),value=>this.retune(Number(value)))))
     }
+    if(!sheet.gem)box.append(labeled('破裂狀態',drop('fracture',[['','不限破裂'],['true','有破裂'],['false','沒有破裂']],this.fracture,value=>{
+      this.fracture=value;this.changed()
+    })))
     precisionPanel(this)
     this.extras()
     this.rows()
@@ -250,6 +289,7 @@ export class FilterPanel extends StatRows {
     if($('preset')&&$('preset').value!=='filters.preset_pseudo')parts.push(text('preset'))
     if($('scope'))parts.push(text('scope'))
     if($('tolerance'))parts.push('容差 '+text('tolerance'))
+    if(this.fracture)parts.push(text('fracture'))
     parts.push(text('status'))
     if($('currency').value||!$('scope'))parts.push(text('currency'))
     if(!this.sheet?.bulk&&$('listed').value)parts.push(text('listed'))
@@ -355,7 +395,8 @@ export class FilterPanel extends StatRows {
       block.dataset.group=key
       block.open=opened.includes(key)||key!=='raw'||rows.some(r=>!r.disabled)
       const head=node('summary')
-      head.append(node('span',title+' · '+rows.length),node('small','下限　／　上限'))
+      const groupTitle=this.trade?.atlas&&key==='pseudo'?'偽屬性（合計）':title
+      head.append(node('span',groupTitle+' · '+rows.length),node('small','下限　／　上限'))
       block.append(head)
       for(const stat of rows)block.append(this.makeRow(stat))
       rendered.push(block)
@@ -376,7 +417,14 @@ export class FilterPanel extends StatRows {
     if(s.unmatched?.length){
       const more=node('details','','unknown')
       more.append(node('summary','未辨識的詞綴 · '+s.unmatched.length))
-      for(const text of s.unmatched)more.append(node('div',text))
+      for(const text of s.unmatched){
+        const line=node('div',text)
+        if(this.trade?.atlas&&typeof text==='string')line.append(button('查詞庫',()=>{
+          $('addAffix').click()
+          this.picker.inspect(text.replace(/[+\d.%#]+/g,' ').trim().slice(0,100))
+        },'link'))
+        more.append(line)
+      }
       box.append(more)
     }
     this.sync()
@@ -456,7 +504,7 @@ export class FilterPanel extends StatRows {
     }
     const mods=this.added.filter(m=>!m.disabled&&m.tradeId.length===1).map(m=>({id:m.tradeId[0],min:m.roll?.min,max:m.roll?.max}))
     const custom=[...this.custom,...this.added.filter(m=>m.tradeId.length>1)]
-    const o={...this.edits,rarity:$('priceRarity').value,mods,custom,status:$('status').value,currency:$('currency').value,listed:this.sheet.bulk?'':$('listed').value}
+    const o={...this.edits,rarity:$('priceRarity').value,fracture:this.fracture,mods,custom,status:$('status').value,currency:$('currency').value,listed:this.sheet.bulk?'':$('listed').value}
     if(this.sheet.simple)for(const id of ['ilvl','quality','level','corrupted'])if($(id))o[id]=$(id).value
     return plan(this.sheet,league,o)
   }
