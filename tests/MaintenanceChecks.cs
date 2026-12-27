@@ -47,7 +47,15 @@ class MaintenanceChecks {
                         Check(inventory!=null,"升級帶有建置清單");
                         Maintenance.Register(key,dir,inventory);
                     }
-                }else Maintenance.Register(key,dir);
+                }else{
+                    Maintenance.Register(key,dir);
+                    using(var stale=key.OpenSubKey(name,true))stale.SetValue("XingHeng.exe","previous");
+                    Directory.Move(dir,dir+"-backup");
+                    Check((string)install.Invoke(null,new object[]{place})==exe,"同版備份後安裝到原路徑");
+                    Maintenance.Register(key,dir,freshInstall:true);
+                    using(var current=key.OpenSubKey(name))
+                        Check((string)current.GetValue("XingHeng.exe")!="previous"&&File.Exists(Path.Combine(dir+"-backup","XingHeng.exe")),"更新同版解除安裝清單，保留原包");
+                }
                 using(var item=key.OpenSubKey(name))
                     Check(item!=null&&(string)item.GetValue("UninstallString")=="\""+exe+"\" --uninstall","分版本含空格路徑與引號");
                 var readme=Path.Combine(dir,"README.md");

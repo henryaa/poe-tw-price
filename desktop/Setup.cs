@@ -98,7 +98,7 @@ namespace XingHengSetup {
                 }
                 exe=Package.Install(target.Text.Trim());
                 target.Text=Path.GetDirectoryName(exe);target.ReadOnly=true;browse.Enabled=false;menu.Enabled=false;
-                note.Text=Maintenance.TryRegister(exe)?
+                note.Text=Maintenance.TryRegister(exe,freshInstall:true)?
                     Package.L("安裝完成。可從星衡設定或 Windows「已安裝的應用程式」解除安裝。","Installed. Uninstall from XingHeng settings or Windows Installed apps."):
                     Package.L("安裝完成，但未能登錄解除安裝資訊。","Installed, but uninstall registration failed.");
                 install.Text=Package.L("開啟星衡","Open XingHeng");
