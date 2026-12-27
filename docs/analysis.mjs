@@ -45,11 +45,18 @@ export async function openMarket(game,read,realm='tw') {
   ])
   const db=catalog(JSON.parse(new TextDecoder().decode(raw)))
   // 分類表缺漏時仍可沿用本機詞庫。不以其他市場的詞庫代替。
-  if(atlas?.realm==='tw'&&atlas.version==='1.0'&&Array.isArray(atlas.topics)&&atlas.topics.length<=32&&
+  if(atlas?.realm==='tw'&&atlas.version==='1.0'&&Array.isArray(atlas.topics)&&atlas.topics.length<=64&&atlas.topics.every(t=>typeof t==='string')&&
     atlas.entries?.['explicit.stat_2923486259']&&Object.keys(atlas.entries).length>6500&&
     Object.values(atlas.entries).every(row=>Array.isArray(row)&&Number.isInteger(row[0])&&
-      typeof row[1]==='string'&&typeof row[2]==='string'&&typeof row[3]==='boolean'))
+      typeof row[1]==='string'&&typeof row[2]==='string'&&typeof row[3]==='boolean'&&
+      (atlas.topics.length<=32||Number.isInteger(row[4])))&&
+    (atlas.aliases===undefined||Array.isArray(atlas.aliases)&&atlas.aliases.every(r=>Array.isArray(r)&&typeof r[1]==='string'&&Object.hasOwn(atlas.entries,r[0])))){
     db.trade.atlas=atlas
+    // 限台服官方原文。自譯提示與跨機制英文參考均不得加入剪貼簿解析。
+    db.trade.season.atlas=Object.entries(atlas.entries)
+      .filter(([id,row])=>row[2]&&!atlas.notes?.[id]?.review)
+      .map(([id,[,en,extra]])=>[id,extra,en])
+  }
   await mod.start(pack)
   if(realm!=='intl')return {game,mod,db}
   const [english,data,names]=await Promise.all([
@@ -78,7 +85,7 @@ export function analyze(text,market,options={}){
   if(sheet?.game===2)appendSeasonMods(sheet,text,market.db.trade,allRows(sheet))
   if(sheet&&market.db.trade.atlas){
     const allowed=market.db.trade.atlas.entries
-    localStats.set(sheet,allowed)
+    localStats.set(sheet,market.db.trade.atlas)
     const rows=allRows(sheet)
     tuneRows(rows,sheet.tolerance)
     repairTriple(sheet,text,rows,allowed)
@@ -262,12 +269,14 @@ export function plan(sheet,league,options={}){
   }
   const q=body.query
   if(sheet.unique&&localStats.has(sheet)&&!sheet.simple)includeHiddenZero(q,allRows(sheet))
-  const allowed=localStats.get(sheet)
-  if(allowed){
+  const atlas=localStats.get(sheet)
+  if(atlas){
     const ids=[...mods.map(m=>m.id),...(options.custom||[]).filter(s=>!s.disabled).flatMap(s=>s.tradeId)]
-    if(ids.some(id=>!Object.hasOwn(allowed,id)))throw Error('詞綴未對應台服交易代碼，請重新選擇。')
+    if(ids.some(id=>!Object.hasOwn(atlas.entries,id)))throw Error('詞綴未對應台服交易代碼，請重新選擇。')
   }
   addCustomFilters(q,options.custom||[])
+  if(atlas?.notes&&q.stats?.some(g=>!g.disabled&&g.filters?.some(f=>!f.disabled&&atlas.notes[f.id]?.review)))
+    throw Error('詞綴資料未完整，僅供查閱，請取消此條件。')
   const set=(group,key,val)=>{
     const entry=q.filters[group]
     if(val==null){

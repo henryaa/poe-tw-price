@@ -61,7 +61,7 @@ Windows 版的傳奇跨服比價使用 [POE2 Scout](https://poe2scout.com/) 的�
 
 - 分類方法與介面為星衡本機實作。核對 [ExileAppraiser 主授權](https://github.com/Hsiung-Shao/exile-appraiser/blob/7df7e0d468a8b220b6aaeb7d6af0507bb4c1290d/LICENSE)與[第三方聲明](https://github.com/Hsiung-Shao/exile-appraiser/blob/7df7e0d468a8b220b6aaeb7d6af0507bb4c1290d/NOTICE.md)，參考其詞綴分組、逐條機制與推定階級標示。未匯入該版本的程式、資料包或圖片。
 - 上游另列 Awakened PoE Trade、Exiled Exchange 2、Path of Building、PoENavi、poe-disenchant-tool、exile-leveling、Exile UI 七份 MIT 文字。Exiled Exchange 2 的資料說明明確排除交易快照，遊戲資料權利仍屬 GGG。此次不取用拆粉、章節、倉庫、速查圖、RePoE 或第三方快照。
-- 交易代碼與分類依 [台服](https://pathofexile.tw/api/trade2/data/stats)及[國際服英文](https://www.pathofexile.com/api/trade2/data/stats)核對。僅台服代碼可進入新索引，台英文案重用既有本機詞庫。語義分類為關鍵字索引，並非官方詞綴標籤或裝備可出詞證明。
+- 交易代碼與分類依 [台服](https://pathofexile.tw/api/trade2/data/stats)及[國際服英文](https://www.pathofexile.com/api/trade2/data/stats)核對。僅台服代碼可進入新索引，2026-12-28 以完整交易 ID 補齊台服原文及英文別名，未引入其他工具的資料檔。台服只提供英文時，星衡提供繁中暫譯。破裂「配置雙刃之力」缺少相同 ID 英文對照，另列顯性英文參考。這兩種提示僅供檢索。語義分類為關鍵字索引，並非官方詞綴標籤或裝備可出詞證明。
 - 前後綴及數值範圍重用既有 PoB 2 v0.26.0 底材池，見[該版本完整授權](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/v0.26.0/LICENSE.md)和本機 licenses/path-of-building.MIT。未新增 Lua、執行元件或新的 PoB 資料。其餘解析和桌面相依的原始聲明與授權檔照舊保留。
 
 ## 《精衡》與《鑑金》

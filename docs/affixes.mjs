@@ -127,16 +127,23 @@ export function affixIndex(trade){
   const atlas=trade.international?null:trade.atlas
   if(atlas){
     for(const id of byId.keys())if(!Object.hasOwn(atlas.entries,id))byId.delete(id)
-    for(const [id,[mask,en,extra,zh]] of Object.entries(atlas.entries)){
+    for(const [id,[mask,en,extra,zh,high=0]] of Object.entries(atlas.entries)){
       if(extra&&!byId.has(id))add(id,extra)
       const row=byId.get(id)
       if(!row)continue
-      row.topics=atlas.topics.filter((_,i)=>mask&(1<<i))
+      row.topics=atlas.topics.filter((_,i)=>(i<32?mask:high)&(1<<(i%32)))
+      const note=atlas.notes?.[id]
+      if(note){
+        row.note=note
+        if(note.hint)row.terms.push(normalize(note.hint))
+        if(note.reference)row.terms.push(normalize(note.reference))
+      }
       row.bilingual=zh&&!!en
       row.english=en
       if(en)row.terms.push(normalize(en))
       if(!zh)row.noChinese=true
     }
+    for(const [id,alias] of atlas.aliases||[])byId.get(id)?.terms.push(normalize(alias))
   }
   for(const ids of trade.equivalents){
     if(!ids.every(id=>byId.has(id)))continue

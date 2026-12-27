@@ -22,7 +22,7 @@ export class AffixPicker {
         $('affixStatus').textContent='同名詞綴有不同代碼，請展開詳情核對後點選。'
         return
       }
-      if(!this.enabled.has(first.id))this.toggle(first)
+      if(!first.note?.review&&!this.enabled.has(first.id))this.toggle(first)
     }
     $('affixTopic').onchange=$('affixSide').onchange=kind.onchange=()=>this.search()
     $('affixApply').onclick=()=>{
@@ -92,7 +92,7 @@ export class AffixPicker {
       const {id,kind,label}=entry
       const b=button('',()=>this.toggle(entry),'affixChoice')
       b.dataset.stat=id
-      b.disabled=this.enabled.has(id)
+      b.disabled=!!entry.note?.review||this.enabled.has(id)
       if(entry.english)b.title=entry.english
       const bilingual=entry.english&&entry.english!==label&&/[a-z]/i.test($('affixSearch').value)
       b.append(node('small',this.kinds[kind]),node('span',bilingual?label+' · '+entry.english:label),node('strong'))
@@ -104,6 +104,7 @@ export class AffixPicker {
         summary.setAttribute('aria-label',label+'的詞綴詳情')
         details.append(summary)
         const meta=node('div','','atlasInfo')
+        if(entry.note?.hint)b.children[1].prepend(node('div','星衡暫譯 · '+entry.note.hint))
         const tags=entry.topics.join(' · ')||'未分類'
         const pill=node('div',tags,'atlasTopics')
         b.children[1].append(pill)
@@ -112,8 +113,9 @@ export class AffixPicker {
           const {atlas}=this.index
           const source='台服交易詞庫 · PoE 2 '+atlas.version+' · '+atlas.date
           meta.append(node('div',source),node('div',this.target+'（查價目標）'),
-            node('div',entry.english||'英文對照未知'),node('code',entry.ids.join(' 或 ')))
-          if(entry.noChinese)meta.append(node('div','繁中對照未確認'))
+            node('div',entry.english||(entry.note?.reference?'顯性英文參考 · '+entry.note.reference:'英文對照未知')),node('code',entry.ids.join(' 或 ')))
+          if(entry.noChinese)meta.append(node('div','台服僅提供英文，繁中提示供搜尋。'))
+          if(entry.note?.review)meta.append(node('div','原始資料含 DNT 標記或缺少內容，僅供查閱。'))
           if(entry.ids.length>1)meta.append(node('div','已知等價群組，符合任一代碼即可。'))
           if(entry.ambiguous)meta.append(node('div','同名代碼分開查詢，請核對版本與來源。'))
           const tiers=this.ranges?.(extraRow(entry))
@@ -146,6 +148,7 @@ export class AffixPicker {
   sync(){
     for(const b of $('affixList').querySelectorAll('.affixChoice')){
       const id=b.dataset.stat,checked=this.picks.has(id)
+      if(this.index.byId.get(id)?.note?.review){b.lastElementChild.textContent='僅查閱';continue}
       b.setAttribute('aria-pressed',String(checked||b.disabled))
       b.lastElementChild.textContent=b.disabled?'已啟用':checked?'✓':this.existing.has(id)?'啟用':'＋'
     }

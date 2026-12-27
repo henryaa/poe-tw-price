@@ -143,7 +143,7 @@ test('碑牌後備解析保留減少量方向、多個箱子、重骰與裂痕�
 test('兩服自選詞綴依交易代碼區隔，不受切換介面語言影響',async()=>{
   const intl=await openMarket(2,read,'intl')
   const other=affixIndex(intl.db.trade)
-  assert.equal(index.byId.size,7151)
+  assert.equal(index.byId.size,7152)
   assert.equal(other.byId.size,9552)
   assert.equal(findAffixes(index,'鮮血祝聖').length,0)
   assert.equal(findAffixes(other,'鮮血祝聖').length,17)
@@ -165,7 +165,7 @@ test('選項型天賦改號後，搜尋、貼上和實際查詢一致，特殊�
     const mods=(sheet.supplement||[]).map(m=>({id:m.id}))
     assert.deepEqual(filters(plan(sheet,league,{mods})).map(r=>r.id),[key])
   }
-  for(const [line,id] of [['水銀之遺 (fractured)','fractured.stat_264262054|8'],['配置健壯旅人 (crafted)','crafted.stat_2954116742|52803']]){
+  for(const [line,id] of [['紅玉之遺 (fractured)','fractured.stat_264262054|9'],['水銀之遺 (fractured)','fractured.stat_264262054|8'],['配置健壯旅人 (crafted)','crafted.stat_2954116742|52803']]){
     assert.deepEqual(filters(plan(parse(f.gear,line),league)).map(r=>r.id),[id])
   }
 })
