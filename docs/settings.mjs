@@ -4,7 +4,12 @@ export {defaults}
 const control=key=>$('opt'+key[0].toUpperCase()+key.slice(1))
 let receivePreference
 export function localPreference(msg){
-  if(msg.type==='bridgeState'){
+  if(msg.type==='closeMode'){
+    if(native&&['ask','background','exit'].includes(msg.mode)){
+      $('closeMode').value=msg.mode
+      $('closeMode').disabled=false
+    }
+  }else if(msg.type==='bridgeState'){
     $('stopSync').hidden=!msg.active
     $('startSync').textContent=msg.active?'重新開啟設定頁 ↗':'在瀏覽器調整 ↗'
     $('syncState').textContent=msg.error||(msg.active?'連線中。關閉瀏覽器頁面約 90 秒後斷線。':'目前未連線。')
@@ -53,6 +58,7 @@ export function preferences(){
   }
   $('startSync').onclick=()=>send({action:'bridgeOpen'})
   $('stopSync').onclick=()=>send({action:'bridgeStop'})
+  $('closeMode').onchange=()=>{if(native)send({action:'closeMode',mode:$('closeMode').value})}
   $('prefs').onclick=()=>showDialog('preferences')
   $('restore').onclick=()=>{Object.assign(values,defaults);apply();toast('外觀與熱鍵已還原。')}
   $('report').onclick=()=>go(repo+'/issues/new')

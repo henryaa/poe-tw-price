@@ -47,6 +47,16 @@ async function run(browser,native){
     assert.ok(await $('#uninstall').isDisabled())
     await receive({tag:'v'+current,newer:false})
     await p.setViewportSize({width:390,height:844})
+    await receive({type:'closeMode',mode:'ask'})
+    await $('#closeMode').evaluate(el=>el.scrollIntoView({block:'center'}))
+    assert.equal(await $('#closeMode').inputValue(),'ask')
+    await $('#closeMode').selectOption('background')
+    assert.deepEqual(await last(),{action:'closeMode',mode:'background'})
+    await receive({type:'closeMode',mode:'background'})
+    await p.screenshot({path:path.join(out,'close-390.png')})
+    assert.ok(await $('#preferences').evaluate(el=>el.scrollWidth<=el.clientWidth+1))
+    await $('#closeMode').selectOption('exit')
+    assert.deepEqual(await last(),{action:'closeMode',mode:'exit'})
     await $('#maintenance').evaluate(el=>el.scrollIntoView({block:'center'}))
     await p.screenshot({path:path.join(out,'maintenance.png')})
     assert.equal(await p.evaluate(()=>document.querySelector('#maintenance').scrollWidth<=document.querySelector('#maintenance').clientWidth),true)
@@ -61,6 +71,7 @@ async function run(browser,native){
     assert.ok(await $('#quickUpdate').isHidden())
     await click('#prefs')
     assert.ok(await $('#uninstall').isHidden()&&await $('#directUpdate').isHidden())
+    assert.ok(await $('#closeMode').isHidden())
   }
   await click('#updates')
   if(!native){
@@ -105,6 +116,7 @@ async function run(browser,native){
   assert.ok(await $('#restartUpdated').isEnabled())
   await p.evaluate(()=>document.querySelector('#language').click())
   await p.waitForFunction(()=>document.querySelector('#restartUpdated').textContent.includes('Restart'))
+  assert.equal(await $('#closeMode option:checked').textContent(),'Exit completely')
   assert.deepEqual(errors,[])
   await ctx.close()
 }
