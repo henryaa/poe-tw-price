@@ -13,8 +13,8 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using Map = System.Collections.Generic.Dictionary<string, object>;
 
-[assembly: AssemblyTitle("星衡 · 星流")]
-[assembly: AssemblyVersion("1.9.0.0")]
+[assembly: AssemblyTitle("星衡 · 歸隱")]
+[assembly: AssemblyVersion("1.9.1.0")]
 [assembly: AssemblyProduct("XingHeng")]
 [assembly: AssemblyCompany("henryaa")]
 
@@ -35,7 +35,7 @@ namespace XingHeng {
             }
             bool first;
             using(var instance=new System.Threading.Mutex(true,@"Local\XingHeng-TW-Price",out first)){
-                if(!first){MessageBox.Show("星衡已在執行，請從工作列開啟。","星衡");return;}
+                if(!first){MessageBox.Show("星衡已在執行，請從工作列或系統匣開啟。","星衡");return;}
                 if(args.Length==1&&args[0]=="--uninstall"){
                     XingHengSetup.Maintenance.Request(null);return;
                 }
@@ -70,7 +70,11 @@ namespace XingHeng {
         // 隔離驗收時不用全域熱鍵、系統匣或其他應用程式的視窗。
         internal PanelWindow(string profilePath,bool isolated){
             profile=profilePath;this.isolated=isolated;
-            Text="星衡　·　星流";
+            closeFile=Path.Combine(isolated?profile:Path.GetDirectoryName(profile),"close-mode.txt");
+            closeMode=ReadCloseMode();
+            // 既有隔離驗收以 Close() 清理測試視窗，不彈出對話框。
+            exitRequested=isolated;
+            Text="星衡　·　歸隱";
             Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
             BackColor=Color.FromArgb(16,15,13);
             StartPosition=FormStartPosition.CenterScreen;
@@ -86,17 +90,21 @@ namespace XingHeng {
                 hotkeys=new GameKeys(Triggered,s=>Reply(new {type="hotkeys",warning=s}),n=>{
                     if(n!=selectedGame)Reply(new {type="frontGame",game=n});
                 });
-                tray.Text="星衡 · 星流";
+                tray.Text="星衡 · 歸隱";
                 tray.Icon=Icon;
                 tray.ContextMenuStrip=new ContextMenuStrip();
                 tray.ContextMenuStrip.Items.Add("開啟星衡",null,delegate{ShowMain();});
                 tray.ContextMenuStrip.Items.Add("查價工具",null,delegate{ShowMain();Reply(new {type="menu"});});
                 tray.ContextMenuStrip.Items.Add("裝備追價",null,delegate{ShowMain();Reply(new {type="showWatches"});});
-                tray.ContextMenuStrip.Items.Add("結束星衡",null,delegate{Close();});
+                tray.ContextMenuStrip.Items.Add("結束星衡",null,delegate{ExitNow();});
                 tray.DoubleClick+=delegate{ShowMain();};
             }
             Shown+=Init;
-            FormClosing+=delegate{
+            FormClosing+=delegate(object sender,FormClosingEventArgs args){
+                if(!exitRequested&&args.CloseReason==CloseReason.UserClosing&&KeepRunning()){
+                    args.Cancel=true;
+                    return;
+                }
                 closed=true;
                 if(updateStop!=null)updateStop.Cancel();
                 StopProbe();
@@ -145,7 +153,7 @@ namespace XingHeng {
             }catch(Exception ex){
                 if(closed)return;
                 if(!isolated)MessageBox.Show("無法開啟星衡，請確認已完整解壓縮且已安裝 Microsoft Edge WebView2 Runtime。\n"+ex.Message,"星衡");
-                Close();
+                ExitNow();
             }
         }
         internal void Reply(object data){
@@ -159,7 +167,7 @@ namespace XingHeng {
             trade.ExtraWait=settings!=null&&settings.TryGetValue("buffer",out gap)&&gap is int?(int)gap:0;
             if(!options.ReuseRegion)previousRegion=Rectangle.Empty;
             if(hotkeys!=null)hotkeys.Apply(options);
-            tray.Visible=!isolated&&options.Tray;
+            RefreshTray();
             if(!isolated&&floating.Visible)floating.Opacity=options.Opacity/100d;
         }
         void OverlayStatus(){
@@ -187,7 +195,12 @@ namespace XingHeng {
         void ShowMain(){
             HideFloating(false);
             if(WindowState==FormWindowState.Minimized)WindowState=FormWindowState.Normal;
-            if(!isolated){Show();Activate();web.Focus();}
+            if(inBackground||!isolated)Show();
+            if(inBackground){
+                inBackground=false;
+                RefreshTray();
+            }
+            if(!isolated){Activate();web.Focus();}
         }
         internal void ShowPanel(GameTarget target,bool locked){
             if(options.Overlay){
@@ -200,9 +213,10 @@ namespace XingHeng {
         }
         void DisplayLanguage(Map m){
             bool en=m.ContainsKey("english")&&true.Equals(m["english"]);
-            Text=en?"XingHeng · Starflow | "+(international?"Global":"TW"):"星衡　·　星流　｜　"+(international?"國際服":"台服");
+            closeEnglish=en;
+            Text=en?"XingHeng · Retreat | "+(international?"Global":"TW"):"星衡　·　歸隱　｜　"+(international?"國際服":"台服");
             if(tray.ContextMenuStrip==null)return;
-            tray.Text=en?"XingHeng · Starflow":"星衡 · 星流";
+            tray.Text=en?"XingHeng · Retreat":"星衡 · 歸隱";
             string[] names=en?new[]{"Open XingHeng","Tools","Price alerts","Exit"}:new[]{"開啟星衡","查價工具","裝備追價","結束星衡"};
             for(int i=0;i<names.Length;i++)tray.ContextMenuStrip.Items[i].Text=names[i];
         }
@@ -233,7 +247,14 @@ namespace XingHeng {
                 if(action!="calculate"&&payload.Length>72000)return;
                 if(international&&Regex.IsMatch(action,@"\A(?:price|more|leagues|boardRates|exchangeValue|profile|watchPage|locate|openLocated)\z"))return;
                 switch(action){
-                    case "ready":case "configure":Configure(m["options"] as Map);break;
+                    case "ready":
+                        Configure(m["options"] as Map);
+                        Reply(new{type="closeMode",mode=closeMode});
+                        break;
+                    case "configure":Configure(m["options"] as Map);break;
+                    case "closeMode":
+                        if(!dialog&&m.ContainsKey("mode"))SaveCloseMode(m["mode"] as string);
+                        break;
                     case "language":DisplayLanguage(m);break;
                     case "diagnose":await Diagnose(Convert.ToInt32(m["ticket"]));break;
                     case "cancelDiagnosis":StopProbe();break;
@@ -315,7 +336,7 @@ namespace XingHeng {
                         }
                         ShowMain();
                         dialog=true;
-                        try{if(XingHengSetup.Maintenance.Request(this))Close();}
+                        try{if(XingHengSetup.Maintenance.Request(this))ExitNow();}
                         finally{dialog=false;}
                         break;
                     case "updateNow":await InstallUpdate("",true);break;

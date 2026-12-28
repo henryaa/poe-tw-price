@@ -300,7 +300,7 @@ const copyIssues={
 let eventSerial=0
 async function onDesktop(msg){
   if(msg.type==='diagnosis'){network(msg);return}
-  if(msg.type==='preferenceChange'||msg.type==='bridgeState'){localPreference(msg);return}
+  if(msg.type==='preferenceChange'||msg.type==='bridgeState'||msg.type==='closeMode'){localPreference(msg);return}
   if(msg.type==='marksAccepted'){$('utility').close();return}
   if(msg.type==='regionState'){utility.region(!!msg.saved);return}
   if(msg.type==='locationLog'){journey.accept(msg);return}

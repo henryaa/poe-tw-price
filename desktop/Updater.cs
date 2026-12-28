@@ -80,7 +80,7 @@ namespace XingHeng {
                 using(var next=Process.Start(info)){
                     if(next==null)throw new InvalidOperationException();
                 }
-                Close();
+                ExitNow();
             }catch{UpdateState("restartFailed",installedUpdate.Tag);}
         }
     }

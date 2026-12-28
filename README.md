@@ -1,4 +1,12 @@
-# 星衡 · 星流 v1.9.0
+# 星衡 · 歸隱 v1.9.1
+
+## v1.9.1《歸隱》關閉主視窗時，選擇留在後台或完全退出
+
+- 第一次按主視窗的 ×，可選「縮小至後台」或「完全退出」。星衡會記住選擇。按「取消」或 Esc 可留在原畫面，下次關閉時再選。
+- 縮小後追價與遊戲熱鍵繼續運作。雙擊系統匣圖示可叫回主視窗，右鍵選「結束星衡」可完全退出。
+- 要改選，請到「更多 → 設定 → 查價與外觀 → 關閉主視窗時」。遊戲內浮窗沿用原本的收起方式。
+
+**升級方式**　Windows v1.8.8 至 v1.9.0 可選「更多 → 直接更新」，完成後按「重新啟動新版」。v1.8.7 可從設定檢查更新。更新保留設定與追價資料。
 
 ## v1.9.0《星流》詞綴價差、通貨走勢、王戰收益與打造潛力
 
@@ -7,10 +15,6 @@
 - **鑑金**　在掛單旁按「鑑金」，逐條比較移除條件前後的同幣別中位價。每組首批最多 10 筆，各賣家只取最低價，任一組未滿 3 位不算差額。
 - **通貨與符文塑形**　當季普通聯盟可查看神聖石、崇高石、混沌石、機會石最近七天內的完整小時成交。符文塑形可選成交優先或只看掛單，分幣估算整疊。
 - **獵星與琢玉**　8 組門票可對照 49 件關聯傳奇，依勾選的掉落、機率與成本試算每場及每小時收益。貼裝備後按「琢玉」，核對空位、物等可達範圍與同底材成品掛單。
-
-**同版辨識更新（2026-12-28）**　原 v1.9.0 不會自動提示同版更新。先完全結束星衡，將原安裝目錄下的 v1.9.0 資料夾移至備份位置，再用新版安裝包安裝到原位置。保留使用者資料夾。可貼上含「增加20%傀儡大師的效果」的完整物品，核對該詞綴及數值。
-
-**如何升級**　Windows v1.8.8、v1.8.9 按「更多 → 直接更新」，完成後按「重新啟動新版」。v1.8.7 請從「更多 → 設定 → 檢查更新」進入。更早版本請先結束星衡再安裝。網頁版支援查條件與手填試算，自動抓取台服掛單及成交需 Windows 版。
 
 ## v1.8.9《並曜》傳奇同名搜尋與機會石掃價
 
@@ -87,7 +91,7 @@
 
 [下載 Windows 安裝版](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-Setup-x64.exe)　·　[免安裝 ZIP](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-win-x64.zip)　·　[手機與電腦網頁版](https://henryaa.github.io/poe-tw-price/)　·　[發行紀錄與校驗檔](https://github.com/henryaa/poe-tw-price/releases/latest)
 
-**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[v1.9.0 離線 PDF，28 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.9.0/XingHeng-Manual-v1.9.0.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
+**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[v1.9.1 離線 PDF，28 頁](https://github.com/henryaa/poe-tw-price/releases/download/v1.9.1/XingHeng-Manual-v1.9.1.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
 
 第一次使用可從[第一件裝備查價](https://henryaa.github.io/poe-tw-price/manual/#price)開始。想買裝備時，可先[直接找裝備](https://henryaa.github.io/poe-tw-price/manual/#finder)，再看[詞綴 T 級](https://henryaa.github.io/poe-tw-price/manual/#tiers)、[定位購買](https://henryaa.github.io/poe-tw-price/manual/#buy)、[預算追價](https://henryaa.github.io/poe-tw-price/manual/#watch)和[換裝比較](https://henryaa.github.io/poe-tw-price/manual/#compare)。
 
@@ -241,7 +245,7 @@ D、C、Ex 優先列最近完整小時，其餘有資料的通貨採近 24 小�
 
 1. Windows 10 或 11 x64 需有 .NET Framework 4.8 與 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。兩種下載檔都未簽章，建議先比對發行頁 `SHA256SUMS.txt`。
 2. 安裝後可在星衡「更多 → 設定 → 解除安裝」確認版本與路徑，或先關閉星衡，再從 Windows「已安裝的應用程式」選擇該版本。設定、追價、其他版本、自訂檔案與修改過的說明文件均保留。免安裝版請關閉後自行移除解壓縮的程式檔。
-3. 安裝版可選位置，會建立 `XingHeng\v1.9.0`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
+3. 安裝版可選位置，會建立 `XingHeng\v1.9.1`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
 4. 選好 PoE 1 或 PoE 2 及台服聯盟。桌面版會載入聯盟清單，失敗時使用內建清單。兩代分別保留聯盟偏好，網頁版可手動輸入新聯盟名稱。
 5. 將游標移到遊戲物品上按 **Ctrl + D**。若遊戲有不同執行權限或使用獨佔全螢幕，可改用視窗化，或在遊戲按 **Ctrl + C** 再回星衡按 **Ctrl + V**。二代建議用 **Ctrl + Alt + C** 複製進階說明。直接輸入繁中全名也能查價。
 
