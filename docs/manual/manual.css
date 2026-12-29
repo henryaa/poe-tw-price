@@ -47,7 +47,7 @@ main{min-width:0}
 .pagefoot{border-top:1px solid var(--line);padding-top:12px;margin-top:6px;color:var(--dim)}
 .pagefoot b{font-family:Consolas,monospace;color:var(--brown)}
 .chapter{display:flex;gap:18px;align-items:center}
-.chapter span{font:400 2.95em/1 Georgia,serif;color:#a47334;border-right:1px solid #d6bf99;padding-right:18px}
+.chapter span{flex:none;font:400 2.95em/1 Georgia,serif;color:#a47334;border-right:1px solid #d6bf99;padding-right:18px}
 .chapter h2{font-size:2rem}
 .lead{font-size:1.08em;line-height:1.74;color:#484237;margin-top:-7px}
 .duo{display:grid;grid-template-columns:1fr 1fr;gap:30px;align-items:start}
@@ -227,24 +227,26 @@ body:has(#viewer[open]){overflow:hidden}
  .numbers dd:first-of-type{margin:0}
  th,td{padding:2.1mm 2.6mm}
  .contents{gap:0 7mm}
- .contents a{padding:.35mm 1mm;line-height:1.4}
- #start{--gap:4mm}
+ .contents a{padding:.15mm 1mm;line-height:1.34;font-size:11pt}
  .firstSteps{gap:5mm}
  .startLinks{margin-top:1mm}
- .mast{padding:9mm}
+ .mast{padding:7mm 9mm}
  .mast img{width:52%;right:1mm}
- #start{--gap:4mm}
+ #start{--gap:3mm}
  #install,#watch,#timing{--gap:4.2mm}
  #price{--gap:4.1mm}
- #finder,#board{--gap:4mm}
- #finder .market,#board .market{max-width:140mm}
+ #board{--gap:4mm}
+ #finder{--gap:3.4mm}
+ #finder .market{max-width:148mm}
+ #global,#cross{--gap:3.6mm}
+ #board .market{max-width:140mm}
  #tiers{--gap:3.8mm}
  #tiers .rank{max-width:65mm;margin-inline:auto}
  #tiers .stack{gap:2.6mm}
- #faq{--gap:2.7mm}
+ #faq{--gap:2.4mm}
  #faq .qa+.qa{padding-top:1.6mm}
- #keys{--gap:4mm}
- #keys td,#keys th{padding-block:1.3mm;line-height:1.47}
+ #keys{--gap:3.5mm}
+ #keys td,#keys th{padding-block:1.1mm;line-height:1.47}
  #keys .hotkeys td:nth-child(2){width:26%}
  .smallLink{max-width:118mm}
  .steps li+li{margin-top:.7em}

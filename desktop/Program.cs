@@ -13,8 +13,8 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using Map = System.Collections.Generic.Dictionary<string, object>;
 
-[assembly: AssemblyTitle("星衡 · 歸隱")]
-[assembly: AssemblyVersion("1.9.1.0")]
+[assembly: AssemblyTitle("星衡 · 天工")]
+[assembly: AssemblyVersion("2.0.0.0")]
 [assembly: AssemblyProduct("XingHeng")]
 [assembly: AssemblyCompany("henryaa")]
 
@@ -33,6 +33,13 @@ namespace XingHeng {
                     }
                 }catch(ArgumentException){} // 舊程序已退出。
             }
+#if TIANGONG_PREVIEW
+            // Standalone review artifact only. Do not adopt a production install.
+            var review=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"天工驗收資料","WebView2");
+            Directory.CreateDirectory(review);
+            Application.Run(new PanelWindow(review,true));
+            return;
+#else
             bool first;
             using(var instance=new System.Threading.Mutex(true,@"Local\XingHeng-TW-Price",out first)){
                 if(!first){MessageBox.Show("星衡已在執行，請從工作列或系統匣開啟。","星衡");return;}
@@ -42,6 +49,7 @@ namespace XingHeng {
                 XingHengSetup.Maintenance.AdoptUpgrade(Application.ExecutablePath);
                 Application.Run(new PanelWindow(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"XingHeng","WebView2")));
             }
+#endif
         }
     }
 
@@ -74,7 +82,7 @@ namespace XingHeng {
             closeMode=ReadCloseMode();
             // 既有隔離驗收以 Close() 清理測試視窗，不彈出對話框。
             exitRequested=isolated;
-            Text="星衡　·　歸隱";
+            Text="星衡　·　天工";
             Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
             BackColor=Color.FromArgb(16,15,13);
             StartPosition=FormStartPosition.CenterScreen;
@@ -90,7 +98,7 @@ namespace XingHeng {
                 hotkeys=new GameKeys(Triggered,s=>Reply(new {type="hotkeys",warning=s}),n=>{
                     if(n!=selectedGame)Reply(new {type="frontGame",game=n});
                 });
-                tray.Text="星衡 · 歸隱";
+                tray.Text="星衡 · 天工";
                 tray.Icon=Icon;
                 tray.ContextMenuStrip=new ContextMenuStrip();
                 tray.ContextMenuStrip.Items.Add("開啟星衡",null,delegate{ShowMain();});
@@ -149,6 +157,10 @@ namespace XingHeng {
                         (name.EndsWith(".pack")?"":"; charset=utf-8")+"\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff");
                 };
                 core.WebMessageReceived+=Message;
+#if TIANGONG_PREVIEW
+                await core.AddScriptToExecuteOnDocumentCreatedAsync("window.forgeReview=true");
+                Text="星衡　·　天工　v2.0.0　｜　衡準 · 隔離驗收";
+#endif
                 core.Navigate(Home);
             }catch(Exception ex){
                 if(closed)return;
@@ -214,9 +226,9 @@ namespace XingHeng {
         void DisplayLanguage(Map m){
             bool en=m.ContainsKey("english")&&true.Equals(m["english"]);
             closeEnglish=en;
-            Text=en?"XingHeng · Retreat | "+(international?"Global":"TW"):"星衡　·　歸隱　｜　"+(international?"國際服":"台服");
+            Text=en?"XingHeng · Artifice | "+(international?"Global":"TW"):"星衡　·　天工　｜　"+(international?"國際服":"台服");
             if(tray.ContextMenuStrip==null)return;
-            tray.Text=en?"XingHeng · Retreat":"星衡 · 歸隱";
+            tray.Text=en?"XingHeng · Artifice":"星衡 · 天工";
             string[] names=en?new[]{"Open XingHeng","Tools","Price alerts","Exit"}:new[]{"開啟星衡","查價工具","裝備追價","結束星衡"};
             for(int i=0;i<names.Length;i++)tray.ContextMenuStrip.Items[i].Text=names[i];
         }
@@ -245,6 +257,12 @@ namespace XingHeng {
                 var m=(Map)json.DeserializeObject(payload);
                 action=(string)m["action"];
                 if(action!="calculate"&&payload.Length>72000)return;
+#if TIANGONG_PREVIEW
+                if(action=="update")return;
+                if(Regex.IsMatch(action,@"\A(?:updateNow|installUpdate|restartUpdated|uninstall|profile|watchPage|locate|openLocated|calculate|logStart|bridgeOpen|pob|login)\z")){
+                    Reply(new{type="toast",text="驗收版不啟用更新、登入或外部角色操作。"});return;
+                }
+#endif
                 if(international&&Regex.IsMatch(action,@"\A(?:price|more|leagues|boardRates|exchangeValue|profile|watchPage|locate|openLocated)\z"))return;
                 switch(action){
                     case "ready":
@@ -376,10 +394,19 @@ namespace XingHeng {
                         break;
                     case "price":
                         id=Convert.ToInt32(m["id"]);
+                        if(m.ContainsKey("scout")&&true.Equals(m["scout"])){
+                            if(selectedGame!=2||Convert.ToInt32(m["game"])!=2||!true.Equals(m["sampleOnly"])||(string)m["op"]!="search")throw new ArgumentException();
+                            Reply(await trade.ScoutPrice(id,(string)m["league"],(string)m["body"]));
+                            break;
+                        }
                         Reply(await trade.Price(id,Convert.ToInt32(m["game"]),(string)m["league"],(string)m["op"],(string)m["body"],m.ContainsKey("multiBase")&&true.Equals(m["multiBase"]),m.ContainsKey("sampleOnly")&&true.Equals(m["sampleOnly"])));
                         break;
                     case "more":
-                        id=Convert.ToInt32(m["id"]);Reply(await trade.More(id,(string)m["ticket"]));
+                        id=Convert.ToInt32(m["id"]);
+                        if(m.ContainsKey("scout")&&true.Equals(m["scout"])){
+                            if(selectedGame!=2||Convert.ToInt32(m["game"])!=2)throw new ArgumentException();
+                            Reply(await trade.ScoutMore(id,(string)m["league"],(string)m["ticket"],Convert.ToInt32(m["offset"])));
+                        }else Reply(await trade.More(id,(string)m["ticket"]));
                         break;
                 }
             }catch(Exception ex){

@@ -18,6 +18,7 @@ import {Utilities} from './utilities.mjs'
 import {$,button,choices,error,go,native,node,record,repo,send,setText,showDialog,store,toast} from './ui.mjs'
 
 import {connection} from './connection.mjs'
+import {Forge} from './forge-ui.mjs'
 import {MarketPanel} from './market-ui.mjs'
 import {installCodex} from './codex-ui.mjs'
 
@@ -81,6 +82,8 @@ const gear=new GearPanel(state)
 const network=connection(state)
 installCodex(state,gear)
 const lab=new MarketPanel(state,gear)
+const forge=new Forge(state,gear)
+lab.forge=forge
 const journey=new Journey(state,gear)
 const board=new BoardPanel(state)
 const results=new Results(state)
@@ -190,6 +193,14 @@ function render(keepAffixes=false){
   }
   itemLinks(sheet)
   lab.mount(sheet)
+  $('openForge').hidden=international||game!==2||!market
+  $('forgeShortcut')?.remove()
+  if(!international&&game===2&&market&&sheet?.base&&currentText&&!finder.visible&&!sheet.unique&&!sheet.bulk&&!sheet.unid&&gear.db?.byName?.get(sheet.base)){
+    const link=document.createElement('button')
+    link.type='button';link.className='link';link.id='forgeShortcut';link.textContent='天工'
+    link.onclick=()=>forge.open(currentText)
+    $('itemButtons').prepend(link)
+  }
   utility.atlas.review()
   const activeGear=gear.item
   gear.hint(activeGear)
@@ -235,7 +246,7 @@ function switchGame(num){
   return gameReady=loadGame(num)
 }
 async function loadGame(num){
-  lab.close()
+  lab.close();forge.close()
   if(num!==game&&$('utility').open)$('utility').close()
   const token=++loading
   utility.reference.hide()
@@ -372,6 +383,11 @@ async function onDesktop(msg){
   const copyFailure=msg.type==='item'&&!msg.text?
     (copyIssues[msg.issue]||'未複製到物品。請確認游標位置及遊戲權限，或手動貼上。'):''
   const serial=++eventSerial
+  if(msg.type==='item'&&forge.dialog.open&&game===2&&msg.game!==1&&forge.s){
+    if(copyFailure){forge.changedText=' ';forge.page=0;forge.change('本次未讀到裝備，仍為上次結果。'+copyFailure,true)}
+    else forge.ingest(msg.text)
+    return
+  }
   if(copyFailure)record(copyFailure)
   if(!copyFailure&&(msg.game===1||msg.game===2)&&prefs.autoGame&&msg.game!==game){
     if(!await switchGame(msg.game))return
@@ -473,7 +489,7 @@ for(const num of [1,2])$('poe'+num).onclick=async()=>{
   if(await switchGame(num)&&serial===eventSerial&&keepFinder&&!currentText)$('openFinder').click()
 }
 function leagueChanged(){
-  lab.close()
+  lab.close();forge.close()
   for(const cell of document.querySelectorAll('#precisionBox .stoneCount'))cell.textContent='—'
   gear.hint()
   results.idle()
@@ -489,6 +505,11 @@ $('league').onchange=()=>{
 }
 $('custom').oninput=()=>{board.clear();userLeagues[game]=league();store('league'+game,league());leagueChanged()}
 await Promise.all([switchGame(game),watch.repair(finderData)])
-if(native){send({action:'ready',options:prefs});checkForNews(prefs)}
+if(native){
+  send({action:'ready',options:prefs})
+  if(window.forgeReview){if(market&&game===2&&!international)forge.open()}
+  else checkForNews(prefs)
+}
+else if(market&&game===2&&location.hash==='#forge')forge.open()
 else if(market&&game===2&&location.hash==='#board')board.open()
 else if(market&&location.hash==='#finder'&&!currentText)$('openFinder').click()

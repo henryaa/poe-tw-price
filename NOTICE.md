@@ -75,3 +75,27 @@ Windows 版的傳奇跨服比價使用 [POE2 Scout](https://poe2scout.com/) 的�
 ## 《星流》的行情、王戰及打造試算
 
 沿用原有台服[分時資料](https://poe2db.tw/tw/Economy_exalted)、[機會石交易對](https://poe2db.tw/tw/Economy_chance)與同聯盟交易站。行情於執行時讀取，沒有封裝歷史行情或原始掛單。入場材料與活動以本機交換代碼、既有 PoE2Lab 圖鑑和[巔峰鑰匙資料](https://poe2db.tw/tw/Pinnacle_Keys)核對。機率與來源沿用本機圖鑑的限制。前後綴參照[物品稀有度說明](https://poe2db.tw/tw/Item_Rarity)及已有的 PoB 2 v0.26.0 底材詞綴池。未加入新的第三方執行元件或付費服務。
+
+## 天工 · 裝備打造資料
+
+一般詞池及精髓、褻瀆候選取自 [Path of Building Community PoE2 v0.26.0](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/tag/v0.26.0) 的 Data/ModItem.lua、Data/Essence.lua、Data/ModVeiled.lua 與底材資料。沿用 licenses/path-of-building.MIT。遊戲資料權利歸 Grinding Gear Games。tools/forge_pool.py 和 tools/forge_special.py 讀取經雜湊核對的現有壓縮檔生成獨立快照。
+
+規則比對參考 [精髓](https://poe2db.tw/tw/Essence)、[褻瀆](https://poe2db.tw/tw/Desecrated_Modifiers)、[鮮血標記](https://poe2db.tw/tw/Bloodmarks)、[破裂](https://poe2db.tw/tw/Fractured_Modifiers)、[預兆](https://poe2db.tw/tw/Omen)、[通貨詞等](https://poe2crafting.com/guides/poe2-greater-perfect-orbs)。普通詞池的社群權重另見下節。示範流程參考[做裝仙人教學](https://www.bilibili.com/video/BV1Av1ZzeEXv/)，未封裝原影片或其圖像。
+
+## 《衡準》社群權重
+
+[Craft of Exile 2](https://beta.craftofexile.com/?game=poe2) 的 1.0.1.1 快照提供普通詞綴的相對權重。參考 [推估方法](https://www.craftofexile.com/weightings?game=poe2)、[編年史比重說明](https://poe2db.tw/tw/weightings)、[1.0.1 改動](https://poe2db.tw/tw/Version_1.0.1) 與 [創生之樹](https://poe2db.tw/tw/The_Genesis_Tree)。編年史的戒指、腰帶、權杖、弓及項鍊頁僅用於比對。兩站有共同社群來源。沒有公開完整官方機率，不能將社群數字視為實測保證。
+
+tools/forge_pool.py 與 tools/forge_weights.py 只讀本機核對過的輸入，快照版本及雜湊列在 docs/data/forge.json。星衡按 PoB 的詞族、底材及階序建立相對權重模型。用共同的階級倍率曲線、詞族尺度及部位差異計算，再與上述社群數值核對。感謝 Krakenbul、Prohibited Library 社群與 Craft of Exile 的研究。未隨附 CoE 原始資料庫、網頁或程式碼，未取得 CoE 整批資料庫的再散布授權。第三方內容不適用星衡的 MIT 授權。
+
+## 《籌星》花費預測
+
+沿用《衡準》快照。機率為社群相對權重及已知規則下的模型值。追加核對[編年史比重來源](https://poe2db.tw/tw/weightings)、[最低詞綴等級](https://poe2db.tw/tw/Minimum_Modifier_Level)、[破裂](https://poe2db.tw/tw/Fractured_Modifiers)與[預兆](https://poe2db.tw/tw/Omen)。加權模擬沒有使用玩家帳號或進行遊戲操作。計算方式、適用範圍及限制見 README。
+
+## 《拾璞》半成品比價
+
+歷史範例取自 2026-12-29 台服瓦爾克拉斯征服者聯盟的[交易站](https://pathofexile.tw/trade2/search/poe2/瓦爾克拉斯征服者)掛單與編年史[崇高石](https://poe2db.tw/tw/Economy_exalted)、[神聖石](https://poe2db.tw/tw/Economy_divine)成交換算。衡選另補入同日沙誓便鞋一件。歷史範例未保存賣家、聯絡資訊、帳號或原始交易站資料檔。補救規則參考[虛空熔劑](https://poe2db.tw/tw/Void_Flux)、[預兆](https://poe2db.tw/tw/Omen)與[褻瀆詞綴](https://poe2db.tw/tw/Desecrated_Modifiers)。第三方資料權利歸各自權利人。
+
+## 《熔星》賽季與特殊工藝
+
+血鍛與賽季精髓交叉核對 [PoB 2 v0.28.0 的 ModBloodmarked.lua](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/v0.28.0/src/Data/ModBloodmarked.lua)、CoE 2 1.0.1.1 詞綴與部位資料及台服詞庫。套用前述第三方權利限制，未包含整站快照。規則參照[熔爐標記](https://poe2db.tw/tw/Forgemarks)、[血鍛](https://poe2db.tw/tw/Bloodmarks)、[詞綴數量變動](https://poe2db.tw/tw/Changes_to_Allowed_Modifier_Count)、[特殊通貨](https://poe2db.tw/tw/Stackable_Currency)和[催化劑](https://poe2db.tw/tw/Catalysts)。詳細來源見 forge-season.mjs 與 forge-crafts.mjs。社群權重無法證明賽季抽取的實際分布。
