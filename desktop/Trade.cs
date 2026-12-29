@@ -42,7 +42,7 @@ namespace XingHeng {
                 AllowAutoRedirect = false, UseCookies = false,
                 AutomaticDecompression = DecompressionMethods.Deflate | DecompressionMethods.GZip
             }) { Timeout = TimeSpan.FromSeconds(18), MaxResponseContentBufferSize = 8000000 };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("PoETWPrice/1.9.1 (contact: https://github.com/henryaa/poe-tw-price)");
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("PoETWPrice/2.0.0 (contact: https://github.com/henryaa/poe-tw-price)");
             http.DefaultRequestHeaders.Accept.ParseAdd("application/json");
         }
 
@@ -148,7 +148,8 @@ namespace XingHeng {
         sealed class Query {
             public string Key=Guid.NewGuid().ToString("N"),Id,Live="",League,Body;
             public int Game,Total,Offset;
-            public bool Watching,MultiBase,SampleOnly;
+            public bool Watching,MultiBase,SampleOnly,Scout;
+            public int PageStart;
             public DateTime Expires=DateTime.UtcNow.AddMinutes(2);
             public List<string> Ids=new List<string>();
             public Dictionary<string,int> Sellers=new Dictionary<string,int>(StringComparer.OrdinalIgnoreCase);
@@ -179,6 +180,8 @@ namespace XingHeng {
             return new {name=display?account.Trim():"",own};
         }
         object Response(Query q,int id) {
+            if(q.Scout)return new {type="result",id,game=2,league=q.League,total=q.Total,rows=q.Rows,
+                start=q.PageStart,sample=q.Offset,remaining=q.Ids.Count-q.Offset,ticket=q.Offset<q.Ids.Count?q.Key:""};
             var badges=!q.SampleOnly&&q.Game==2&&(displaySellers||self!="")&&(id>0||id<=-1000000)
                 ?q.Sellers.OrderBy(pair=>pair.Value).Select(pair=>SellerLabel(pair.Key,displaySellers,self)).ToArray():null;
             return new {type="result",id,total=q.Total,rows=q.Rows,sample=q.Offset,live=q.Live,badges,sellerRevision,
@@ -211,7 +214,8 @@ namespace XingHeng {
             return name+(values.Length==0?"":(name==""?"":"　")+string.Join("、",values));
         }
         // 僅輸出顯示需要的欄位。省略帳號、密語、備註與任何外部圖片。
-        internal static object Details(Map item) {
+        internal static object Details(Map item) { return ListingDetails(item,false); }
+        static object ListingDetails(Map item,bool includeTiers) {
             if(item==null)return null;
             var flags=new List<string>();
             var labels=new Dictionary<string,string> {
@@ -220,6 +224,15 @@ namespace XingHeng {
             };
             if(Text(item,"identified")=="False")flags.Add("未鑑定");
             foreach(var pair in labels)if(Text(item,pair.Key)=="True")flags.Add(pair.Value);
+            // 交易站保留已揭露標記的歷史旗標。只在每個標記均已破裂且有詞條明細時解除待揭露狀態。
+            if(includeTiers && flags.Contains("熔爐標記") && flags.Contains("破裂")){
+                var marked=List(item,"explicitMods").Concat(List(item,"fracturedMods")).OfType<Map>()
+                    .Where(m=>Text(Part(m,"flags"),"forgemarked")=="True").ToArray();
+                if(marked.Length>0 && marked.All(m=>Text(m,"domain")=="fractured" &&
+                    Text(Part(m,"flags"),"fractured")=="True" && List(m,"mods").Any() &&
+                    Regex.IsMatch(Text(m,"hash"),@"^stat\.fractured\.stat_[0-9]+$")))
+                    flags.Remove("熔爐標記");
+            }
             var mods=new List<object>();
             var kinds=new Dictionary<string,string> {
                 {"enchantMods","附魔"},{"implicitMods","固定"},{"runeMods","增幅"},{"scourgeMods","災魘"},
@@ -236,7 +249,21 @@ namespace XingHeng {
                     if(!kinds.TryGetValue(Text(record,"domain")+"Mods",out type))type=pair.Value;
                     var tiers=List(record,"mods").OfType<Map>().Select(m=>Text(m,"tier"))
                         .Where(t=>Regex.IsMatch(t,@"^[A-Za-z]{0,3}[0-9]{1,3}$")).Take(5).ToArray();
-                    mods.Add(new {label=type,text=Clean(line),tier=string.Join("/",tiers)});
+                    if(!includeTiers){
+                        mods.Add(new {label=type,text=Clean(line),tier=string.Join("/",tiers)});
+                        continue;
+                    }
+                    // 拾璞比對合併詞時只取來源、詞等與區間，略過交易帳號與原始聯絡資訊。
+                    var details=List(record,"mods").OfType<Map>().Take(6).Select(m=>{
+                        int level;
+                        int.TryParse(Text(m,"level"),out level);
+                        return new {tier=Clean(Text(m,"tier")),name=Clean(Text(m,"name")),level,
+                            magnitudes=List(m,"magnitudes").OfType<Map>().Take(6).Select(x=>new {
+                                min=Clean(Text(x,"min")),max=Clean(Text(x,"max"))
+                            }).ToArray()};
+                    }).ToArray();
+                    mods.Add(new {label=type,text=Clean(line),tier=string.Join("/",tiers),
+                        source=Clean(Text(record,"domain")),hash=Clean(Text(record,"hash")),details});
                 }
             }
             return new {name=Clean(Text(item,"name")),baseType=Clean(Text(item,"typeLine")),@base=Clean(Text(item,"baseType")),ilvl=Text(item,"ilvl"),
@@ -257,7 +284,9 @@ namespace XingHeng {
             var data=await Read(q.Game,"fetch","fetch/"+string.Join(",",ids)+"?query="+q.Id,null);
             if(!(data["result"] is object[]))throw InvalidReply();
             var rows=new List<object>();
+            var pending=q.Scout?new HashSet<string>(ids,StringComparer.Ordinal):null;
             foreach(var entry in List(data,"result").OfType<Map>()) {
+                if(q.Scout&&!pending.Remove(Text(entry,"id")))continue;
                 var listing=Part(entry,"listing");
                 var price=Part(listing,"price");
                 if(price==null||!price.ContainsKey("amount"))continue;
@@ -269,7 +298,11 @@ namespace XingHeng {
                     watchId=q.Watching?WatchKey("id:",Text(entry,"id")):null,
                     watchItem=q.Watching?WatchKey("item:",Text(Part(entry,"item"),"id")):null,
                     watchSeller=(q.Watching||q.MultiBase)?WatchKey("seller:",Text(acc,"name").Trim().ToUpperInvariant()):null,
-                    seller=q.Seller(listing),indexed=Text(listing,"indexed"),state,item=Details(Part(entry,"item"))});
+                    seller=q.Seller(listing),indexed=Text(listing,"indexed"),state,item=ListingDetails(Part(entry,"item"),q.SampleOnly&&q.Game==2)});
+            }
+            if(q.Scout){
+                q.PageStart=q.Offset;
+                q.Rows.Clear();
             }
             q.Rows.AddRange(rows);
             q.Offset+=ids.Length;
@@ -281,7 +314,7 @@ namespace XingHeng {
         public async Task<object> More(int id,string key){
             if(busy)throw new TradeWait(2);
             Query q;
-            if(!sessions.TryGetValue(key,out q)||q.Expires<DateTime.UtcNow)
+            if(!sessions.TryGetValue(key,out q)||q.Scout||q.Expires<DateTime.UtcNow)
                 throw new InvalidOperationException("這次查詢已逾時，請重新查價。");
             busy=true;
             try{
@@ -290,7 +323,30 @@ namespace XingHeng {
                 return Response(q,id);
             }finally{busy=false;}
         }
-        public async Task<object> Price(int id,int game,string league,string op,string body,bool multiBase=false,bool sampleOnly=false) {
+        public Task<object> Price(int id,int game,string league,string op,string body,bool multiBase=false,bool sampleOnly=false) {
+            return Search(id,game,league,op,body,multiBase,sampleOnly,false);
+        }
+        internal Task<object> ScoutPrice(int id,string league,string body){
+            if(id<=0)throw new ArgumentException();
+            return Search(id,2,league,"search",body,false,true,true);
+        }
+        internal async Task<object> ScoutMore(int id,string league,string key,int offset){
+            if(busy)throw new TradeWait(2);
+            Query q;
+            if(id<=0||!sessions.TryGetValue(key,out q)||!q.Scout||q.Game!=2||q.League!=league||
+                q.Expires<DateTime.UtcNow||offset<1||offset>=q.Ids.Count)
+                throw new InvalidOperationException("此批搜尋已過期或聯盟已切換。已讀掛單仍可比較，請重新搜尋以更新。");
+            // 前端取消等候時，已完成的那一頁仍可重取，不會跳過十件或重複向站方請求。
+            if(offset==q.PageStart)return Response(q,id);
+            if(offset!=q.Offset)throw new InvalidOperationException("頁次已變更，請重新搜尋。");
+            busy=true;
+            try{
+                await LoadPage(q);
+                q.Expires=DateTime.UtcNow.AddMinutes(2);
+                return Response(q,id);
+            }finally{busy=false;}
+        }
+        async Task<object> Search(int id,int game,string league,string op,string body,bool multiBase,bool sampleOnly,bool scout) {
             if(busy)throw new TradeWait(2);
             if((op!="search"&&op!="exchange")||string.IsNullOrWhiteSpace(league)||league.Length>60||
                Regex.IsMatch(league,@"[\\/?#\x00-\x1F]|^\.+$")||body.Length>32000)throw new ArgumentException();
@@ -332,13 +388,15 @@ namespace XingHeng {
                 }else{
                     q.Ids=List(data,"result").Take(100).Select(SafeId).ToList();
                     q.SampleOnly=sampleOnly;
+                    q.Scout=scout;
+                    if(scout)q.Ids=q.Ids.Distinct(StringComparer.Ordinal).ToList();
                     q.Watching=id<=-1000000;
                     q.MultiBase=multiBase&&id>0;
                     if(q.Watching)q.Live=LiveMarket.LiveLink(game,league,Text(data,"id"));
                     if(q.Ids.Count>0){
                         q.Id=SafeId(data["id"]);
                         await LoadPage(q);
-                        if(!q.SampleOnly&&!q.Watching&&q.Offset<q.Ids.Count){Prune();sessions.Add(q.Key,q);}
+                        if((q.Scout||!q.SampleOnly)&&!q.Watching&&q.Offset<q.Ids.Count){Prune();sessions.Add(q.Key,q);}
                     }
                 }
                 return Response(q,id);

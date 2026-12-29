@@ -303,7 +303,29 @@ export class Finder extends StatRows {
     const entries=new Set(this.recent.map(id=>this.stats.byId.get(id)).filter(Boolean))
     $('findRecent').hidden=!entries.size
     $('findRecentCount').textContent=entries.size
-    $('findRecentPicks').replaceChildren(...Array.from(entries,entry=>this.statButton(entry)))
+    const host=$('findRecentPicks')
+    host.replaceChildren(...Array.from(entries,(entry,i)=>{
+      const pair=node('span','','recentPick')
+      const pick=this.statButton(entry)
+      pick.id='recentStat'+i
+      const remove=button('×',()=>{
+        // 同一詞可能對應多個代碼。保留目前部位看不到的紀錄及已填的搜尋條件。
+        this.recent=this.recent.filter(id=>this.stats.byId.get(id)!==entry)
+        const saved=JSON.stringify(this.recent)
+        store(this.recentKey,saved)
+        if(store(this.recentKey)!==saved)toast('儲存失敗，請確認本機空間。')
+        const next=pair.nextElementSibling||pair.previousElementSibling
+        pair.remove()
+        $('findRecentCount').textContent=host.childElementCount
+        $('findRecent').hidden=!host.childElementCount
+        ;(next?.querySelector('.recentRemove')||$('findAdd')).focus({preventScroll:true})
+      },'recentRemove')
+      remove.title='從最近選過移除'
+      remove.setAttribute('aria-label',remove.title)
+      remove.setAttribute('aria-describedby',pick.id)
+      pair.append(pick,remove)
+      return pair
+    }))
   }
   updateTiers(stat,controls){
     // 「全部類別」只是換部位的中間狀態。確定新目標後才重算，重設仍會清空所有列。
@@ -376,7 +398,7 @@ export class Finder extends StatRows {
     const needsCheck=active.some(s=>s.tag==='property'&&!['property.ilvl','property.quality','property.links','property.rune_sockets','property.lvl'].includes(s.tradeId[0]))
     $('findHelp').hidden=!!this.custom.length&&!needsCheck
     $('findHelp').textContent=needsCheck?(native&&!international?'官網數值可能含品質加成，這裡會再核對掛單的實際面板。':'官網數值可能含品質加成，請打開掛單核對裝備目前的數值。'):'點選常用條件，再填下限或上限。沒有指定詞綴也能搜尋。'
-    for(const b of $('findSettings').querySelectorAll('#findQuick button,#findRecentPicks button')){
+    for(const b of $('findSettings').querySelectorAll('#findQuick [data-stat],#findRecentPicks [data-stat]')){
       b.setAttribute('aria-pressed',String(active.some(s=>s.tradeId.includes(b.dataset.stat))))
     }
     $('findSummary').textContent=['findStatus','findListed','findCorrupt'].map(current).join(' · ')

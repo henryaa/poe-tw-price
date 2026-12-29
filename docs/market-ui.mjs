@@ -217,6 +217,7 @@ export class MarketPanel{
     top.append(node('strong',base+' · '+sheet.kind+' · 物等 '+(sheet.lvl||'未知')),node('b',cap),
       note('辨識機制 · '+(summary.states.join('、')||'未見特殊標記')))
     if(summary.locked)top.append(node('div','偵測到汙染、鏡像或聖化，不能依一般裝備空位判斷可否加工。','warning'))
+    if(this.forge)top.append(button('進入天工 · 規劃打造',()=>{this.close();this.forge.open(currentText)},'fgMain'))
     this.body.append(top)
     if(summary.groups.length){
       const box=node('details')
