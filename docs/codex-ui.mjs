@@ -1,5 +1,8 @@
 import {$,button,choices,node,showDialog} from './ui.mjs'
 import {english} from './locale.mjs'
+import {international} from './realm.mjs'
+import {expandDrops} from './codex-valuables.mjs'
+import {valuables} from './codex-prices-ui.mjs'
 import {damage,findAffinity,kinds,scopes,searchDrops,selectedTalents,types} from './codex.mjs'
 
 const tr=(tw,en)=>english?en:tw
@@ -22,7 +25,12 @@ function input(label,type='search'){
   el.setAttribute('aria-label',label)
   return el
 }
-let pending
+let pending,dropFiles
+const supplement=()=>dropFiles??=Promise.all(['codex-unique','codex-tw-prices'].map(async name=>{
+ const r=await fetch(new URL('./data/'+name+'.json',import.meta.url))
+ if(!r.ok)throw Error('codex')
+ return r.json()
+})).catch(e=>{dropFiles=null;throw e})
 export function loadCodex(){
   return pending??=fetch(new URL('./data/codex.json',import.meta.url)).then(res=>{
     if(!res.ok)throw Error('codex')
@@ -55,7 +63,7 @@ function drops(box,data,state,affinity){
   const list=div('cxList'),summary=div('cxSummary')
   const groups=new Map(data.groups.map(g=>[g.key,g]))
   const m=data.meta
-  box.append(bar,summary,list,note('PoE2Lab · '+m.revision.slice(0,7)+' · '+m.updated+' · '+tr('社群紀錄，非官方機率。保底池內機率只計該池，須符合指定條件。＊台服名稱待核。','Community records. Pool estimates apply only within that pool. Guarantees require the stated conditions (TW).')))
+  box.append(bar,summary,list,note('PoE2Lab · '+m.revision.slice(0,7)+' · PoE2DB · '+tr('台服交易清單。社群紀錄，非官方機率。保底池內機率只計該池。＊台服名稱待核。','TW catalog. Community estimates. Pool rates only apply within the specified pool.')))
   function draw(){
     const rows=searchDrops(data,{query:query.value,group:group.value,category:category.value,mode:mode.value})
     const selected=groups.get(group.value)
@@ -316,8 +324,15 @@ export function installCodex(state,gear){
     const tabs=div('cxTabs'),pages=[]
     try{
       const data=await loadCodex()
+      const [patch,snapshot]=await supplement()
+      const extended=expandDrops(data,patch)
       if(!dialog.open||!heading.isConnected)return
-      const views=[b=>drops(b,data,state,()=>choose(1)),b=>affinities(b,data),b=>calculator(b,data,gear.profile)]
+      const views=[b=>drops(b,extended,state,()=>choose(1)),b=>affinities(b,data),b=>calculator(b,data,gear.profile)]
+      const labels=[tr('掉落圖鑑','Drops'),tr('親和','Affinities'),tr('傷害乘區','Damage')]
+      if(!international){
+        labels.push(tr('傳奇 ＞ 10 D','Uniques > 10 D'))
+        views.push(b=>valuables(b,extended,state,snapshot))
+      }
       function choose(i){
         pages.forEach((p,n)=>{
           p.hidden=n!==i
@@ -325,7 +340,7 @@ export function installCodex(state,gear){
         })
         if(!pages[i].childElementCount)views[i](pages[i])
       }
-      for(const [i,t] of [tr('掉落圖鑑','Drops'),tr('親和','Affinities'),tr('傷害乘區','Damage')].entries()){
+      for(const [i,t] of labels.entries()){
         const b=button(t,()=>choose(i))
         tabs.append(b)
         pages.push(div('cxPage'))

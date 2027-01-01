@@ -26,7 +26,10 @@ function locate(data,base){
     for(const [tw,info] of aliases)if(info)names.set(tw,info)
     cache.set(data,names)
   }
-  return cache.get(data).get(base.trim())
+  const name=base.trim()
+  // 同一件 FourBodyDexInt11VerisiumUnique1 改名，特殊池仍以舊版 PoB 名稱索引。
+  return cache.get(data).get(name)||(['符煉制裁者外衣','Runemastered Reckoner Jacket'].includes(name)?
+   cache.get(data).get('Runemastered Torment Jacket'):undefined)
 }
 
 function part([tradeId,aliases,en,bounds]){

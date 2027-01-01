@@ -109,6 +109,7 @@ async function run(browser,native){
   const j=await last('exchangeValue')
   await deliver(j)
   await click('.trend summary')
+  assert.match(await $('#exchangeValue').innerText(),/24h 分時成交價中位數.*24\/24/)
   assert.ok((await $('.trend svg').boundingBox()).height>50)
   await $('.trend input').press('Home')
   assert.match(await $('.trend .labNote').first().innerText(),/640 Ex/)

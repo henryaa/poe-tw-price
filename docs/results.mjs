@@ -215,7 +215,7 @@ export class Results {
     if(game===2&&op==='exchange'&&query.body.query.want?.length===1){
       const id=this.sequence
       this.currencyJob={id,tag:query.body.query.want[0],league}
-      send({action:'exchangeValue',id,game,league,includeChance:this.currencyJob.tag==='chance'})
+      send({action:'exchangeValue',id,game,league,includeChance:this.currencyJob.tag==='chance',currencyTag:this.currencyJob.tag})
     }
     this.chosen=''
     this.retries=0
@@ -455,7 +455,8 @@ export class Results {
     const follow=watch?null:this.watch?.fromRow(row)
     const where=watch?node('small','PoE '+watch.game+' · '+watch.league+' · '+watch.title,'watchedScope'):null
     const books=listingBooks(row.item,watch?.game||this.query?.game)
-    $('detailBody').replaceChildren(...[where,sellerBadge(row),itemDetails(row.item),books,locate,action,follow].filter(Boolean))
+    const trial=!watch&&this.forgeButton?.(row,this.query)
+    $('detailBody').replaceChildren(...[where,sellerBadge(row),itemDetails(row.item),books,locate,action,trial,follow].filter(Boolean))
     showDialog('detail');$('detail').scrollTop=0
   }
   render(res,cached=false){

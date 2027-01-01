@@ -1,10 +1,17 @@
-# 星衡 v2.0.0《天工》
+# 星衡 v2.1.0《衡潮》
 
-查價、換裝與打造試算。PoE 2 台服繁中新增「更多 → 天工 · 裝備打造」。貼入進階物品說明，選好想保留和補上的詞綴，即可比較半成品、材料、失手補救及直接買成品的費用。查詢掛單請使用 Windows 版，網頁版可試用範例、手填行情及開啟交易站。
+PoE 2 台服繁中可以在「找裝備」和「天工」之間帶入條件，直接比較買成品與自己打造的花費。Windows 版能查掛單，網頁版可以試用範例、手填價格及開啟交易站。
 
-[Windows 安裝版](https://github.com/henryaa/poe-tw-price/releases/download/v2.0.0/XingHeng-Setup-x64.exe) · [免安裝 ZIP](https://github.com/henryaa/poe-tw-price/releases/download/v2.0.0/XingHeng-win-x64.zip) · [開啟天工](https://henryaa.github.io/poe-tw-price/#forge) · [打造教學](https://henryaa.github.io/poe-tw-price/manual/#forge) · [離線手冊](https://github.com/henryaa/poe-tw-price/releases/download/v2.0.0/XingHeng-Manual-v2.0.0.pdf)
+[Windows 安裝版](https://github.com/henryaa/poe-tw-price/releases/download/v2.1.0/XingHeng-Setup-x64.exe) · [免安裝 ZIP](https://github.com/henryaa/poe-tw-price/releases/download/v2.1.0/XingHeng-win-x64.zip) · [開啟天工](https://henryaa.github.io/poe-tw-price/#forge) · [打造教學](https://henryaa.github.io/poe-tw-price/manual/#forge) · [離線手冊](https://github.com/henryaa/poe-tw-price/releases/download/v2.1.0/XingHeng-Manual-v2.1.0.pdf)
 
-Windows v1.8.8 至 v1.9.1 可從「更多 → 直接更新」升級，再按「重新啟動新版」。舊版會保留。星衡不會替你消耗通貨、購買或私訊。
+Windows v1.8.8 至 v2.0.0 可從「更多 → 直接更新」升級，再按「重新啟動新版」。舊版會保留。星衡不會替你消耗通貨、購買或私訊。
+
+## 衡潮
+
+1. **先選詞，再選 T 級。** 在「更多 → 天工 · 裝備打造」貼入進階物品說明，點選想要的詞綴，展開後對照可選階級、數值和相對權重。選 T2 時，T1 也算達標。可一鍵保留已達標詞，再按「比較權重」看單手命中與失詞風險。預兆、催化、標記與揭露的推估條件見各項說明及 [資料來源](NOTICE.md)。
+2. **買還是做？** 在「找裝備」按「帶入天工」，選好底材和物等，確認可對應的單條目標。總面板、上限及交易限制仍留在原搜尋。Windows 版也可從稀有掛單明細進入預演。天工內按「用目標找裝備」可回填交易條件。交易站以數值搜尋，同碼可能合計，購買前請核對實物階級。
+3. **高價傳奇。** 「更多 → 掉落與天賦 → 傳奇 ＞ 10 D」依台服名稱和底材區分 826 組傳奇，分開顯示掉落、兌換或鍛造來源。以已鑑定、未汙染、可交易的前十筆掛單為樣本，同賣家只留最低價。至少三位賣家的中位掛價超過 10 D 才列入。樣本少或幣別不齊另列待核。網頁版顯示快照，Windows 版可按聯盟更新。價格依標示時間，不保證成交。
+4. **通貨怎麼算？** 有可核對的台服分時資料時，取最近 24 個已結束小時內的成交匯率中位數，每個有量時段計一次。最少需要三個有效時段，不補空值。資料不足時顯示實際採用的單小時、日表彙總或掛單。逐筆成交價並未公開。可在 Windows 單件查價查看來源、時段和成交量。
 
 在「找裝備 → 指定條件 → 最近選過」點詞旁的 ×，即可單獨移除這筆紀錄。已選條件與已填數值會保留。再次選用仍會加入最近紀錄。台服與國際服、一代與二代分開保存。
 
@@ -199,7 +206,7 @@ Windows 版需要 .NET Framework 4.8 與 WebView2。免安裝版請完整解壓�
 
 [下載 Windows 安裝版](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-Setup-x64.exe)　·　[免安裝 ZIP](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-win-x64.zip)　·　[手機與電腦網頁版](https://henryaa.github.io/poe-tw-price/)　·　[發行紀錄與校驗檔](https://github.com/henryaa/poe-tw-price/releases/latest)
 
-**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[v2.0.0 離線 PDF](https://github.com/henryaa/poe-tw-price/releases/download/v2.0.0/XingHeng-Manual-v2.0.0.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
+**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[v2.1.0 離線 PDF](https://github.com/henryaa/poe-tw-price/releases/download/v2.1.0/XingHeng-Manual-v2.1.0.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
 
 第一次使用可從[第一件裝備查價](https://henryaa.github.io/poe-tw-price/manual/#price)開始。想買裝備時，可先[直接找裝備](https://henryaa.github.io/poe-tw-price/manual/#finder)，再看[詞綴 T 級](https://henryaa.github.io/poe-tw-price/manual/#tiers)、[定位購買](https://henryaa.github.io/poe-tw-price/manual/#buy)、[預算追價](https://henryaa.github.io/poe-tw-price/manual/#watch)和[換裝比較](https://henryaa.github.io/poe-tw-price/manual/#compare)。
 
@@ -297,7 +304,7 @@ Select **EN** in the main window or **… → English** on narrow screens. Choos
 
 [官方通貨交換資料](https://www.pathofexile.com/developer/docs/reference#currencyexchange)按小時彙整。星衡讀取流亡 2 編年史的台服[崇高石](https://poe2db.tw/tw/Economy_exalted)及[神聖石](https://poe2db.tw/tw/Economy_divine)成交表，兩份表共用快取，正常情況下最多 5 分鐘，跨整點更新。只在能確認台服當季普通聯盟時顯示。標準、專家、私人聯盟及來源不足時，仍可看原本的掛價。
 
-D、C、Ex 優先列最近完整小時，其餘有資料的通貨採近 24 小時的交易對比值。兩份表都有資料時，先把成交量折回物品數量，採用交易量較大的那一對。顯示的成交量以原表幣別為單位。請留意台灣時間、成交量與時段，實際能換到的比率仍以遊戲內當下買賣盤為準。星衡不會代為下單。
+《衡潮》優先使用最近 24 個完整小時內有成交的分時匯率中位數。D、C 和機會石使用對 Ex 的分時圖，Ex 對 D 取倒數。查單件通貨時，若有對應的台服交易對，會嘗試核對該品項的兩側成交量及匯率方向。可用時段不足或資料無法核實時，依畫面標示採單小時或 24 小時彙總。批次查價不會為每項材料分別讀取分時圖，只有日表的項目會標示彙總。日表有兩種計價幣時，折回物品數量比較成交量。遊戲內實際能換到的比率仍取決於當下買賣盤。
 
 ## v1.6.2《流雲》鎖定後移動浮窗
 
@@ -353,7 +360,7 @@ D、C、Ex 優先列最近完整小時，其餘有資料的通貨採近 24 小�
 
 1. Windows 10 或 11 x64 需有 .NET Framework 4.8 與 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。兩種下載檔都未簽章，建議先比對發行頁 `SHA256SUMS.txt`。
 2. 安裝後可在星衡「更多 → 設定 → 解除安裝」確認版本與路徑，或先關閉星衡，再從 Windows「已安裝的應用程式」選擇該版本。設定、追價、其他版本、自訂檔案與修改過的說明文件均保留。免安裝版請關閉後自行移除解壓縮的程式檔。
-3. 安裝版可選位置，會建立 `XingHeng\v2.0.0`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
+3. 安裝版可選位置，會建立 `XingHeng\v2.1.0`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
 4. 選好 PoE 1 或 PoE 2 及台服聯盟。桌面版會載入聯盟清單，失敗時使用內建清單。兩代分別保留聯盟偏好，網頁版可手動輸入新聯盟名稱。
 5. 將游標移到遊戲物品上按 **Ctrl + D**。若遊戲有不同執行權限或使用獨佔全螢幕，可改用視窗化，或在遊戲按 **Ctrl + C** 再回星衡按 **Ctrl + V**。二代建議用 **Ctrl + Alt + C** 複製進階說明。直接輸入繁中全名也能查價。
 

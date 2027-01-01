@@ -1,4 +1,4 @@
-import {exchangeBook,exchangeNote} from './exchange.mjs'
+import {exchangeBook,exchangeNote,periodLabel} from './exchange.mjs'
 import {priced,unitRate} from './market-tools.mjs'
 import {shortCoin} from './board.mjs'
 import {international} from './realm.mjs'
@@ -391,7 +391,7 @@ export class Utilities{
       if(!item.s.bulk)return true
       const value=priced(q.book,item.s.tag,item.hit.quantity,q.unit)||priced(q.book,item.s.tag,item.hit.quantity,'')
       if(!value)return true
-      this.runePrice(item,value.amount,value.unit,exchangeNote(value.deal),value.deal.period==='hour'?'分時成交':'24h 成交')
+      this.runePrice(item,value.amount,value.unit,exchangeNote(value.deal),periodLabel(value.deal))
       q.count++
       return false
     })

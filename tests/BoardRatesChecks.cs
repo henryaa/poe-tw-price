@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Linq;
+using System.Globalization;
 using System.Reflection;
 using System.Web.Script.Serialization;
 
@@ -60,10 +62,59 @@ class BoardRatesChecks {
         Check(chance(ch,now).Contains("\"price\":24.7"),"機會石讀取獨立的完整分時成交");
         Check(chance(ch.Replace("36.9","0.2"),now)=="[]"&&chance(ch.Replace("TW Realm","Global"),now)=="[]","拒絕無法核對方向或異服機會石成交");
         Check(chance(ch,now.AddHours(4))=="[]"&&chance(ch.Replace("\"10\"","\"0\""),now)=="[]","拒絕過期或零成交機會石");
-        if(args.Length==4){
+        var currency=trade.GetMethod("ParseCurrencyHours",flags);
+        var known=trade.GetMethod("KnownCurrency",flags);
+        Func<string,string,int,object[]> book=(tag,price,count)=>(object[])day.Invoke(null,new object[]{
+            title+pair("1",tag,price,"exalted").Replace("1,234 ",count+" ")+"</table>","exalted",now});
+        var labels=Enumerable.Range(0,26).Select(n=>now.AddHours(n-25).ToString("yyyy-MM-dd HH':00:00 GMT+8'",CultureInfo.InvariantCulture)).ToArray();
+        Func<double,string,int,string> page=(rate,price,count)=>
+            "<title>Economy_aug - TW</title><h5 class=\"card-header\">增幅石 /2 </h5><a>TW Realm Economy</a>"+
+            ".setOption("+json.Serialize(new{
+                title=new {text="增幅石 <-> 崇高石 hour"},xAxis=new[]{new {data=labels},new {data=labels}},
+                series=new object[]{new {name="rate",data=labels.Select((l,i)=>i==25?99:rate).ToArray()},
+                    new {name="volume traded",data=labels.Select(l=>4).ToArray()}}
+            })+");<table><th>24h Value</th><th>24h volume traded</th>"+
+            pair(price,"exalted","1","aug").Replace("1,234 <a href=\"Economy_exalted",count+" <a href=\"Economy_aug")+"</table>";
+        Func<string,object[],string> parse=(h,b)=>json.Serialize(currency.Invoke(null,new object[]{h,"aug",b,now}));
+        var direct=page(2,"2",96);
+        var basis=book("aug","2",192);
+        string output=parse(direct,basis);
+        Check(output.Contains("\"coin\":\"aug\"")&&output.Contains("\"unit\":\"exalted\"")&&
+            output.Contains("\"volumeUnit\":\"aug\"")&&output.Contains("\"price\":2,")&&
+            !output.Contains("\"price\":99")&&output.Split(new[]{"\"time\":"},StringSplitOptions.None).Length==27,
+            "單件正向匯率、品項成交量與完整歷史，不含當前小時");
+        Check(parse(page(4,"0.25",92),book("aug","0.25",23)).Contains("\"price\":0.25,"),
+            "反向換算與符合 23 個完整時段的日表");
+        var highPage=direct.Replace("崇高石","神聖石").Replace("Economy_exalted","Economy_divine");
+        var highBook=(object[])day.Invoke(null,new object[]{(title+pair("1","aug","2","exalted").Replace("1,234 ","192 ")+"</table>")
+            .Replace("Exalted_Orb","Divine_Orb").Replace("Economy_exalted","Economy_divine"),"divine",now});
+        Check(parse(highPage,highBook).Contains("\"unit\":\"divine\""),"允許神聖石計價");
+        var sparse=page(2,"2",100).Replace(labels[1],labels[0]).Replace("[4,4,4,","[4,4,12,");
+        var combined=sparse.Substring(0,sparse.IndexOf("<table>",StringComparison.Ordinal))+
+            highPage.Replace("</table>",sparse.Substring(sparse.IndexOf("<tr>",StringComparison.Ordinal)));
+        Check(parse(combined,book("aug","2",200).Concat(highBook).ToArray()).Contains("\"unit\":\"divine\""),
+            "同一品項兩個交易對優先使用近一天有更多時段的分時圖");
+        Check(parse(page(1,"1",96),book("aug","1",96))=="[]"&&parse(page(3,"2",96),basis)=="[]",
+            "雙向皆吻合或皆不吻合時不推定方向");
+        Check(parse(page(2,"2",94),book("aug","2",188))=="[]"&&parse(direct,book("aug","2",180))=="[]"&&
+            parse(page(2,"1",96),basis)=="[]","拒絕分時累計量、兩側成交量或日表匯率矛盾");
+        Check(parse(direct.Replace("TW Realm","Global"),basis)=="[]"&&parse(direct.Replace("Economy_aug -","Economy_regal -"),basis)=="[]"&&
+            parse(direct.Replace("增幅石 /","其他 /"),basis)=="[]"&&parse(direct+direct,basis)=="[]","拒絕異服、錯頁、標題不符及重複圖表");
+        Check(parse(direct.Replace("GMT+8","GMT+0"),basis)=="[]"&&
+            json.Serialize(currency.Invoke(null,new object[]{direct,"aug",basis,now.AddHours(5)}))=="[]","拒絕時區不明或過期分時");
+        Check(new[]{"","../aug","aug?x","aug\n","Aug","regal","chaos","divine","exalted","chance"}.All(tag=>
+            !(bool)known.Invoke(null,new object[]{tag,basis}))&&!(bool)known.Invoke(null,new object[]{"chaos",book("chaos","2",192)})&&
+            (bool)known.Invoke(null,new object[]{"aug",basis}),"只允許日表已驗證品項，不增加核心通貨查詢");
+        if(args.Length>=4){
             var live=chance(File.ReadAllText(args[3]),DateTimeOffset.Parse(args[2]));
             Console.WriteLine(live);
             Check(live.Contains("\"coin\":\"chance\""),"台服實際機會石分時圖可讀取");
+        }
+        if(args.Length==5){
+            var at=DateTimeOffset.Parse(args[2]);
+            var raw=day.Invoke(null,new object[]{File.ReadAllText(args[1]),"exalted",at});
+            var live=currency.Invoke(null,new object[]{File.ReadAllText(args[4]),"aug",raw,at});
+            Check(json.Serialize(live).Contains("\"coin\":\"aug\""),"台服實際增幅石雙側成交量與分時可核對");
         }
         if(args.Length>1){
             var data=read(File.ReadAllText(args[1]),args.Length>=3?DateTimeOffset.Parse(args[2]):DateTimeOffset.UtcNow);

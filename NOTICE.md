@@ -80,6 +80,8 @@ Windows 版的傳奇跨服比價使用 [POE2 Scout](https://poe2scout.com/) 的�
 
 一般詞池及精髓、褻瀆候選取自 [Path of Building Community PoE2 v0.26.0](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/tag/v0.26.0) 的 Data/ModItem.lua、Data/Essence.lua、Data/ModVeiled.lua 與底材資料。沿用 licenses/path-of-building.MIT。遊戲資料權利歸 Grinding Gear Games。tools/forge_pool.py 和 tools/forge_special.py 讀取經雜湊核對的現有壓縮檔生成獨立快照。
 
+《簡鍊》單手情境依[預兆效果](https://poe2db.tw/tw/Omen)和[共用標籤實例](https://mobalytics.gg/poe-2/profile/lolcohol/guides/omen-crafting-path-of-exile-2)推算。大幅提升採依序重抽，大幅廢止假設可移除詞的兩兩組合等機率。20% 品質的催化倍率參考 [ExileDesk 整理的模型](https://exiledesk.com/en/blog/catalysing-exaltation-multiplier/)。戒指末格揭露參考 [CraftGaz 的 0.5 版 563 次紀錄](https://craftgaz.com/guides/desecration/)及[原始統計](https://www.reddit.com/r/PathOfExile2/comments/1uslcts/)，只取分組計數，並假設古老鎖骨的選項數分布與保存良好的鎖骨相同。上述試算均非官方公布機率。
+
 規則比對參考 [精髓](https://poe2db.tw/tw/Essence)、[褻瀆](https://poe2db.tw/tw/Desecrated_Modifiers)、[鮮血標記](https://poe2db.tw/tw/Bloodmarks)、[破裂](https://poe2db.tw/tw/Fractured_Modifiers)、[預兆](https://poe2db.tw/tw/Omen)、[通貨詞等](https://poe2crafting.com/guides/poe2-greater-perfect-orbs)。普通詞池的社群權重另見下節。示範流程參考[做裝仙人教學](https://www.bilibili.com/video/BV1Av1ZzeEXv/)，未封裝原影片或其圖像。
 
 ## 《衡準》社群權重
@@ -99,3 +101,9 @@ tools/forge_pool.py 與 tools/forge_weights.py 只讀本機核對過的輸入，
 ## 《熔星》賽季與特殊工藝
 
 血鍛與賽季精髓交叉核對 [PoB 2 v0.28.0 的 ModBloodmarked.lua](https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/blob/v0.28.0/src/Data/ModBloodmarked.lua)、CoE 2 1.0.1.1 詞綴與部位資料及台服詞庫。套用前述第三方權利限制，未包含整站快照。規則參照[熔爐標記](https://poe2db.tw/tw/Forgemarks)、[血鍛](https://poe2db.tw/tw/Bloodmarks)、[詞綴數量變動](https://poe2db.tw/tw/Changes_to_Allowed_Modifier_Count)、[特殊通貨](https://poe2db.tw/tw/Stackable_Currency)和[催化劑](https://poe2db.tw/tw/Catalysts)。詳細來源見 forge-season.mjs 與 forge-crafts.mjs。社群權重無法證明賽季抽取的實際分布。
+
+## 《星鑑》傳奇掉落與報價
+
+傳奇條目依 [台服物品表](https://pathofexile.tw/api/trade2/data/items)、[編年史](https://poe2db.tw/tw/Unique_item)、[符文鍛造](https://poe2db.tw/tw/Runeforging)及 PoE2Lab 校對，差異表與來源見 docs/data/codex-unique.json 和 tools/codex_unique.py。符文探求者之喚另參考 [Dreamcore 的探險任務說明](https://mobalytics.gg/poe-2/profile/dreamcore/guides/poe-2-how-to-craft-runeseeker-s-call)。無法核實的取得方式及掉率保留未知。
+
+此版封裝 [台服交易站](https://pathofexile.tw/trade2/search/poe2) 瓦爾克拉斯征服者聯盟 826 組傳奇名稱與底材的分批查詢摘要，只含品名、底材、時間、價格統計與樣本狀態。未收錄原始掛單、交易身分或連絡資訊。每組取首批最多 10 筆已鑑定、未汙染、可交易報價，每位賣家只計最低掛價。至少三位賣家、幣別可換算且中位數嚴格超過 10 神聖石才列入高價區。樣本涵蓋有限，不能當作完整市場或成交價。Windows 版可在圖鑑內自行更新，換算依台服交換行情。

@@ -78,6 +78,16 @@ test('使用完整小時的神聖石成交價折算材料，排除當前未完�
   assert.equal(q.神聖石.price,600)
   assert.match(q.富豪石.source,/1 D = 600 Ex/)
 })
+test('只查單項材料時傳遞通貨代碼，交易對分時歷史優先於日表',async t=>{
+  const h=3600000,end=Math.floor(Date.now()/h)*h
+  const history=Array.from({length:24},(_,i)=>({time:end-(i+1)*h,volume:20,price:i+1}))
+  const hourly=[{coin:'regal',unit:'exalted',volumeUnit:'regal',...history[0],history}]
+  const jobs=desktop(t,(job,emit)=>emit({...day(job,[rate('regal',400)]),hourly}))
+  const q=await fetchForgePrices(context(),['富豪石'])
+  assert.equal(jobs[0].currencyTag,'regal')
+  assert.equal(q.富豪石.price,12.5)
+  assert.match(q.富豪石.source,/分時成交價中位數.*24\/24/)
+})
 
 test('成交已過期時按指定聯盟查 Ex 掛單，忽略無關回覆、負賣家與無庫存，同賣家取最低單價',async t=>{
   const jobs=desktop(t,(job,emit)=>{

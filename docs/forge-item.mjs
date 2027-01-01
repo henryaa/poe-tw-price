@@ -57,7 +57,8 @@ export function readForgeItem(raw,data,special,baseHint){
  const base=bases.includes(title)?title:baseHint&&bases.includes(baseHint)?baseHint:data.bases[title]?.[0]||
    (rarity==='magic'&&bases.filter(b=>title.includes(b)).sort((a,b)=>b.length-a.length)[0])
  if(!base||!bases.includes(base))throw Error('找不到唯一支援的繁中底材。')
- const type=Object.values(special.bases).find(x=>x[0]===base)?.[1]
+ const type=Object.values(special.bases).find(x=>x[0]===base)?.[1]||
+  (base==='符煉制裁者外衣'?data.bases['Runemastered Reckoner Jacket']?.[2]:undefined)
  const pool=forgePool(data,base,level),spec=forgeSpecial(special,base,level)
  if(!pool.length)throw Error('此底材沒有一般詞池。')
  const genesis=forgePool(data,base,level,true),season=seasonMods(type,level,base)

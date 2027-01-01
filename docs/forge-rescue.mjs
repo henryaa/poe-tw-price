@@ -143,6 +143,7 @@ export function rescueRoutes(s,pool,prices={}){
    const targets=wants.filter(g=>hits.some(m=>fits(m,g))).map(g=>g.text||g.label||g.group)
    add(needs,weight/sum,comment+'目標 '+targets.join(' 或 ')+'，階級權重 '+weight+' / '+sum+'。',
     (s.equal?'等權對照。':draws.some(m=>m.manual)?'自訂權重。':'')+warning)
+   Object.assign(rows.at(-1),{hitWeight:weight,sum})
    // 僅剩一詞，且僅在新詞仍是唯一最低時續作。每次移除後重回相同的詞池。
    if(currency==='混沌石'&&goals.filter(g=>!mods.some(m=>fits(m,g))).length===1){
     const threshold=Math.min(...left.filter(m=>!m.fracture).map(m=>m.level))

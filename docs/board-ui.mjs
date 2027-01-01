@@ -2,7 +2,7 @@ import {scaleMark} from './value-ui.mjs'
 import {international} from './realm.mjs'
 import {$,button,choices,go,native,node,send,setText,showDialog,toast} from './ui.mjs'
 import {publicLink} from './analysis.mjs'
-import {exchangeLabel,exchangeNote,exchangeSource} from './exchange.mjs'
+import {exchangeLabel,exchangeNote,exchangeSource,periodLabel} from './exchange.mjs'
 import {cropGrid,matchingGrid,recognitionIndex,rememberGrid,sameGridContent,scanBoard} from './board-vision.mjs'
 import {ScanQueue,measureCoins,spotName,priceItem,labelCoin,ratesFor,lineFor,rankings,rateBook,readPrices,shortCoin,equivalents,boardExtremes,uniqueTasks,validateQuantity} from './board.mjs'
 
@@ -320,12 +320,12 @@ export class BoardPanel {
       const r=sources.get(k)
       if(!r)return '缺匯率'
       if(r.kind==='manual')return example?'示意':'手填'
-      return (r.kind==='hourly'?'分時 ':r.kind==='day'?'24h 成交 ':'掛單 ')+at(r.time)
+      return (r.kind==='median24'?'24h 分時中位 ':r.kind==='hourly'?'單小時 ':r.kind==='day'?'24h 成交彙總 ':'掛單 ')+at(r.time)
     }
     const detail=codes.map(k=>{
       const t=sources.get(k)
       const desc=label(k)
-      const info=t?.kind==='hourly'?'編年史台服 '+at(t.time,true)+'–'+at(t.time+3600000)+' 成交':
+      const info=t?.kind==='median24'?exchangeNote(t):t?.kind==='hourly'?'編年史台服 '+at(t.time,true)+'–'+at(t.time+3600000)+' 成交':
         t?.kind==='day'?'編年史台服 24h 成交 · '+shortCoin(t.unit)+' · '+at(t.time,true)+' 讀取':
         t?.kind==='listing'?'台服掛單 '+at(t.time,true)+' · '+t.count+' 位賣家':desc
       return shortCoin(k)+'　'+info
@@ -417,7 +417,7 @@ export class BoardPanel {
       '依首批有效掛單換算高低價，非成交價。中位數每位賣家只計最低價。'+(total?'整疊依核對數量計算。':'單件價不含金幣或貢品。'):'Windows 版可自動查整頁掛單並排序。圖示只能辨識外觀，請核對原件。'
     if(mode==='exchange'&&!pending){
       $('boardFoot').textContent=(this.results.some(r=>r.exchange)?
-        '通貨按交換成交參考排序，匯率優先採用分時成交。':'此頁暫無台服通貨成交參考。')+
+        '通貨按交換成交參考排序，優先採用 24h 分時成交價中位數。':'此頁暫無台服通貨成交參考。')+
         '高低價只計掛單。其他項目依最高掛價排列。'
     }
     const list=$('boardList'),pos=list.scrollTop
@@ -461,7 +461,7 @@ export class BoardPanel {
       description.append(node('small',[l.type,mode==='median'&&q?'中位 '+number(q.amount)+' '+shortCoin(q.unit):sample,
         q?.others.length?'另有未換算':''].filter(Boolean).join(' · ')))
       if(exchange){
-        const tag=exchange.deal.period==='hour'?'分時成交':'24h 成交'
+        const tag=periodLabel(exchange.deal)
         const value=node('small',tag+' ≈ '+number(exchange.value)+' '+shortCoin(exchange.unit),'boardDeal')
         value.title=exchangeNote(exchange.deal)
         description.append(value)

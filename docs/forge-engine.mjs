@@ -89,7 +89,7 @@ function draw(pool,mods,side,min,cap,wants,boost){
   if(g){hit+=weight;hits.set(g,(hits.get(g)||0)+weight)}
  }
  if(!sum||!Number.isFinite(sum))return
- return {sum,hit:hit/sum,rows,cdf,hits:[...hits].map(([goal,w])=>({goal,p:w/sum}))}
+ return {sum,hit:hit/sum,hitWeight:hit,rows,cdf,hits:[...hits].map(([goal,w])=>({goal,p:w/sum}))}
 }
 function pick(d,rng){
  let lo=0,hi=d.cdf.length-1,r=rng()*d.sum

@@ -26,17 +26,34 @@ class ForgeChecks {
    await web.ExecuteScriptAsync("document.querySelector('#forgeClose').click()");
    await Task.Delay(200);
   }
-  await web.ExecuteScriptAsync("document.querySelector('#navToggle').click();document.querySelector('#openForge').click()");
+  await web.ExecuteScriptAsync("document.querySelector('#navToggle').click();document.querySelector('#openCodex').click()");
+  await Wait("document.querySelectorAll('#codex .cxTabs button').length===4");
+  await web.ExecuteScriptAsync("document.querySelectorAll('#codex .cxTabs button')[3].click()");
+  await Wait("document.querySelector('.cxQuoteSummary')?.textContent.includes('826') && [...document.querySelectorAll('.cxUnique')].some(x=>x.innerText.includes('魔血'))");
+  Console.WriteLine("PASS embedded TW unique drops over 10 D");
+  if(Array.IndexOf(Environment.GetCommandLineArgs(),"--dropQuote")>=0){
+   await web.ExecuteScriptAsync("[...document.querySelectorAll('.cxUnique button')].find(x=>x.textContent==='查價'&&x.closest('.cxUnique').innerText.includes('魔血')).click()");
+   await Wait("!document.querySelector('.cxQuoteSummary + small')?.textContent.includes('正在核對') && document.querySelector('.cxQuoteSummary + small')?.textContent.length>0");
+   Console.WriteLine(await web.ExecuteScriptAsync("document.querySelector('.cxQuoteSummary + small').textContent"));
+  }
+  await web.ExecuteScriptAsync("document.querySelector('#codex .heading button').click();document.querySelector('#openForge').click()");
   await Wait("document.querySelector('#forgePaste')");
-  await web.ExecuteScriptAsync("document.querySelector('.fgWork button').click()");
+  await web.ExecuteScriptAsync("document.querySelector('.fgTermName').click()");
+  await Wait("document.querySelector('.fgRanks button[data-tier]') && document.querySelector('.fgCard').innerText.includes('0 / 0')");
+  Console.WriteLine("PASS select stat before tier");
+  await web.ExecuteScriptAsync("[...document.querySelectorAll('.fgWork button')].find(x=>x.textContent==='影片戒指範例').click()");
   await Wait("document.querySelector('.fgCard').innerText.includes('2 / 6')");
+  await Wait("document.querySelector('.fgQuick')?.innerText.includes('1.971%')");
   Console.WriteLine("PASS embedded ring 2/6");
   await web.ExecuteScriptAsync("document.querySelectorAll('#forgeTabs button')[1].click()");
   await Wait("document.querySelector('.fgHero')?.innerText.includes('崇高石')");
   await Wait("document.querySelector('.fgWeightSource').innerText.includes('200 / 200') && document.querySelector('.fgHero').innerText.includes('1.971%')");
   Console.WriteLine("PASS advice + 200/200 + 1.971%");
+  await web.ExecuteScriptAsync("document.querySelector('.fgMethodOdds > summary').click()");
+  await Wait("document.querySelector('.fgMethodOdds')?.innerText.includes('大幅提升之兆')");
+  Console.WriteLine("PASS additional weighted methods");
   if(quote){
-   await web.ExecuteScriptAsync("[...document.querySelectorAll('.fgList button')].find(x=>x.firstElementChild.innerText==='高階崇高石').click();document.querySelectorAll('#forgeTabs button')[2].click();[...document.querySelectorAll('.fgWork button')].find(x=>x.innerText==='只更新本手').click()");
+   await web.ExecuteScriptAsync("[...document.querySelectorAll('.fgList button')].find(x=>x.querySelector('.fgRoute span')?.innerText==='高階崇高石').click();document.querySelectorAll('#forgeTabs button')[2].click();[...document.querySelectorAll('.fgWork button')].find(x=>x.innerText==='只更新本手').click()");
    await Wait("document.querySelector('#forgeMsg')?.innerText.includes('本次取價')");
    Console.WriteLine(await web.ExecuteScriptAsync("document.querySelector('#forgeMsg').innerText+' '+[...document.querySelectorAll('.fgPrice')].find(x=>x.innerText.startsWith('高階崇高石')).innerText"));
    Console.WriteLine(await web.ExecuteScriptAsync("document.querySelector('.fgBill').innerText"));
@@ -45,7 +62,7 @@ class ForgeChecks {
   await Wait("document.querySelector('#forgeMsg')?.innerText.includes('模擬完成')");
   Console.WriteLine("PASS worker");
   Console.WriteLine(await web.ExecuteScriptAsync("document.querySelector('.fgWork').innerText.slice(0,340)"));
-  await web.ExecuteScriptAsync("document.querySelectorAll('#forgeTabs button')[0].click();for(let i=0;i<2;i++)[...document.querySelectorAll('.fgWork button')].find(x=>x.innerText==='賽季重鑄範例').click()");
+  await web.ExecuteScriptAsync("document.querySelectorAll('#forgeTabs button')[0].click();document.querySelector('.fgWork summary').click();for(let i=0;i<2;i++)[...document.querySelectorAll('.fgWork button')].find(x=>x.textContent==='賽季重鑄範例').click()");
   await Wait("document.querySelector('.fgRecipes')?.innerText.includes('永恆金錠')");
   await web.ExecuteScriptAsync("[...document.querySelectorAll('.fgRecipes summary')].find(x=>x.innerText.includes('永恆金錠')).click();[...document.querySelectorAll('.fgRecipes details[open] button')].find(x=>x.innerText==='預演此結果').click()");
   await Wait("document.querySelector('.fgCard').innerText.includes('完美熔爐標記')");

@@ -83,22 +83,22 @@ const hour=3600000
 const validRate=n=>good(n)&&n>=.000001&&n<=1e9
 export const hourlyTask=league=>({op:'boardRates',job:{league},key:JSON.stringify([2,league,'boardRates']),
   title:'台服分時兌價',rate:'hourly'})
-// D、C 沿用掛單中位數。機會石在大宗常無掛單，優先用同聯盟完整分時成交。
+// 手填優先。分時資料足夠時，與單查、天工及圖鑑共用同一個 24h 成交價中位數。
 export function rateBook(cache,league,manual={},now=Date.now(),preferExchange=false){
   const rates=new Map([[baseCoin,1]]),sources=new Map()
   const market=cache.get(hourlyTask(league).key)
-  const history=market?.hourly||[]
+  const exchange=market?.exchange||market
   for(const task of ratesFor(league)){
     const k=task.rate,entry=cache.get(task.key)
     const q=entry?.prices?.find(p=>p.coin===baseCoin)
-    const last=history.find(p=>p?.coin===k&&validRate(p.price)&&good(p.volume)&&
-      Number.isSafeInteger(p.time)&&p.time%hour===0&&now-p.time>=hour&&now-p.time<3*hour)
-    // 只有機會石另採已核對的台服 24h 成交交易對，不把它當作掛單或分時成交。
-    const day=k==='chance'&&!last?exchangeQuote(market?.exchange,k,now):null
+    const deal=exchangeQuote(exchange,k,now)
+    const last=deal?.period==='hour'?deal:null
+    const day=deal?.period==='day'?deal:null
     const dayRate=day?.period==='day'?day.price*rates.get(day.unit):0
     const fallback=validRate(dayRate)?{price:dayRate,kind:'day',time:day.time,unit:day.unit}:null
     let info
     if(validRate(manual[k]))info={price:manual[k],kind:'manual'}
+    else if(deal?.period==='median24')info={...deal,kind:'median24'}
     else if((preferExchange||k==='chance')&&last)info={price:last.price,kind:'hourly',volume:last.volume,time:last.time}
     else if(preferExchange&&fallback)info=fallback
     else if(q?.count>=3&&validRate(q.price))info={price:q.price,kind:'listing',count:q.count,time:entry.time}
@@ -278,7 +278,7 @@ export class ScanQueue{
     const atChance=this.rest.findIndex(x=>x.task.rate==='chance')
     if(atChance>=0){
       const key=hourlyTask(this.rest[atChance].task.job.league).key
-      if(exchangeQuote(this.cache.get(key)?.exchange,'chance',this.clock())?.period==='hour')this.rest.splice(atChance,1)
+      if(['hour','median24'].includes(exchangeQuote(this.cache.get(key)?.exchange,'chance',this.clock())?.period))this.rest.splice(atChance,1)
     }
     if(!this.rest.length){
       this.stop(this.total?'查詢完成':'請先核對物品名稱。')

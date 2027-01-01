@@ -91,8 +91,6 @@
 .fgRecipes details[open]{background:#ad854508}
 #forge .fgLine label:has(input[type=number]){width:125px}
 @media(max-width:730px){
- #forgeTabs{display:grid;grid-template-columns:repeat(3,1fr)}
- #forgeTabs button{padding:7px 1px}
  .fgSteps{font-size:11px}
 }
 
@@ -105,9 +103,6 @@
 #forge .fgPick .fgRow>strong{font-size:18px}
 #forge .fgPick .fgMetric{background:#97866012}
 @media(max-width:730px){
- #forgeTabs{grid-template-columns:repeat(12,1fr)}
- #forgeTabs button{grid-column:span 3}
- #forgeTabs button:nth-child(n+5){grid-column:span 4}
  #forge .fgPick .fgGrid{grid-template-columns:1.4fr 1fr 1fr}
  #forge .fgPick .fgMetric{padding:5px}
  .fgPick,.fgScoutResult{padding:9px}
@@ -160,7 +155,6 @@
 #forge .fgForecastList button{line-height:1.65}
 #forge .fgForecastList button small{text-align:right}
 @media(max-width:730px){
- #forgeTabs button:nth-child(n+5){grid-column:span 3}
  #forge .fgProjection{padding:11px}
  #forge .fgProjection .fgGrid{grid-template-columns:repeat(3,minmax(0,1fr))}
  #forge .fgProjection .fgMetric{padding:5px}
@@ -209,3 +203,46 @@
  #forge .fgProjection .fgRow:has(button){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 #forge .fgRisk .fgMetric.fgLoss strong{color:#ffb28d}
+.fgPaste,.fgQuick,.fgMethod{display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}
+#forge .fgPaste textarea{min-height:48px;height:48px;padding:6px 10px;line-height:1.3}
+.fgQuick{background:linear-gradient(110deg,#273128,#1a1a17);border:1px solid #50614c;border-radius:6px;padding:10px 13px}
+.fgFilters{display:flex;gap:6px;flex-wrap:wrap}
+#forge :is(.fgFilters,.fgPaste,.fgQuick,.fgMethod) button{padding:5px 10px;font-size:13px}
+#forge .fgTier{font-size:0;flex:0 1 158px;gap:0}
+#forge .fgTier select{font-size:13px;padding:6px}
+#forge .fgList button .fgRoute{flex:1}
+#forge .fgList button .fgRoute small{max-width:none}
+#forge .fgList .fgMain .fgRoute small{color:#30230e}
+.fgMethod{padding:9px 10px;background:#c3a0600b;border-left:2px solid #866d47}
+#forge .fgMethodOdds{border-color:#907342}
+#forge .fgMethodOdds summary{font-weight:600}
+@media(max-width:730px){
+ #forgeTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+ #forgeTabs button{padding:6px 1px}
+ #forge .fgWork{gap:9px}
+ #forge .fgWork .fgList button{gap:6px;padding:7px}
+ #forge .fgList button small{min-width:0;max-width:40%}
+ #forge .fgTier{flex:1 1 135px}
+ #forge .fgLine:has(.fgTier) p{flex-basis:100%}
+}
+
+/* 選詞時只顯示詞名，展開後才對照可用階級。 */
+#forge .fgTerms{grid-template-columns:minmax(0,1fr);max-height:min(365px,49dvh);align-content:start;overflow-anchor:none}
+#forge .fgTermName{width:100%}
+#forge .fgTerms button small{min-width:0}
+#forge .fgTermName small:first-child{width:4em;color:var(--muted)}
+#forge .fgTermName small:last-child::after{content:' ▾'}
+#forge .fgTermName[aria-expanded=true]{background:#28413780;border-color:#528977;color:#a6ebce}
+#forge .fgTermName[aria-expanded=true] small:last-child::after{content:' ▴'}
+#forge .fgRanks{display:grid;gap:4px;padding:5px 0 3px 10px;border-left:2px solid #528977;margin-left:6px;font-variant-numeric:tabular-nums}
+#forge .fgRanks button{color:var(--paper);background:var(--ground)}
+#forge .fgRanks b{color:var(--gold);min-width:2em}
+#forge .fgRanks button small{color:var(--muted)}
+#forge .fgRanks button[aria-pressed=true]{background:#20443370;border-color:#629b80}
+#forge .fgRanks button[aria-pressed=true] b{color:#a6ebce}
+@media(max-width:730px){
+ #forge .fgTermName small:first-child{width:auto}
+ #forge .fgRanks{padding-left:5px;margin-left:2px}
+ #forge .fgRanks b{min-width:1.7em}
+ #forge .fgRanks button{font-size:13px;min-height:39px}
+}
