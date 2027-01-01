@@ -284,3 +284,14 @@ body:has(#viewer[open]){overflow:hidden}
  .illustration{padding:1em}
  .periods td,.periods th{padding:8px 5px}
 }
+
+#cooldown .zoom{background:#192022;padding:10px;border-radius:4px}
+@media print{
+ #start .contents a{padding-block:.82mm}
+ #finder .market{max-width:142mm}
+ #unique,#valuables{--gap:4mm}
+ #cooldown{--gap:6mm}
+ #unique .stack{gap:3mm}
+ #cooldown .stack{gap:4.5mm}
+ #valuables figure{max-width:172mm}
+}

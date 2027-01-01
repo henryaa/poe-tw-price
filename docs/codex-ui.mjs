@@ -2,7 +2,8 @@ import {$,button,choices,node,showDialog} from './ui.mjs'
 import {english} from './locale.mjs'
 import {international} from './realm.mjs'
 import {expandDrops} from './codex-valuables.mjs'
-import {valuables} from './codex-prices-ui.mjs'
+import {withDrops,kinds as cats,filters,inKind,showIcon} from './codex-drops.mjs'
+import {valuables,resumeUpdates} from './codex-prices-ui.mjs'
 import {damage,findAffinity,kinds,scopes,searchDrops,selectedTalents,types} from './codex.mjs'
 
 const tr=(tw,en)=>english?en:tw
@@ -37,7 +38,20 @@ export function loadCodex(){
     return res.json()
   }).catch(e=>{pending=null;throw e})
 }
-const cats={unique:'傳奇',augment:'鑲嵌物',currency:'通貨',omen:'預兆',tablet:'碑牌',relic:'聖物'}
+let extras
+function extraData(){
+ return extras??=Promise.all(['codex-gems','codex-extra-prices'].map(async name=>{
+  const res=await fetch(new URL('./data/'+name+'.json',import.meta.url))
+  if(!res.ok)throw Error('drops')
+  return res.json()
+ })).catch(e=>{extras=null;throw e})
+}
+export function syncDropUpdates(state){
+ resumeUpdates(state,async db=>{
+  const [data,[patch],[gems,prices]]=await Promise.all([loadCodex(),supplement(),extraData()])
+  return withDrops(expandDrops(data,patch),gems,db,prices.market)
+ })
+}
 const probability={
   pool:['保底池內估計','Estimated within guaranteed pool'],
   ore:['星光礦估計','Estimated per ore'],
@@ -50,7 +64,7 @@ function drops(box,data,state,affinity){
   const bar=div('cxBar')
   const query=input(tr('名稱、底材或掉落來源','Name, base or source'))
   const group=select([['',tr('全部來源','All sources')],['world',tr('世界掉落','World drop')],...data.groups.map(g=>[g.key,tr(g.tw,g.en)])])
-  const category=select([['',tr('所有物品','All items')],...Object.entries(cats).map(([v,k])=>[v,tr(k,v)])])
+  const category=select([['',tr('所有物品','All items')],...filters(data.items,english)])
   const mode=select([['',tr('全部機率','All rates')],['numeric',tr('有數值','With rates')],['guarantee',tr('條件保底','Guaranteed')],['unknown',tr('未知','Unknown')]])
   bar.append(query,field(tr('來源','Source'),group),field(tr('類別','Category'),category),field(tr('機率','Rate'),mode))
   const current=state().sheet
@@ -65,7 +79,7 @@ function drops(box,data,state,affinity){
   const m=data.meta
   box.append(bar,summary,list,note('PoE2Lab · '+m.revision.slice(0,7)+' · PoE2DB · '+tr('台服交易清單。社群紀錄，非官方機率。保底池內機率只計該池。＊台服名稱待核。','TW catalog. Community estimates. Pool rates only apply within the specified pool.')))
   function draw(){
-    const rows=searchDrops(data,{query:query.value,group:group.value,category:category.value,mode:mode.value})
+    const rows=searchDrops(data,{query:query.value,group:group.value,mode:mode.value}).filter(i=>inKind(i,category.value))
     const selected=groups.get(group.value)
     summary.textContent=rows.length+' / '+data.items.length+' · '+tr('有機率數值 ','Numeric rates ')+rows.filter(i=>i.rate!=null).length+(selected?' · '+selected.entry:'')
     list.replaceChildren()
@@ -76,7 +90,8 @@ function drops(box,data,state,affinity){
         const line=div('cxLine'),left=div(''),right=div(''),g=groups.get(i.group)
         const level=i.min?'Lv. '+i.min+(i.max?'–'+i.max:'+'):''
         const alias=i.en===i.tw?'':tr(i.en,i.tw)
-        left.append(node('strong',tr(i.tw+(i.matched?'':'＊'),i.en)),note([alias,tr(cats[i.category],i.category),tr(i.base,i.baseEn),level].filter(Boolean).join(' · ')))
+        showIcon(left,i)
+        left.append(node('strong',tr(i.tw+(i.matched?'':'＊'),i.en)),note([alias,tr(...cats[i.category]),tr(i.base,i.baseEn),level].filter(Boolean).join(' · ')))
         if(i.en==="Pale Sovereign's Demand")left.append(button(tr('查看親和','Affinities'),affinity))
         right.append(node('b',tr(...probability[i.mode])+(i.rate==null?'':' '+i.rate+'%'),i.mode==='unknown'?'cxNote':'cxRate'),
           node('div',g?tr(g.tw,g.en):tr('世界掉落','World drop')))
@@ -325,13 +340,14 @@ export function installCodex(state,gear){
     try{
       const data=await loadCodex()
       const [patch,snapshot]=await supplement()
-      const extended=expandDrops(data,patch)
+      const [gems,prices]=await extraData()
+      const extended=withDrops(expandDrops(data,patch),gems,state().db,prices.market)
       if(!dialog.open||!heading.isConnected)return
       const views=[b=>drops(b,extended,state,()=>choose(1)),b=>affinities(b,data),b=>calculator(b,data,gear.profile)]
       const labels=[tr('掉落圖鑑','Drops'),tr('親和','Affinities'),tr('傷害乘區','Damage')]
       if(!international){
-        labels.push(tr('傳奇 ＞ 10 D','Uniques > 10 D'))
-        views.push(b=>valuables(b,extended,state,snapshot))
+        labels.push(tr('高價掉落','Valuable drops'))
+        views.push(b=>valuables(b,extended,state,snapshot,prices))
       }
       function choose(i){
         pages.forEach((p,n)=>{

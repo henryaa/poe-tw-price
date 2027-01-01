@@ -22,7 +22,8 @@ import {connection} from './connection.mjs'
 import {Forge} from './forge-ui.mjs'
 import {connectForge} from './forge-finder.mjs'
 import {MarketPanel} from './market-ui.mjs'
-import {installCodex} from './codex-ui.mjs'
+import {installCodex,syncDropUpdates} from './codex-ui.mjs'
+import {noteTrade,manualActivity} from './trade-pace.mjs'
 import {uniqueLens} from './unique-ui.mjs'
 
 const prefs=preferences()
@@ -95,6 +96,7 @@ lab.forge=forge
 const journey=new Journey(state,gear)
 const board=new BoardPanel(state)
 const results=new Results(state)
+manualActivity(()=>!!results.pending)
 results.gear=gear
 sellerControls(results)
 const panel=new FilterPanel({changed:()=>finder?.source?finder.changed():results.idle(),reparse:opts=>parse(currentText,true,opts)})
@@ -262,6 +264,7 @@ async function loadGame(num){
   network()
   $('openBoard').hidden=$('dbLogin').hidden=international||game!==2
   $('openStarpath').hidden=game!==2;store('game',num);market=null;sheet=null;currentText=''
+  syncDropUpdates(state)
   if(native)send({action:'setGame',game:num,realm:region,english})
   $('input').value=''
   for(const i of [1,2])$('poe'+i).setAttribute('aria-pressed',String(i===game))
@@ -284,6 +287,7 @@ async function loadGame(num){
     $('openBoard').disabled=$('toolbox').disabled=false
     parse(currentText)
     if(native&&!international&&!live[num])send({action:'leagues',game:num})
+    syncDropUpdates(state)
     return true
   }catch(e){
     record('PoE '+game+' · 資料載入失敗')
@@ -317,6 +321,8 @@ const copyIssues={
 }
 let eventSerial=0
 async function onDesktop(msg){
+  if(!international)noteTrade(msg)
+  if(msg.type==='tradeLimit')return
   if(msg.type==='uniqueOcr'||msg.type==='uniqueKey'){lens.receive(msg);return}
   if(msg.type==='diagnosis'){network(msg);return}
   if(msg.type==='preferenceChange'||msg.type==='bridgeState'||msg.type==='closeMode'){localPreference(msg);return}
@@ -497,6 +503,7 @@ for(const num of [1,2])$('poe'+num).onclick=async()=>{
   await switchGame(num)
 }
 function leagueChanged(){
+  syncDropUpdates(state)
   lab.close();forge.close()
   for(const cell of document.querySelectorAll('#precisionBox .stoneCount'))cell.textContent='—'
   gear.hint()

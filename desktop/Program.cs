@@ -14,7 +14,7 @@ using Microsoft.Web.WebView2.WinForms;
 using Map = System.Collections.Generic.Dictionary<string, object>;
 
 [assembly: AssemblyTitle("星衡 · 琢玉")]
-[assembly: AssemblyVersion("2.2.0.0")]
+[assembly: AssemblyVersion("2.2.5.0")]
 [assembly: AssemblyProduct("XingHeng")]
 [assembly: AssemblyCompany("henryaa")]
 
@@ -84,6 +84,7 @@ namespace XingHeng {
         internal PanelWindow(string profilePath,bool isolated):this(profilePath,isolated,!isolated){}
         internal PanelWindow(string profilePath,bool isolated,bool enableUnique){
             profile=profilePath;this.isolated=isolated;
+            trade.TrackLimits(profile,isolated,Reply);
             uniqueEnabled=enableUnique;
             closeFile=Path.Combine(isolated?profile:Path.GetDirectoryName(profile),"close-mode.txt");
             closeMode=ReadCloseMode();
@@ -155,6 +156,10 @@ namespace XingHeng {
                 core.AddWebResourceRequestedFilter("*",CoreWebView2WebResourceContext.All);
                 core.WebResourceRequested+=(s,a)=>{
                     var uri=new Uri(a.Request.Uri);
+                    // 圖鑑僅允許物品縮圖，其他資源維持本機限制。
+                    if(a.ResourceContext==CoreWebView2WebResourceContext.Image && a.Request.Method=="GET" &&
+                       System.Text.RegularExpressions.Regex.IsMatch(uri.AbsoluteUri,
+                         @"^https://(web\.poecdn\.com/gen/image/[\w%-]+/[a-f0-9]{10}/[\w%-]+\.png|cdn\.poe2db\.tw/image/Art/2DItems/[\w%/-]+\.webp)$"))return;
                     var name=uri.AbsolutePath.TrimStart('/');
                     var resource=uri.GetLeftPart(UriPartial.Authority)=="https://xingheng.local" ?
                         Assembly.GetExecutingAssembly().GetManifestResourceStream("app."+name.Replace('/','.')):null;
@@ -171,7 +176,7 @@ namespace XingHeng {
                 Text="星衡　·　琢玉　｜　工作台試用版";
 #elif TIANGONG_PREVIEW
                 await core.AddScriptToExecuteOnDocumentCreatedAsync("window.forgeReview=true");
-                Text="星衡　·　琢玉　v2.2.0　｜　隔離驗收";
+                Text="星衡　·　琢玉　v2.2.5　｜　隔離驗收";
 #endif
                 core.Navigate(Home);
             }catch(Exception ex){
@@ -282,6 +287,7 @@ namespace XingHeng {
                 switch(action){
                     case "ready":
                         Configure(m["options"] as Map);
+                        Reply(trade.LimitState());
                         Reply(new{type="closeMode",mode=closeMode});
                         break;
                     case "configure":Configure(m["options"] as Map);break;
@@ -432,7 +438,12 @@ namespace XingHeng {
             }catch(Exception ex){
                 if(closed)return;
                 if(action=="boardRates"){Reply(new {type="result",id,hourly=new object[0]});return;}
-                if(action=="exchangeValue"){Reply(new {type="exchangeValue",id,day=new object[0]});return;}
+                if(action=="exchangeValue"){
+                    var wait=ex as TradeWait;
+                    if(wait!=null)Reply(new {type="exchangeValue",id,error=wait.Message,retry=wait.Seconds,day=new object[0]});
+                    else Reply(new {type="exchangeValue",id,day=new object[0]});
+                    return;
+                }
                 if(action=="price"||action=="more"||action=="locate"||action=="openLocated"){
                     var delay=ex as TradeWait;
                     var detail=ex is InvalidOperationException||delay!=null?ex.Message:
@@ -519,20 +530,20 @@ namespace XingHeng {
         async Task<Bitmap> UniqueImage(string source,GameTarget target){
             if(source=="uniqueClipboard"){
                 using(var image=Clipboard.GetImage()){
-                    if(image==null)throw new InvalidOperationException("剪貼簿中沒有圖片，請先複製遊戲截圖。");
+                    if(image==null)throw new InvalidOperationException("剪貼簿中沒有圖片，請先複製一件裝備圖示的截圖。");
                     if(image.Width>9600||image.Height>9600||(long)image.Width*image.Height>36000000)
-                        throw new InvalidOperationException("剪貼簿圖片過大，請先裁切成傳奇名稱與底材。");
-                    return new Bitmap(image);
+                        throw new InvalidOperationException("剪貼簿圖片過大，請先裁切成一件裝備圖示。");
+                    return new Bitmap(image,image.Width,image.Height);
                 }
             }
             if(source=="uniqueFile"){
-                using(var file=new OpenFileDialog{Title="選擇傳奇裝備截圖",Filter="遊戲截圖|*.png;*.bmp;*.jpg;*.jpeg",
+                using(var file=new OpenFileDialog{Title="選擇一件裝備圖示的截圖",Filter="截圖|*.png;*.bmp;*.jpg;*.jpeg",
                     CheckFileExists=true,RestoreDirectory=true,DereferenceLinks=false}){
                     if(file.ShowDialog(floating.Visible?(Form)floating:this)!=DialogResult.OK)return null;
                     string root=Path.GetPathRoot(file.FileName);
                     if(string.IsNullOrEmpty(root)||root.StartsWith(@"\\")||new DriveInfo(root).DriveType==DriveType.Network)
                         throw new InvalidOperationException("請選擇本機磁碟上的截圖。");
-                    return await Recognition.LoadFile(file.FileName);
+                    return await Recognition.LoadFile(file.FileName,true);
                 }
             }
             if(source!="hotkey"||target==null||target.Game!=2||!target.Active())return null;
@@ -545,45 +556,82 @@ namespace XingHeng {
             if(closed||!target.Active())return null;
             Rectangle area;
             using(var frame=target.Grab(out area))
-            using(var picker=new RegionPicker(frame,area,"星衡　框選傳奇名稱與底材　·　Esc 或右鍵取消")){
+            using(var picker=new RegionPicker(frame,area,"星衡　框選一件裝備圖示　·　Esc 或右鍵取消",true)){
                 if(!target.Active()||picker.ShowDialog()!=DialogResult.OK)return null;
-                return frame.Clone(picker.Selected,System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+                return frame.Clone(picker.Selected,System.Drawing.Imaging.PixelFormat.Format32bppRgb);
             }
+        }
+        int uniqueSequence;
+        // 聯繫遊戲與擷取時仍須前景檢查。放開滑鼠後，選取視窗本身就可能
+        // 使原遊戲失焦。先掛載結果視窗再處理圖示。
+        internal void ShowUniqueSelection(GameTarget target,int id,int width,int height){
+            if(!isolated){
+                if(target.Available())ShowPanel(target,true);
+                else ShowMain();
+            }
+#if GEAR_PREVIEW
+            else if(uniqueEnabled){
+                ShowMain();
+                Activate();
+                web.Focus();
+            }
+#endif
+            Reply(new{type="uniqueOcr",id,hotkey=true,reading=true,width,height});
+        }
+        async Task ReadUniqueSelection(Bitmap image,int id){
+            // 工作執行緒擁有輸入圖。逾時後即使編碼仍在進行也不搶先釋放。
+            var read=UniqueResult(image,id);
+            var finished=await Task.WhenAny(read,Task.Delay(15000));
+            if(closed||id!=uniqueSequence)return;
+            if(finished==read)Reply(await read);
+            else Reply(new{type="uniqueOcr",id,error="處理截圖逾時。請縮小範圍，只框選一件裝備圖示。"});
+        }
+        static string UniqueImageError(Exception ex){
+            return ex is InvalidOperationException?ex.Message:"無法讀取圖示，請重新框選一件裝備或改用清晰的 PNG 截圖。";
+        }
+        Task<object> UniqueResult(Bitmap image,int id){
+            return Task.Run<object>(()=>{
+                using(image){
+                    try{
+                        string mime;
+                        string data=Recognition.EncodeUniqueIcon(image,out mime);
+                        return new{type="uniqueOcr",id,image=data,mime};
+                    }catch(Exception ex){
+                        return new{type="uniqueOcr",id,error=UniqueImageError(ex)};
+                    }
+                }
+            });
         }
         async Task UniqueOcr(string source,GameTarget target){
             if(closed)return;
             const string type="uniqueOcr";
             if(dialog||capturing){
-                Reply(new{type,lines=new object[0],error="其他操作進行中，請稍後再試。"});
+                Reply(new{type,error="其他操作進行中，請稍後再試。"});
                 return;
             }
-            bool picked=false;
+            bool presented=false;
+            int id=++uniqueSequence;
+            Bitmap image=null;
             dialog=true;
             try{
-                using(var image=await UniqueImage(source,target)){
-                    if(closed)return;
-                    if(image==null){Reply(new{type,lines=new object[0],cancelled=true});return;}
-                    picked=target!=null;
-                    var lines=await Recognition.ReadUnique(image);
-                    if(closed)return;
-                    Reply(new{type,lines});
-                }
+                image=await UniqueImage(source,target);
+                if(closed)return;
+                if(image==null){Reply(new{type,id,cancelled=true});return;}
+                if(target!=null)ShowUniqueSelection(target,id,image.Width,image.Height);
+                else Reply(new{type,id,reading=true,width=image.Width,height=image.Height});
+                presented=true;
+                var processing=ReadUniqueSelection(image,id);
+                image=null;
+                await processing;
             }catch(Exception ex){
-                if(!closed)Reply(new{type,lines=new object[0],error=ImageError(ex)});
+                if(!closed){
+                    if(target!=null&&!presented)ShowMain();
+                    Reply(new{type,id,error=UniqueImageError(ex)});
+                }
             }finally{
+                if(image!=null)image.Dispose();
                 if(target!=null&&card!=null)card.Suspended=false;
                 dialog=false;
-                // 只有使用者已框選、原二代遊戲仍在前景才顯示結果，含辨識失敗。
-                if(picked&&!closed&&target.Active()){
-                    if(!isolated)ShowPanel(target,true);
-#if GEAR_PREVIEW
-                    else if(uniqueEnabled){
-                        ShowMain();
-                        if(target.Active())Activate();
-                        if(ContainsFocus)web.Focus();
-                    }
-#endif
-                }
             }
         }
         async Task FromFile(){

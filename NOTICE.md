@@ -106,4 +106,14 @@ tools/forge_pool.py 與 tools/forge_weights.py 只讀本機核對過的輸入，
 
 傳奇條目依 [台服物品表](https://pathofexile.tw/api/trade2/data/items)、[編年史](https://poe2db.tw/tw/Unique_item)、[符文鍛造](https://poe2db.tw/tw/Runeforging)及 PoE2Lab 校對，差異表與來源見 docs/data/codex-unique.json 和 tools/codex_unique.py。符文探求者之喚另參考 [Dreamcore 的探險任務說明](https://mobalytics.gg/poe-2/profile/dreamcore/guides/poe-2-how-to-craft-runeseeker-s-call)。無法核實的取得方式及掉率保留未知。
 
-此版封裝 [台服交易站](https://pathofexile.tw/trade2/search/poe2) 瓦爾克拉斯征服者聯盟 826 組傳奇名稱與底材的分批查詢摘要，只含品名、底材、時間、價格統計與樣本狀態。未收錄原始掛單、交易身分或連絡資訊。每組取首批最多 10 筆已鑑定、未汙染、可交易報價，每位賣家只計最低掛價。至少三位賣家、幣別可換算且中位數嚴格超過 10 神聖石才列入高價區。樣本涵蓋有限，不能當作完整市場或成交價。Windows 版可在圖鑑內自行更新，換算依台服交換行情。
+此版封裝 [台服交易站](https://pathofexile.tw/trade2/search/poe2) 瓦爾克拉斯征服者聯盟 826 組傳奇名稱與底材的分批查詢摘要，只含品名、底材、時間、價格統計與樣本狀態。未收錄原始掛單、交易身分或連絡資訊。每組取首批最多 10 筆已鑑定、未汙染、可交易報價，每位賣家只計最低掛價。至少三位賣家、幣別可換算且中位數嚴格超過設定門檻（預設 10 神聖石）才列入高價區。樣本涵蓋有限，不能當作完整市場或成交價。Windows 版可在圖鑑內自行更新，換算依台服交換行情。
+
+## 《流光》高價掉落
+
+寶石依台服物品詞庫分類，核對編年史的[族裔輔助來源](https://poe2db.tw/tw/Lineage_Supports)、[技能](https://poe2db.tw/tw/Uncut_Skill_Gem)、[精魂](https://poe2db.tw/tw/Uncut_Spirit_Gem)與[輔助寶石](https://poe2db.tw/tw/Support_Gems)。切割方式與掉落機率分開。圖鑑使用官方與編年史的物品縮圖網址。開啟圖鑑時會連線到 web.poecdn.com 和 cdn.poe2db.tw 讀取縮圖，網站可收到連線與圖片請求。未捆綁原始圖片，遊戲圖像權利屬於 Grinding Gear Games。
+
+新增的台服快照依[編年史神聖石](https://poe2db.tw/tw/Economy_divine)、[崇高石](https://poe2db.tw/tw/Economy_exalted)交易對和台服可交易寶石掛單統計。成交彙總與掛價分列，交易量以來源的計價幣為單位。已切割寶石不分等級和品質，缺少樣本不估算。預設高價門檻超過 10 D，可自行調整。
+
+## 傳奇圖示比對
+
+`docs/data/unique-icons.json` 補充 15 筆外觀特徵，來源為台服交易站物品縮圖及[流亡 2 編年史傳奇索引](https://poe2db.tw/tw/Unique_item)和對應物品頁。以 `tools/board.py` 的亮度與色差特徵搭配 `board.json` 在本機比對。相同圖示可對應多種底材與稀有度，辨識結果僅作候選。未將玩家圖片或這些原始縮圖收進辨識索引。

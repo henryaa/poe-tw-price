@@ -4,7 +4,7 @@ import {english} from './locale.mjs'
 import {loadCodex,supplement} from './codex-ui.mjs'
 import {currentUnique,expandDrops,dropKey,priceIndex,priceState,priceJob} from './codex-valuables.mjs'
 import {publicLink} from './analysis.mjs'
-import {matchUniques} from './unique-match.mjs'
+import {buildIconIndex,identifyIcon} from './unique-vision.mjs'
 import {refreshUnique} from './codex-prices-ui.mjs'
 
 const tr=(tw,en)=>english?en:tw
@@ -15,15 +15,20 @@ const box=(cls,...children)=>{const el=node('div','',cls);el.append(...children)
 export function uniqueLens(state){
  const dialog=$('uniqueLens'),open=$('uniqueScan')
  let conflict=false,serial=0,pending=false,fields=null,loaded,requestController
- const data=()=>loaded??=Promise.all([loadCodex(),supplement()]).then(([base,[patch,snapshot]])=>{
-  const expanded=expandDrops(base,patch)
-  return {items:expanded.items.filter(currentUnique),groups:new Map(expanded.groups.map(g=>[g.key,g])),snapshot}
+ let reading=null,watchdog,ignored=null
+ const pack=async name=>{
+  const r=await fetch(new URL('./data/'+name+'.json',import.meta.url))
+  if(!r.ok)throw Error('icon index')
+  return r.json()
+ }
+ const data=()=>loaded??=Promise.all([loadCodex(),supplement(),pack('board'),pack('unique-icons')]).then(([base,[patch,snapshot],board,extra])=>{
+  const expanded=expandDrops(base,patch),items=expanded.items.filter(currentUnique)
+  const index=buildIconIndex({...board,rows:board.rows.concat(extra.rows),columns:extra.columns},items)
+  return {index,groups:new Map(expanded.groups.map(g=>[g.key,g])),snapshot}
  }).catch(e=>{loaded=null;throw e})
  function instructions(){
-  if(!native)return tr('網頁版可貼上物品文字。截圖辨識請使用 Windows 版。','Paste item text here. Screenshot OCR requires Windows.')
-  const key=!conflict?tr('PoE 2 在前景時按 Ctrl + Shift + U，框選傳奇名稱與底材。','In PoE 2, press Ctrl + Shift + U and select the unique name and base. '):
-   tr('Ctrl + Shift + U 已被占用，可用 Win + Shift + S 框選名稱與底材。','Shortcut busy. Use Win + Shift + S to capture the name and base. ')
-  return key+tr('也可按 Ctrl + V 貼上圖片。截圖只在本機辨識。','Or paste a screenshot with Ctrl + V. Recognition runs locally.')
+  const game=native&&!conflict?tr('倉庫按 Ctrl + Shift + U。','In game, press Ctrl + Shift + U. '):conflict?tr('快捷鍵已被占用。','Shortcut busy. '):''
+  return game+tr('影片暫停後按 Win + Shift + S，框住一件裝備的完整圖示，再回來按 Ctrl + V。','Pause the video, capture one complete item icon with Win + Shift + S, then paste it here with Ctrl + V.')
  }
  function setup(){
   if(dialog.open&&fields)return fields
@@ -32,26 +37,85 @@ export function uniqueLens(state){
   const help=node('p',instructions())
   const status=node('div');status.id='uniqueStatus';status.setAttribute('role','status')
   const results=node('div');results.id='uniqueResults'
-  const text=node('textarea');text.maxLength=6000;text.id='uniqueText'
-  text.placeholder=tr('輸入或貼上名稱與底材，每行一項','Paste the name and base on separate lines')
-  text.setAttribute('aria-label',text.placeholder)
-  const check=button(tr('比對文字','Match text'),()=>identify(text.value.split(/\r?\n/).map(text=>({text})),false),'chip')
+  const canvas=node('canvas');canvas.id='uniqueCanvas'
+  canvas.setAttribute('aria-label',tr('在截圖上拖曳框選一件裝備','Drag over one item in the image'))
+  const preview=box('uniquePreview',canvas);preview.hidden=true
+  const reset=button(tr('整張重選','Full image'),()=>{draw();classify()},'chip')
+  const hint=node('small',tr('拖曳框選可縮小範圍。','Drag to crop the image.'))
+  const bar=box('flex',hint,reset);bar.hidden=true
+  const file=node('input');file.type='file';file.accept='image/png,image/jpeg,image/webp,image/bmp';file.hidden=true
+  file.onchange=()=>{const f=file.files[0];file.value='';if(f)load(f)}
   const tools=box('flex')
-  if(native)tools.append(button(tr('選擇截圖','Open screenshot'),()=>request('uniqueFile'),'secondary'),
-   button(tr('貼上截圖','Paste screenshot'),()=>request('uniqueClipboard'),'secondary'))
-  tools.append(check)
-  fields={text,status,results,help,tools}
-  text.oninput=()=>{serial++;results.replaceChildren();status.textContent=''}
-  dialog.replaceChildren(box('heading',title,close),help,text,tools,status,results)
+  tools.append(button(tr('選擇圖片','Open image'),()=>native?request('uniqueFile'):file.click(),'secondary'))
+  if(native)tools.append(button(tr('貼上截圖','Paste screenshot'),()=>request('uniqueClipboard'),'secondary'))
+  const drop=box('uniqueDrop',node('b',tr('貼上或拖入裝備圖片','Paste or drop an item image')),
+   node('small',tr('只看外觀，不需要名稱。圖片只在本機處理。','Icon only. Images stay on this device.')))
+  fields={status,results,help,tools,canvas,preview,bar,drop}
+  dialog.replaceChildren(box('heading',title,close),help,tools,file,drop,preview,bar,status,results)
   showDialog('uniqueLens')
+  let start
+  const point=e=>{
+   const r=canvas.getBoundingClientRect()
+   return [Math.round(Math.max(0,Math.min(1,(e.clientX-r.left)/r.width))*canvas.width),
+    Math.round(Math.max(0,Math.min(1,(e.clientY-r.top)/r.height))*canvas.height)]
+  }
+  const region=e=>{
+   const [x,y]=point(e),[a,b]=start
+   return [Math.min(x,a),Math.min(y,b),Math.abs(a-x),Math.abs(b-y)]
+  }
+  canvas.onpointerdown=e=>{
+   if(e.button!==0||!e.isPrimary||pending)return
+   start=point(e);canvas.setPointerCapture(e.pointerId)
+  }
+  canvas.onpointermove=e=>{if(start&&e.isPrimary)draw(region(e))}
+  canvas.onpointerup=e=>{
+   if(!start||!e.isPrimary)return
+   const rect=region(e);start=null
+   if(rect[2]<16||rect[3]<16){
+    ++serial;results.replaceChildren();draw()
+    status.textContent=tr('框選太小，請拖曳框住一件完整圖示。','Selection too small. Drag around a complete item.');return
+   }
+   draw(rect);classify(rect)
+  }
+  canvas.onpointercancel=()=>{start=null;draw(fields?.region)}
   return fields
+ }
+ function finish(){
+  clearTimeout(watchdog);pending=false;reading=null
+  if(!fields)return
+  fields.status.removeAttribute('aria-busy')
+  for(const b of fields.tools.children)b.disabled=false
+ }
+ function clear(){
+  const f=setup()
+  ++serial;requestController?.abort()
+  f.source=null;f.region=null;f.canvas.width=f.canvas.height=1
+  f.preview.hidden=f.bar.hidden=true;f.drop.hidden=true
+  f.results.replaceChildren();dialog.scrollTop=0
+  return f
+ }
+ function fail(reason){
+  finish()
+  const {status,drop}=clear();drop.hidden=false
+  status.dataset.kind='error';status.textContent=reason
+ }
+ function progress(msg){
+  if(!msg.hotkey&&pending&&!dialog.open){ignored=msg.id;finish();return}
+  finish()
+  const {status,tools}=clear()
+  reading=msg.id;pending=true
+  for(const b of tools.children)b.disabled=true
+  status.dataset.kind='reading';status.setAttribute('aria-busy','true')
+  status.textContent=tr('正在比對裝備圖示…','Matching icon…')+'　'+msg.width+' × '+msg.height
+  watchdog=setTimeout(()=>{
+   if(reading!==msg.id)return
+   ignored=reading;fail(tr('處理逾時，請重新框選圖示。','Timed out. Select the icon again.'))
+  },18000)
  }
  function request(action){
   if(pending)return
-  const {results,status,text}=setup()
-  ++serial;pending=true;results.replaceChildren();text.value=''
-  status.textContent=tr('等待本機辨識…','Waiting for local recognition…')
-  send({action})
+  const {status}=clear();pending=true
+  status.textContent=tr('等待圖片…','Waiting for image…');send({action})
  }
  function row(item,groups,prices,league,candidate){
   const g=groups.get(item.group)
@@ -86,34 +150,89 @@ export function uniqueLens(state){
   }else match.append(button(tr('核對台服掛單 ↗','TW listings ↗'),()=>go(publicLink(priceJob(item,league))),'chip'))
   return match
  }
- async function identify(lines,fill=true){
-  const {results,status,text}=setup(),id=++serial
-  const input=Array.isArray(lines)?lines.slice(0,500):[]
-  if(fill)text.value=input.map(l=>l?.text||'').join('\n').slice(0,text.maxLength)
-  results.replaceChildren();status.textContent=tr('比對傳奇圖鑑…','Checking the catalogue…')
-  try{
-   const {items,groups,snapshot}=await data()
-   if(id!==serial||!dialog.open)return
-   const {kind,matches,reason}=matchUniques(items,input)
-   const ctx=state(),league=!international&&ctx.game===2?ctx.league:''
-   const prices=priceIndex(league,snapshot,readSetting('codex.prices.2.'+league,null))
-   status.dataset.kind=kind
-   status.textContent=kind==='exact'?tr('名稱與底材吻合','Name and base match'):
-    (matches.length?tr('候選 ','Candidates ')+matches.length+tr(' 件 · ',' · '):'')+
-    tr(reason,matches.length?'Verify both the unique name and the base.':'No match. Select the complete item header.')
-   for(const item of matches)results.append(row(item,groups,prices,league,kind!=='exact'))
-   dialog.scrollTop=0
-  }catch{
-   results.replaceChildren()
-   status.textContent=tr('無法讀取圖鑑，請重新開啟。','Unable to read the catalogue. Reopen the tool.')
+ function draw(rect){
+  if(!fields?.source)return
+  const {canvas,source}=fields,ctx=canvas.getContext('2d')
+  ctx.clearRect(0,0,canvas.width,canvas.height);ctx.drawImage(source,0,0)
+  if(rect){
+   const [x,y,w,h]=rect
+   ctx.fillStyle='rgba(3,6,10,.7)';ctx.fillRect(0,0,canvas.width,canvas.height)
+   ctx.clearRect(...rect);ctx.drawImage(source,...rect,...rect)
+   ctx.strokeStyle='#77f6d1';ctx.lineWidth=Math.max(1,2*canvas.width/canvas.clientWidth)
+   ctx.strokeRect(x,y,w,h)
   }
  }
+ async function load(file){
+  finish()
+  const f=clear(),id=serial
+  f.status.textContent=tr('正在讀取圖片…','Loading image…')
+  try{
+   if(!file?.size||file.size>32000000||!/^image\/(png|jpeg|webp|bmp)$/.test(file.type))throw Error()
+   const bitmap=await createImageBitmap(file)
+   try{
+    if(id!==serial||!dialog.open)return
+    const {width:w,height:h}=bitmap
+    if(Math.min(w,h)<16||w*h>36000000)throw Error()
+    const k=Math.min(1,1800/Math.max(w,h))
+    const source=node('canvas');source.width=Math.round(w*k);source.height=Math.round(h*k)
+    const ctx=source.getContext('2d',{willReadFrequently:true});ctx.imageSmoothingQuality='high'
+    ctx.drawImage(bitmap,0,0,source.width,source.height)
+    f.source=source;f.canvas.width=source.width;f.canvas.height=source.height
+    f.preview.hidden=f.bar.hidden=false
+    f.preview.classList.toggle('large',Math.max(w,h)>420)
+    draw()
+   }finally{bitmap.close()}
+   if(id===serial)await classify()
+  }catch{if(id===serial)fail(tr('無法讀取圖片。請使用 16 × 16 像素以上、32 MB 以內的截圖。','Choose an image at least 16 × 16 px, up to 32 MB.'))}
+ }
+ async function classify(rect){
+  const {source,status,results}=fields,id=++serial
+  requestController?.abort();fields.region=rect
+  results.replaceChildren();status.dataset.kind='reading'
+  status.textContent=tr('正在比對裝備圖示…','Matching icon…')
+  const region=rect||[0,0,source.width,source.height]
+  const [,,w,h]=region
+  if(!rect&&Math.max(w,h)>900){
+   status.dataset.kind='crop';status.textContent=tr('請在上圖拖曳框選一件裝備。','Drag around one item above.');return
+  }
+  try{
+   const {index,groups,snapshot}=await data()
+   if(id!==serial||!dialog.open)return
+   const k=Math.min(1,360/Math.max(w,h)),sample=node('canvas')
+   sample.width=Math.round(w*k);sample.height=Math.round(h*k)
+   const ctx=sample.getContext('2d');ctx.imageSmoothingQuality='high'
+   ctx.drawImage(source,...region,0,0,sample.width,sample.height)
+   const {kind,matches,reason,possible,bases}=identifyIcon(ctx.getImageData(0,0,sample.width,sample.height),index)
+   const active=state(),league=!international&&active.game===2?active.league:''
+   const prices=priceIndex(league,snapshot,readSetting('codex.prices.2.'+league,null))
+   status.dataset.kind=kind
+   status.textContent=kind==='match'?tr('外觀相符 · 詞綴與版本請核對實物','Visual match · Check rolls and variant'):
+    kind==='candidate'?tr('相近外觀 · '+matches.length+' 筆候選，請核對實物','Similar icons · '+matches.length+' candidates'):
+    possible?.length?tr('「'+bases.join('、')+'」與傳奇「'+possible.join('、')+'」共用外觀，無法只靠圖示判斷稀有度。','Shared icon. Cannot determine rarity from appearance alone.'):
+    reason==='other'?tr('與一般物品外觀相近，無法確認是傳奇。','Similar to a non-unique item. No reliable unique match.'):
+    tr('沒有可靠的外觀比對。請只框一件完整圖示，避開游標、字幕和旁邊的裝備。','No reliable match. Crop to one full icon without subtitles or other items.')
+   for(const item of matches)results.append(row(item,groups,prices,league,kind!=='match'))
+   if(rect&&results.childElementCount)status.scrollIntoView({block:'nearest'})
+  }catch{if(id===serial)fail(tr('圖示資料讀取失敗，請重新開啟星衡。','Could not load icon data. Reopen the app.'))}
+ }
  open.onclick=()=>setup()
- dialog.onclose=()=>{if(dialog.open)return;serial++;requestController?.abort();fields=null;dialog.replaceChildren()}
+ dialog.onclose=()=>{
+  if(dialog.open)return
+  serial++
+  if(reading!=null){ignored=reading;finish()}
+  requestController?.abort();fields=null;dialog.replaceChildren()
+ }
+ dialog.ondragover=e=>{if(e.dataTransfer?.types.includes('Files'))e.preventDefault()}
+ dialog.ondrop=e=>{
+  e.preventDefault()
+  if(!pending&&e.dataTransfer?.files?.[0])load(e.dataTransfer.files[0])
+ }
  document.addEventListener('paste',e=>{
-  if(!native||e.defaultPrevented||state().game!==2||!e.clipboardData?.files?.[0]?.type.startsWith('image/'))return
+  const file=e.clipboardData?.files?.[0]
+  if(state().game!==2||e.defaultPrevented||!file?.type.startsWith('image/'))return
   if(!dialog.open&&document.querySelector('dialog[open]'))return
-  e.preventDefault();e.stopPropagation();request('uniqueClipboard')
+  e.preventDefault();e.stopPropagation()
+  if(!pending)load(file)
  },true)
  return {receive(msg){
   if(msg.type==='uniqueKey'){
@@ -121,14 +240,18 @@ export function uniqueLens(state){
    if(fields)fields.help.textContent=instructions()
    return
   }
-  const dismissed=pending&&!dialog.open
-  pending=false
+  if(msg.id!=null&&msg.id===ignored)return
+  if(msg.reading){progress(msg);return}
+  if(msg.id!=null&&reading!=null&&reading!==msg.id)return
+  const dismissed=pending&&!dialog.open&&!msg.hotkey
+  finish()
   if(dismissed)return
-  if(msg.cancelled){if(fields)fields.status.textContent=tr('已取消。','Cancelled.');return}
-  if(msg.error){
-   const {results,status,text}=setup()
-   ++serial;results.replaceChildren();text.value='';status.textContent=msg.error;return
-  }
-  identify(msg.lines)
+  if(msg.cancelled){if(fields){fields.drop.hidden=false;fields.status.textContent=tr('已取消。','Cancelled.')}return}
+  if(msg.error)return fail(msg.error)
+  try{
+   if(!msg.image||msg.image.length>2800000||!['image/png','image/jpeg'].includes(msg.mime))throw Error()
+   const bytes=Uint8Array.from(atob(msg.image),x=>x.charCodeAt(0))
+   load(new Blob([bytes],{type:msg.mime}))
+  }catch{fail(tr('截圖讀取失敗，請重新框選。','Could not read the image. Please try again.'))}
  }}
 }

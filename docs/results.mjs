@@ -5,6 +5,7 @@ import {scaleMark,acceptRates,requestScale} from './value-ui.mjs'
 import {stoneResult,offerPrecision} from './precision-ui.mjs'
 import {validPage} from './precision.mjs'
 import {international} from './realm.mjs'
+import {waitSeconds,formatWait} from './trade-pace.mjs'
 import {CrossPrice} from './cross-price.mjs'
 import {sellerBadge} from './sellers.mjs'
 import {exchangeBook,exchangeLabel,exchangeNote,exchangeQuote,exchangeSource} from './exchange.mjs'
@@ -17,6 +18,19 @@ import {formatQueryBody,publicLink} from './analysis.mjs'
 import {$,amount,button,conditionText,error,go,gradeTag,native,node,record,send,store,showDialog,toast} from './ui.mjs'
 
 const coin=(key,db)=>money[key]||db?.currencies.get(key)||key
+const fresh=r=>r&&Date.now()>=r.time&&Date.now()-r.time<30000
+// Windows 的普通分頁不會延長兩分鐘有效期。以首批送出時間保守估計，各底材獨立計時。
+const liveTicket=r=>r?.ticket&&Number.isFinite(r.ticketAt)&&Date.now()>=r.ticketAt&&Date.now()-r.ticketAt<120000
+function cooldown(msg,op){
+  const text=String(msg.error||'')
+  const code=Number(msg.status||msg.code||text.match(/\b(?:HTTP\s*)?([45]\d\d)\b/i)?.[1])
+  if((code&&code!==429)||msg.sortRejected)return 0
+  const limited=code===429
+  if(!limited&&(!Number.isFinite(msg.retry)||msg.retry<=0||
+    text&&!/間隔|等候|等待|稍候|限流|頻率限制|冷卻|rate limit|cooldown/i.test(text)))return 0
+  const seconds=Number.isFinite(msg.retry)&&msg.retry>0&&msg.retry<=2147483647?Math.ceil(msg.retry):0
+  return Math.max(seconds,waitSeconds(op))||(limited?60:0)
+}
 const relativeTime=(t,now)=>{
   const n=Math.floor((now-Date.parse(t))/60000)
   if(!Number.isFinite(n))return ''
@@ -140,7 +154,7 @@ export class Results {
     this.caps=new Map();this.pageNotes=new Map();this.fill=null
     this.pending=null;this.res=null;this.query=null;this.basePages=null
     clearInterval(this.timer)
-    this.timer=null
+    this.timer=null;this.wait=null;this.fallback=null
     closePreview()
     $('stamp').textContent=''
     error('')
@@ -208,7 +222,10 @@ export class Results {
       if(native)this.cross.start(query)
       return
     }
-    if(this.pending?.active)return
+    const {game,league,op,coins}=query
+    const body=JSON.stringify(formatQueryBody(query))
+    const key=JSON.stringify([game,league,op,body,coins,query.parts?.map(formatQueryBody),!!query.finder])
+    if(this.pending&&this.key===key)return
     this.invalidate()
     if(query.stoneMode!=null){
       const count=document.querySelector('#precisionBox [aria-pressed=true] .stoneCount')
@@ -222,28 +239,30 @@ export class Results {
       banner.append(node('span','試查 · '+query.trial.label+'（原條件保留）'),
         button('回原查詢',()=>this.search(query.trial.original),'chip'))
     }
-    const {game,league,op,coins}=query
-    const body=JSON.stringify(formatQueryBody(query))
-    this.key=JSON.stringify([game,league,op,body,coins,query.parts?.map(p=>p.body.query.type)])
+    this.key=key
+    const saved=this.cache.get(key)
+    if(fresh(saved))this.fallback=saved
+    else this.cache.delete(key)
     if(game===2&&op==='exchange'&&query.body.query.want?.length===1){
       const id=this.sequence
       this.currencyJob={id,tag:query.body.query.want[0],league}
-      send({action:'exchangeValue',id,game,league,includeChance:this.currencyJob.tag==='chance',currencyTag:this.currencyJob.tag})
+      const last=this.lastExchange
+      if(!force&&this.fallback&&fresh(last)&&last.tag===this.currencyJob.tag&&last.msg.league===league)
+        this.exchangeValue({...last.msg,id},true)
+      else send({action:'exchangeValue',id,game,league,includeChance:this.currencyJob.tag==='chance',currencyTag:this.currencyJob.tag})
     }
     this.chosen=''
     this.retries=0
     this.autoPages=0
-    if(force&&query.parts)this.cache.delete(this.key)
-    const saved=this.cache.get(this.key)
-    if(!force && saved && Date.now()-saved.time<30000){this.render(saved,true);return}
+    if(!force&&this.fallback){this.render(saved,true);return}
     const {sheet}=this.getState()
     blank('正在查詢台服掛單…',league+' · '+(sheet.unique?sheet.name:sheet.base||sheet.name))
     if(innerWidth<=810)$(sheet.unique&&!$('crossPrice').hidden?'crossPrice':'output').scrollIntoView({block:'start'})
     if(query.parts)this.basePages=[]
     this.start({action:'price',game,league,op,body,...(query.parts?{multiBase:true}:{})})
   }
-  exchangeValue(msg){
-    if(this.query?.game===2&&msg.league===this.query.league&&msg.league===this.getState().league&&
+  exchangeValue(msg,cached=false){
+    if(!cached&&this.query?.game===2&&msg.league===this.query.league&&msg.league===this.getState().league&&
         (msg.id===this.sequence||msg.id===this.currencyJob?.id))acceptRates(msg)
     const job=this.currencyJob
     if(!job||job.id!==msg.id||job.league!==msg.league||job.league!==this.getState().league)return
@@ -252,6 +271,7 @@ export class Results {
     if(!deal)return
     const sheet=this.getState().sheet
     if(!sheet?.bulk||sheet.tag!==job.tag)return
+    if(!cached)this.lastExchange={tag:job.tag,msg,time:Date.now()}
     const count=sheet.stack||1
     const summary=node('div')
     summary.append(node('strong','通貨交換 · 1 '+sheet.base+' ≈ '+exchangeLabel(deal)))
@@ -296,7 +316,7 @@ export class Results {
   stopFill(reason){
     const f=this.fill
     if(!f)return
-    clearInterval(this.timer);this.timer=null
+    clearInterval(this.timer);this.timer=null;this.wait=null
     this.pageNotes.set(f.currency,this.fillText()+(reason?' · '+reason:''))
     this.fill=null;this.pending=null
     $('progress').hidden=true
@@ -344,9 +364,14 @@ export class Results {
   start(payload){
     if(this.pending?.active)return
     clearInterval(this.timer)
+    this.timer=null;this.wait=null
     this.pending={...payload,id:++this.sequence,active:true}
     $('price').disabled=true
     $('progress').hidden=true
+    if(!this.res&&fresh(this.fallback))this.render(this.fallback,true)
+    if(payload.ticket&&this.expiredPage(payload.ticket))return
+    if(waitSeconds(this.query.op)>0){this.waitFor(0);return}
+    if(payload.action==='price')this.sentAt=Date.now()
     if(this.moreButton){this.moreButton.disabled=true;this.moreButton.textContent='載入中…'}
     if(this.fill)this.fillProgress()
     else if(this.basePages){
@@ -356,6 +381,21 @@ export class Results {
     }
     const {active,...msg}=this.pending
     send(msg)
+  }
+  expiredPage(ticket){
+    const page=this.res?.pages?.find(p=>p.ticket===ticket)||this.res
+    if(page?.ticket===ticket&&liveTicket(page))return false
+    const reason='這次查詢已逾時，請重新查價。'
+    this.invalidateWait()
+    $('progress').hidden=true
+    if(this.res){
+      this.res.ticket=''
+      if(this.res.pages)for(const part of this.res.pages)if(!liveTicket(part))part.ticket=''
+      if(this.fill)this.stopFill(reason)
+      else this.render(this.res,true)
+    }
+    error(reason)
+    return true
   }
   baseStatus(i){
     const parts=this.query.parts
@@ -372,13 +412,16 @@ export class Results {
     if(pages.length){
       this.render({...combinedBases(this.query.parts,pages),time:Date.now(),partial:text})
       error(text)
-    }else blank('未完成查詢',text)
+    }else if(this.res)error(text)
+    else blank('未完成查詢',text)
   }
   waitFor(seconds,auto=false){
     const id=this.sequence, payload=this.pending
+    this.wait=payload
     const end=Date.now()+seconds*1000
     const box=$('progress'),label=node('span')
     const stop=()=>{
+      if(this.sequence!==id||this.wait!==payload)return
       if(this.basePages){this.stopBases('已停止查詢');return}
       if(this.fill){this.stopFill('已停止續讀');return}
       clearInterval(this.timer)
@@ -388,38 +431,52 @@ export class Results {
     }
     box.replaceChildren(label,button(this.fill?'停止續讀':'取消',stop,'link'))
     box.hidden=false
+    let shown
     const tick=()=>{
-      if(this.sequence!==id){clearInterval(this.timer);return}
-      const left=Math.ceil((end-Date.now())/1000)
-      label.textContent=(this.basePages?this.baseStatus(this.basePages.length)+'　':this.fill?this.fillText()+'　':auto?'正在補足雙幣樣本，':'交易站查詢間隔，')+Math.max(0,left)+' 秒後繼續'
+      if(this.sequence!==id||this.wait!==payload)return
+      if(!this.current()){this.idle();return}
+      if(payload.ticket&&this.expiredPage(payload.ticket))return
+      const left=Math.max(Math.ceil((end-Date.now())/1000),waitSeconds(this.query.op))
       if(left<=0){
         clearInterval(this.timer)
         this.pending=null
         this.start(payload)
+      }else if(left!==shown){
+        shown=left
+        label.textContent=(this.basePages?this.baseStatus(this.basePages.length)+'　':this.fill?this.fillText()+'　':auto?'正在補足雙幣樣本，':'交易站查詢間隔，')+formatWait(left)
       }
     }
+    clearInterval(this.timer)
     this.timer=setInterval(tick,250);tick()
   }
+  current(){
+    const {game,league,sheet}=this.getState()
+    return !!sheet&&game===this.query.game&&league===this.query.league
+  }
   invalidateWait(){
+    clearInterval(this.timer);this.timer=null;this.wait=null
     this.sequence++
     this.pending=null
     $('price').disabled=false
     if(this.moreButton){this.moreButton.disabled=false;this.moreButton.textContent='載入更多'}
   }
   accept(msg){
-    if(!this.pending||msg.id!==this.sequence||msg.id!==this.pending.id)return
+    if(!this.pending||this.wait||msg.id!==this.sequence||msg.id!==this.pending.id)return
+    if(!this.current()){this.idle();return}
     record('PoE '+this.query.game+' · '+(this.query.op==='exchange'?'交換':'裝備')+' · '+(msg.retry?'限流 '+msg.retry+' 秒':msg.error?'查詢失敗':'已讀 '+msg.sample+' 筆'))
-    const limited=String(msg.error||'').includes('HTTP 429')
-    if(!limited&&!this.fill?.stopping&&msg.retry>0&&msg.retry<=30&&this.retries<1){
+    const delay=cooldown(msg,this.query.op)
+    const limited=String(msg.error||'').includes('429')||msg.status===429
+    if(delay&&!this.fill?.stopping&&this.retries<1){
       this.retries++
-      this.waitFor(msg.retry);return
+      if(limited&&!this.res&&!fresh(this.fallback)&&!this.basePages)blank('HTTP 429',msg.error||'交易站有頻率限制。')
+      this.waitFor(delay);return
     }
     const ticket=this.pending.ticket
     this.pending=null
     $('price').disabled=false
     if(this.query.stoneMode!=null&&!msg.error&&(msg.retry||!validPage(msg)))msg={...msg,error:'交易站回應解析失敗，請稍後再試。'}
-    if(msg.error){
-      const text=(limited&&msg.retry?'HTTP 429 · ':'')+(msg.retry?'交易站有頻率限制，請等 '+msg.retry+' 秒再試。':msg.error)
+    if(msg.error||delay){
+      const text=delay?(limited?'HTTP 429 · ':'')+'交易站有頻率限制，請等 '+delay+' 秒再試。':msg.error
       if(this.basePages){this.stopBases(this.baseStatus(this.basePages.length)+' · '+text);return}
       if(this.fill){this.stopFill(this.fill.stopping?'已停止續讀':text);return}
       if(this.res){
@@ -428,6 +485,7 @@ export class Results {
       }else blank('暫時無法查價',text)
       return
     }
+    if(msg.ticket)msg.ticketAt=ticket?(this.res?.pages?.find(p=>p.ticket===ticket)||this.res)?.ticketAt:this.sentAt
     if(this.basePages){
       const {parts,game,league,op}=this.query
       const pages=this.basePages
@@ -446,14 +504,16 @@ export class Results {
       const pages=this.res.pages.map(page=>page.ticket===ticket?msg:page)
       msg={...combinedBases(this.query.parts,pages),partial:this.res.partial}
     }
-    msg.time=this.res?.time||Date.now()
-    if(this.cache.size>=35)this.cache.delete(this.cache.keys().next().value)
+    msg.time=ticket?this.res.time:Date.now()
+    this.fallback=null
+    if(this.cache.size>=35&&!this.cache.has(this.key))this.cache.delete(this.cache.keys().next().value)
     if(!msg.partial)this.cache.set(this.key,msg)
     if(this.fill){this.retries=0;this.advance(msg);return}
     if(this.render(msg))return
     const enough=groupsFor(msg,this.query).reduce((n,g)=>n+g.listings.length,0)>=5
     if(this.query.coins&&msg.ticket&&!enough&&this.autoPages<2){
       this.autoPages++
+      this.retries=0
       this.pending={id:this.sequence,action:'more',ticket:msg.ticket,active:true}
       $('price').disabled=true
       if(this.moreButton)this.moreButton.disabled=true

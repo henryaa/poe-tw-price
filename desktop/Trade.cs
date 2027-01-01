@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Net;
 using System.Linq;
 using System.Net.Http;
@@ -42,7 +43,7 @@ namespace XingHeng {
                 AllowAutoRedirect = false, UseCookies = false,
                 AutomaticDecompression = DecompressionMethods.Deflate | DecompressionMethods.GZip
             }) { Timeout = TimeSpan.FromSeconds(18), MaxResponseContentBufferSize = 8000000 };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("PoETWPrice/2.2.0 (contact: https://github.com/henryaa/poe-tw-price)");
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("PoETWPrice/2.2.5 (contact: https://github.com/henryaa/poe-tw-price)");
             http.DefaultRequestHeaders.Accept.ParseAdd("application/json");
         }
 
@@ -50,43 +51,123 @@ namespace XingHeng {
             IEnumerable<string> values;
             return response.Headers.TryGetValues(name, out values) ? string.Join(",", values) : "";
         }
-        void Cooldown(string key, int seconds) {
-            DateTime time=DateTime.UtcNow.AddSeconds((double)seconds+extra), old;
-            if (!until.TryGetValue(key,out old) || time>old) until[key]=time;
+        // 僅記錄有時效性的端點截止，不持久化帳號、查詢內容或伺服器標頭。
+        static readonly string[] savedLimits={"*","search","fetch","exchange","leagues1","leagues2","background",
+            "diagnose-pathofexile.tw","diagnose-www.pathofexile.com","diagnose-pathofexile2.com"};
+        string limitFile;
+        Action<object> notifyLimits;
+        DateTime deniedUntil;
+        internal void TrackLimits(string profile,bool isolated,Action<object> notify){
+            limitFile=Path.Combine(profile,isolated?"trade-limits.preview.json":"trade-limits.json");
+            notifyLimits=notify;
+            try{
+                var file=new FileInfo(limitFile);
+                if(!file.Exists||file.Length>4096)return;
+                var data=json.Deserialize<Map>(File.ReadAllText(limitFile));
+                if(data==null)return;
+                long now=DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                foreach(string key in savedLimits){
+                    object raw;
+                    if(!data.TryGetValue(key,out raw)||!(raw is long))continue;
+                    long ms=(long)raw;
+                    if(ms>now&&ms-now<=(long)int.MaxValue*1000)
+                        until[key]=DateTimeOffset.FromUnixTimeMilliseconds(ms).UtcDateTime;
+                }
+            }catch(IOException){}catch(UnauthorizedAccessException){}catch(ArgumentException){}
+            catch(InvalidOperationException){}catch(FormatException){}catch(OverflowException){}
         }
-        void Limits(string key, HttpResponseMessage res) {
-            foreach (var rule in Header(res, "X-Rate-Limit-Rules").Split(',')) {
-                if (rule.Trim().Length == 0) continue;
-                string field = "X-Rate-Limit-"+rule.Trim();
-                var caps=Header(res,field).Split(',');
-                var used=Header(res,field+"-State").Split(',');
-                for(int i=0;i<Math.Min(caps.Length,used.Length);i++) {
-                    var cap=caps[i].Split(':');
-                    var cur=used[i].Split(':');
-                    int limit, count, period, penalty;
-                    if(cap.Length!=3 || cur.Length!=3 || !int.TryParse(cap[0],out limit)
-                        || !int.TryParse(cur[0],out count) || !int.TryParse(cur[1],out period)
-                        || !int.TryParse(cur[2],out penalty)) continue;
-                    if(penalty>0) Cooldown(key,penalty+1);
-                    if(count>=limit) Cooldown(key,period+1);
+        long EndMs(string key){
+            DateTime t;
+            return until.TryGetValue(key,out t)&&t>DateTime.UtcNow?new DateTimeOffset(t).ToUnixTimeMilliseconds():0L;
+        }
+        internal object LimitState(){
+            long globalUntil=EndMs("*");
+            long searchUntil=Math.Max(globalUntil,Math.Max(EndMs("search"),EndMs("fetch")));
+            long exchangeUntil=Math.Max(globalUntil,EndMs("exchange"));
+            long backgroundUntil=Math.Max(searchUntil,EndMs("background"));
+            return new{type="tradeLimit",globalUntil,searchUntil,exchangeUntil,backgroundUntil};
+        }
+        void PublishLimits(){
+            if(limitFile!=null){
+                try{
+                    var state=new Dictionary<string,long>();
+                    foreach(string key in savedLimits){
+                        long ms=EndMs(key);
+                        if(ms>0)state[key]=ms;
+                    }
+                    string temp=limitFile+".tmp";
+                    File.WriteAllText(temp,json.Serialize(state));
+                    if(File.Exists(limitFile))File.Replace(temp,limitFile,null);
+                    else File.Move(temp,limitFile);
+                }catch(IOException){}catch(UnauthorizedAccessException){}
+            }
+            if(notifyLimits!=null)notifyLimits(LimitState());
+        }
+        bool ExtendLimit(string key,double seconds){
+            if(seconds<=0)return false;
+            var time=DateTime.UtcNow.AddSeconds(Math.Min(int.MaxValue-1d,seconds+extra));
+            DateTime old;
+            if(until.TryGetValue(key,out old)&&old>=time)return false;
+            until[key]=time;
+            return true;
+        }
+        void Cooldown(string key,int seconds){
+            if(ExtendLimit(key,seconds))PublishLimits();
+        }
+        // 同一規則可能有數種時窗。以秒數配對，不依賴兩個標頭的排列順序。
+        static IEnumerable<int[]> Windows(string value){
+            foreach(var entry in value.Split(',')){
+                var parts=entry.Split(':');
+                int n,period,penalty;
+                if(parts.Length==3&&int.TryParse(parts[0],out n)&&n>=0&&
+                    int.TryParse(parts[1],out period)&&period>0&&int.TryParse(parts[2],out penalty)&&penalty>=0)
+                    yield return new[]{n,period,penalty};
+            }
+        }
+        void Limits(string key,HttpResponseMessage res){
+            double hard=0,soft=0;
+            foreach(var rule in Header(res,"X-Rate-Limit-Rules").Split(',')){
+                string name=rule.Trim();
+                if(!Regex.IsMatch(name,@"\A[A-Za-z0-9_-]{1,64}\z"))continue;
+                string field="X-Rate-Limit-"+name;
+                var caps=Windows(Header(res,field)).ToList();
+                foreach(var state in Windows(Header(res,field+"-State"))){
+                    int count=state[0],period=state[1];
+                    if(state[2]>0)hard=Math.Max(hard,state[2]+1d);
+                    foreach(var cap in caps){
+                        int limit=cap[0];
+                        if(cap[1]!=period||limit<=0||count==0)continue;
+                        if(count>=limit)hard=Math.Max(hard,period+1d);
+                        // 背景保留至少一筆、約兩成手動餘量。越接近保留線，下一筆間隔越長。
+                        int reserve=(int)Math.Ceiling(limit*.2);
+                        int remaining=limit-reserve-count;
+                        soft=Math.Max(soft,remaining<=0?period+1d:Math.Ceiling((double)period/remaining));
+                    }
                 }
             }
-            if(res.Headers.RetryAfter!=null||(int)res.StatusCode==429){
-                int retry=ConnectionProbe.Backoff(res);
-                if(retry>0)Cooldown("*",retry);
+            bool changed=ExtendLimit(key,hard);
+            if(key=="search"||key=="fetch"||key=="exchange")changed|=ExtendLimit("background",soft);
+            int status=(int)res.StatusCode;
+            if(res.Headers.RetryAfter!=null||status==429)
+                changed|=ExtendLimit("*",ConnectionProbe.Backoff(res));
+            if(!key.StartsWith("diagnose-",StringComparison.Ordinal)&&(status==401||status==403||status==503)){
+                changed|=ExtendLimit("*",30);
+                if(status!=503)deniedUntil=until["*"];
             }
+            if(changed)PublishLimits();
         }
-        void Check(string key) {
-            DateTime deadline;
-            if(until.TryGetValue(key,out deadline) && DateTime.UtcNow<deadline)
-                throw new TradeWait(Math.Max(1,(int)Math.Ceiling((deadline-DateTime.UtcNow).TotalSeconds)));
+        void Check(string key){
+            if(DateTime.UtcNow<deniedUntil)
+                throw new InvalidOperationException("台服暫時無法提供匿名報價，請至交易站確認驗證狀態。");
+            int delay=RetryDelay(key);
+            if(delay>0)throw new TradeWait(delay);
         }
         static string Prefix(int game) {
             if(game!=1 && game!=2) throw new ArgumentException();
             return Site+(game==2?"trade2/":"trade/");
         }
         async Task<Map> Read(int game,string key,string path,string body,bool latest=false) {
-            Check("*");Check(key);
+            Check(key);
             Cooldown(key,key=="exchange"?4:key=="fetch"?1:2);
             using(var req=new HttpRequestMessage(body==null?HttpMethod.Get:HttpMethod.Post, Prefix(game)+path)) {
                 if(body!=null)req.Content=new StringContent(body,Encoding.UTF8,"application/json");
@@ -94,12 +175,11 @@ namespace XingHeng {
                     Limits(key,res);
                     var code=(int)res.StatusCode;
                     if(code==429){
-                        try{Check("*");}catch(TradeWait wait){throw new TradeWait(wait.Seconds,true);}
-                        throw new TradeWait(1,true);
+                        // 429 的 retry 沿用全域秒數，各端點較長的期限由 tradeLimit 另行回報。
+                        throw new TradeWait(Math.Max(1,RetryDelay("*")),true);
                     }
                     if(code==403 || code==401 || code==503) {
-                        Cooldown("*",30);
-                        throw new InvalidOperationException("台服暫時無法提供匿名報價。可按「交易站」至官方網頁查看或完成驗證。");
+                        throw new InvalidOperationException("HTTP "+code+" · 台服暫時無法提供匿名報價。可按「交易站」至官方網頁查看或完成驗證。");
                     }
                     if(latest&&code==400)throw new SortRejected();
                     if(code==400 || code==404)throw new InvalidOperationException("HTTP "+code+" · 交易站不接受這組條件，請檢查聯盟、物品名稱與詞綴。");
@@ -191,8 +271,10 @@ namespace XingHeng {
         readonly Dictionary<string,Query> sessions=new Dictionary<string,Query>();
         public void Dispose(){http.Dispose();watchHash.Dispose();sessions.Clear();targets.Clear();verified=null;}
         public int RetryDelay(string key) {
-            try { Check("*");Check(key);return 0; }
-            catch(TradeWait e){return e.Seconds;}
+            long end=Math.Max(EndMs("*"),EndMs(key));
+            if(key=="search")end=Math.Max(end,EndMs("fetch"));
+            long left=end-DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            return left<=0?0:(int)Math.Min(int.MaxValue,(left+999)/1000);
         }
         static IEnumerable<object> List(Map m,string key) {
             object raw;
@@ -356,7 +438,6 @@ namespace XingHeng {
                 var req=(Map)json.DeserializeObject(body);
                 var query=Part(req,"query");
                 if(query==null)throw new ArgumentException();
-                if(!bulk)Check("fetch");
                 bool latest=!bulk&&id<=-1000000&&Text(Part(req,"sort"),"indexed")=="desc";
                 var data=await Read(game,op,op+"/"+Uri.EscapeDataString(league),body,latest);
                 if(!bulk&&game==2&&Part(Part(query,"filters"),"map_filters")!=null){

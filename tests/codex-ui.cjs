@@ -1,20 +1,30 @@
-// 以本機網頁走正式入口，封鎖所有外部連線，另存寬窄視窗預覽。
+// 預設封鎖外部連線，CHECK_DROP_ICONS=1 時只允許索引中的物品縮圖。
 const {chromium}=require('playwright')
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const root=path.resolve(__dirname,'../docs'),out=path.resolve(__dirname,'../build/codex-check')
 const mime={html:'text/html',svg:'image/svg+xml',mjs:'text/javascript',css:'text/css',pack:'application/octet-stream',json:'application/json'}
 fs.mkdirSync(out,{recursive:true})
-async function run(browser){
-  const base='https://xingheng.test/'
+async function run(browser,desktop=false){
+  const base=desktop?'https://xingheng.local/':'https://xingheng.test/'
   const ctx=await browser.newContext({locale:'zh-TW',viewport:{width:1100,height:820},serviceWorkers:'block'})
   await ctx.route('**/*',route=>{
     const url=new URL(route.request().url())
+    if(process.env.CHECK_DROP_ICONS==='1'&&route.request().resourceType()==='image'&&
+      ['https://web.poecdn.com','https://cdn.poe2db.tw'].includes(url.origin)&&
+      Object.values(require('../docs/data/drop-icons.json').icons).includes(url.href))return route.continue()
     if(url.origin+'/'!==base||route.request().method()!=='GET')return route.abort()
     const file=path.resolve(root,url.pathname.slice(1)||'index.html')
     if(!file.startsWith(root+path.sep)||!fs.existsSync(file))return route.abort()
     return route.fulfill({body:fs.readFileSync(file),contentType:mime[file.split('.').pop()]})
   })
   const p=await ctx.newPage(),errors=[]
+  if(desktop)await p.addInitScript(()=>{
+    const bridge=new EventTarget()
+    window.jobs=[]
+    bridge.postMessage=s=>window.jobs.push(JSON.parse(s))
+    Object.defineProperty(window.chrome,'webview',{value:bridge})
+    window.reply=data=>bridge.dispatchEvent(new MessageEvent('message',{data}))
+  })
   p.setDefaultTimeout(9000)
   p.on('pageerror',e=>errors.push(e.message))
   const $=s=>p.locator(s),click=s=>$(s).click()
@@ -30,11 +40,67 @@ async function run(browser){
   await click('#openCodex')
   const page=$('#codex .cxPage:visible')
   await page.locator('.cxLine').first().waitFor()
-  assert.match(await page.locator('.cxSummary').innerText(),/1538.*26/)
+  assert.match(await page.locator('.cxSummary').innerText(),/2644.*26/)
   await shot('drops')
+  const gem=page.locator('select').nth(1)
+  await gem.selectOption('lineage')
+  assert.match(await page.locator('.cxSummary').innerText(),/^88 /)
+  if(process.env.CHECK_DROP_ICONS==='1')await p.waitForFunction(()=>[...document.querySelectorAll('.cxLine img')].filter(img=>img.naturalWidth>0).length>=4)
+  await shot('lineage-drops')
+  await page.locator('input[type=search]').fill('沃拉娜的圍攻')
+  assert.match(await page.locator('.cxLine').innerText(),/墮落先知/)
+  await gem.selectOption('')
   await $('#codex .cxTabs button').nth(3).click()
   await page.locator('.cxUnique').first().waitFor()
-  assert.match(await page.locator('.cxQuoteSummary').innerText(),/已查 826 \/ 826/)
+  if(desktop){
+   const last=action=>p.evaluate(a=>window.jobs.filter(j=>j.action===a).at(-1),action)
+   const send=data=>p.evaluate(d=>window.reply(d),data)
+   const category=page.locator('select').first()
+   await category.selectOption('lineage')
+   await p.setViewportSize({width:390,height:800})
+   if(process.env.CHECK_DROP_ICONS==='1')await p.waitForFunction(()=>document.querySelector('.cxPage:not([hidden]) .cxIcon')?.naturalWidth>0)
+   await shot('native-390')
+   await page.getByRole('button',{name:'查價',exact:true}).first().click()
+   const req=await last('price'),tw='沃拉娜的圍攻'
+   assert.equal(JSON.parse(req.body).query.type,tw)
+   assert.equal(req.sampleOnly,true)
+   const rows=[20,18,21].map((amount,seller)=>({seller,currency:'divine',units:1,amount,item:{base:tw}}))
+   await send({type:'result',id:req.id,total:3,rows})
+   await page.getByText('掛價 20 D',{exact:true}).waitFor()
+   await category.selectOption('omen')
+   await page.getByRole('button',{name:'查價',exact:true}).first().click()
+   const ex=await last('exchangeValue')
+   assert.equal(ex.currencyTag,'omen-of-light')
+   await send({type:'exchangeValue',id:ex.id,league:ex.league,readAt:Date.now(),
+    day:[{tag:ex.currencyTag,unit:'divine',price:37,volume:999}]})
+   await page.getByText('37 D',{exact:true}).waitFor()
+   await category.selectOption('lineage')
+   await page.getByRole('button',{name:'查價',exact:true}).first().click()
+   assert.equal((await last('price')).id,req.id)
+   await page.getByText(/沿用 30 秒內報價/).waitFor()
+   await page.locator('.cxChecks>button').nth(3).click()
+   await page.locator('input[type=search]').fill('阿姆那姆的稅賦')
+   await page.getByRole('button',{name:'查價',exact:true}).first().click()
+   await send({type:'result',id:(await last('price')).id,retry:20,error:'限流'})
+   await page.locator('.cxQueue').getByText(/限流/).waitFor()
+   await page.getByRole('button',{name:'停止',exact:true}).click()
+   await page.locator('input[type=search]').fill('')
+   await page.getByText('掛價 20 D',{exact:true}).waitFor()
+   await page.locator('input[type=number]').fill('17')
+   await click('#codex .heading button')
+   await click('#navToggle')
+   await click('#openCodex')
+   await $('#codex .cxTabs button').nth(3).click()
+   assert.equal(await page.locator('input[type=number]').inputValue(),'17')
+   await page.locator('select').first().selectOption('lineage')
+   await page.getByText('掛價 20 D',{exact:true}).waitFor()
+   assert.deepEqual(errors,[])
+   await ctx.close()
+   console.log('隔離桌面訊息、寶石與預兆更新、限流保留報價及門檻重開通過')
+   return
+  }
+  assert.match(await page.locator('.cxQuoteSummary').innerText(),/已查 1[34]\d\d \/ 2564/)
+  if(process.env.CHECK_DROP_ICONS==='1')await p.waitForFunction(()=>[...document.querySelectorAll('.cxUnique img')].filter(img=>img.naturalWidth>0).length>=4)
   assert.match(await page.locator('.cxList').innerText(),/魔血/)
   assert.match(await page.locator('.cxList').innerText(),/時空之物/)
   await shot('high-drops')
@@ -42,6 +108,22 @@ async function run(browser){
    await p.setViewportSize({width,height:800})
    await shot('high-drops-'+width)
   }
+  const category=page.locator('select').first()
+  await category.selectOption('lineage')
+  assert.match(await page.locator('.cxList').innerText(),/沃拉娜的圍攻/)
+  assert.match(await page.locator('.cxList').innerText(),/待核 60 D/)
+  if(process.env.CHECK_DROP_ICONS==='1')await p.waitForFunction(()=>document.querySelector('.cxPage:not([hidden]) .cxIcon')?.naturalWidth>0)
+  await shot('lineage-390')
+  await page.locator('input[type=number]').fill('60')
+  assert.equal(await page.locator('.cxUnique').count(),0)
+  await page.getByText('查看全部符合物品').click()
+  assert.equal(await page.locator('.cxUnique').count(),20)
+  await page.locator('input[type=number]').fill('10')
+  await category.selectOption('core')
+  assert.match(await page.locator('.cxList').innerText(),/靈魂核心/)
+  assert.match(await page.locator('.cxList').innerText(),/成交量/)
+  await category.selectOption('unique')
+  assert.match(await page.locator('.cxQuoteSummary').innerText(),/已查 826 \/ 826/)
   await page.locator('.cxChecks>button').nth(1).click()
   assert.match(await page.locator('.cxList').innerText(),/憤恨飾帶/)
   await page.locator('.cxChecks>button').nth(3).click()
@@ -95,5 +177,5 @@ async function run(browser){
 }
 ;(async()=>{
   const browser=await chromium.launch({channel:'msedge',headless:true,args:['--mute-audio']})
-  try{await run(browser)}finally{await browser.close()}
+  try{await run(browser);await run(browser,true)}finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

@@ -4,7 +4,7 @@ import {inMarket,international} from './realm.mjs'
 import {tierRanges} from './tiers.mjs'
 import {affixKinds,extraRow,sameTradeIds} from './affixes.mjs'
 import {ages} from './analysis.mjs'
-import {coinChoices,corruptions,finderIndex,finderStats,findQuery,findTargets,listings,quickStats,rarities,targetName} from './finder.mjs'
+import {coinChoices,corruptions,finderIndex,finderStats,findQuery,findTargets,identificationStates,listings,quickStats,rarities,targetName} from './finder.mjs'
 
 // 依部位代碼選圖，兩代各取前十二個可用部位。文字仍由原按鈕負責翻譯與朗讀。
 const slotIcons={
@@ -88,7 +88,7 @@ export class Finder extends StatRows {
       canTier:entry=>!!this.ranges?.(extraRow(entry))
     })
     $('findBudget').oninput=()=>this.changed()
-    for(const id of ['findStatus','findCoin','findListed','findCorrupt','findFracture'])$(id).onchange=()=>this.changed()
+    for(const id of ['findStatus','findCoin','findListed','findCorrupt','findIdentified','findFracture'])$(id).onchange=()=>this.changed()
     $('findRarity').onchange=()=>{this.refreshTiers();this.changed()}
     $('findOptions').ontoggle=()=>$('findOptions').querySelector('summary span:last-child').textContent=$('findOptions').open?'收合':'調整'
   }
@@ -133,6 +133,7 @@ export class Finder extends StatRows {
     choices($('findStatus'),listings(this.index.game),'available')
     choices($('findListed'),ages,'')
     choices($('findCorrupt'),corruptions,'')
+    choices($('findIdentified'),identificationStates,'')
     this.select(null)
     if(this.visible)document.querySelector('.entryFields').scrollTop=0
   }
@@ -438,6 +439,7 @@ export class Finder extends StatRows {
       $('findStatus').value!=='available'&&current('findStatus'),
       $('findListed').value&&current('findListed'),
       $('findCorrupt').value&&current('findCorrupt'),
+      $('findIdentified').value&&current('findIdentified'),
       $('findFracture').value&&current('findFracture')
     ].filter(Boolean)
     $('findTradeBrief').replaceChildren(...brief.map(value=>node('span',value)))
@@ -448,6 +450,7 @@ export class Finder extends StatRows {
     if($('findRarity').value&&!this.target?.name)rows.unshift(current('findRarity'))
     if($('findListed').value)rows.push('上架 '+current('findListed'))
     if($('findCorrupt').value)rows.push(current('findCorrupt'))
+    if($('findIdentified').value)rows.push(current('findIdentified'))
     if($('findFracture').value)rows.push(current('findFracture'))
     return rows
   }
@@ -459,12 +462,12 @@ export class Finder extends StatRows {
     const info=[multi?this.bases.map(b=>b.base).join('、'):t.name?describe(t):t.kind==='base'?'指定底材':t.slot.label+' · 所有底材',current('findStatus'),
       price?'最高 '+price+' '+($('findCoin').value?coin:'（請選通貨）'):coin].join('　·　')
     return {game:this.index.game,finder:true,category:t.slot.label,item:{category:t.slot.type},name:multi?t.slot.label+' · '+this.bases.length+' 種底材':targetName(t),multi,
-      base:t.base,ref:t.ref,unique:!!t.name,simple:true,mods:[],summary:this.summary,info}
+      base:t.base,ref:t.ref,unique:!!t.name,unid:$('findIdentified').value==='false',simple:true,mods:[],summary:this.summary,info}
   }
   searchOptions(){
     return {currency:$('findCoin').value,budget:$('findBudget').value,
       rarity:$('findRarity').value,listed:$('findListed').value,status:$('findStatus').value,
-      corrupted:$('findCorrupt').value,fracture:$('findFracture').value,rows:this.custom}
+      corrupted:$('findCorrupt').value,identified:$('findIdentified').value,fracture:$('findFracture').value,rows:this.custom}
   }
   query(league){
     if(this.waiting)throw Error('請從清單挑選一項符合的裝備。')

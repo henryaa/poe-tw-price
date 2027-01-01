@@ -285,5 +285,5 @@ body[data-theme=gilded] .findDemo:hover{background:linear-gradient(105deg,#47392
  .baseChoice{padding:8px 6px;gap:5px}
  #baseHint{font-size:12px}
 }
-#finder .findFracture{display:flex;gap:10px;align-items:center;margin-top:6px;color:var(--muted)}
-#findFracture{width:auto;min-width:115px}
+#finder .findStates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:6px;color:var(--muted)}
+#finder .findStates select{width:100%;min-width:0}

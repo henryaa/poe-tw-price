@@ -27,7 +27,7 @@ class PrecisionChecks : HttpMessageHandler {
             ((HttpClient)http.GetValue(instance)).Dispose();
             http.SetValue(instance,new HttpClient(stub));
             const string body=@"{""query"":{""filters"":{""map_filters"":{""filters"":{""map_tier"":{""min"":15,""max"":15}}}}},""sort"":{""price"":""asc""}}";
-            var task=(Task<object>)type.GetMethod("Price").Invoke(instance,new object[]{10,2,"測試聯盟","search",body,false});
+            var task=(Task<object>)type.GetMethod("Price").Invoke(instance,new object[]{10,2,"測試聯盟","search",body,false,false});
             string detail;
             try{detail=new JavaScriptSerializer().Serialize(task.GetAwaiter().GetResult());}
             catch(Exception ex){detail=ex.Message;}

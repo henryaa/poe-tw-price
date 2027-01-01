@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {matchUniques} from '../docs/unique-match.mjs'
+import {matchUniques,matchUniquePasses} from '../docs/unique-match.mjs'
 import {expandDrops,currentUnique} from '../docs/codex-valuables.mjs'
 import data from '../docs/data/codex.json' with {type:'json'}
 import patch from '../docs/data/codex-unique.json' with {type:'json'}
@@ -100,4 +100,75 @@ test('圖鑑切換或修改後不引用前次傳奇',()=>{
   check(matchUniques(local,[line('測試腰帶 實用腰帶')]),'exact',local)
   local[0]=hunter
   check(matchUniques(local,[line('魔血 實用腰帶')]),'none',[])
+})
+
+const pass=(...texts)=>texts.map((s,i)=>line(s,40,10+25*i))
+const many=(...passes)=>matchUniquePasses(items,passes)
+test('多輪不拼圖，只有名稱和只有底材分屬兩輪時不得確認或排除同名傳奇',()=>{
+  const names=pass('巨光譜'),base=pass('紅寶石')
+  const result=many(base,names)
+  check(result,'candidate',named('巨光譜'))
+  assert.equal(result.lines,names)
+  check(many(pass('魔血'),pass('實用腰帶')),'candidate',[mage])
+  check(many(pass('魔皿','實用腰帶'),pass('魔血','實用腰代')),'candidate',[mage])
+  check(many(pass('獵手','重革腰代')),'candidate',[hunter])
+})
+test('完整雙行優先，保留原始 OCR 文字與位置，背景或同一件的多輪不造成重複候選',()=>{
+  const best=pass('◆ 魔  血 ◆','【實 用 腰 帶】')
+  const input=[pass('戒指','增加 50% 火焰傷害'),pass('Mageblood Utility Belt'),best,pass('魔血'),pass('魔皿','實用腰帶')]
+  const before=structuredClone(input)
+  const result=matchUniquePasses(items,input)
+  check(result,'exact',[mage])
+  assert.equal(result.lines,best)
+  assert.deepEqual(input,before)
+  assert.deepEqual(Object.keys(matchUniques(items,best)).sort(),['kind','matches','reason'])
+})
+test('跨輪衝突不表決，精確不同裝備、同名不同底材或明確相反的證據只能待核',()=>{
+  const a=pass('魔血','實用腰帶'),b=pass('獵首','重革腰帶')
+  check(many(a,b,a,a),'candidate',[mage,hunter])
+  check(many(b,a),'candidate',[hunter,mage])
+  check(many(a,pass('獵首')),'candidate',[mage,hunter])
+  check(many(a,pass('魔血','重革腰帶')),'candidate',[mage,...based('重革腰帶')])
+  check(many(pass('巨光譜','紅寶石'),pass('Grand Spectrum','Sapphire')),'candidate',
+    named('巨光譜').filter(i=>i.base!=='綠寶石'))
+})
+test('單獨一輪未鑑定、非傳奇狀態也會阻止其他輪確認',()=>{
+  const exact=pass('魔血','實用腰帶')
+  for(const mark of ['未 鑑 定','未鉴定','Unidentified','UnidentifIed','Rarity: Rare','稀有度：魔法']){
+    const result=many(pass(mark),exact)
+    check(result,'candidate',[mage])
+    assert.equal(result.lines,exact)
+    assert.match(result.reason,/未鑑定|稀有度/)
+  }
+})
+test('拆行、拆框與同區重複辨識可還原，分開兩件則不可合併',()=>{
+  const kaom=named('岡姆的壯志').filter(i=>i.base==='符鍛征服者鎧甲')
+  check(many(pass('岡姆','的壯志','符鍛','征服者鎧甲')),'exact',kaom)
+  check(many(pass('Mage','blood','Utility','Belt')),'exact',[mage])
+  const copy=[line('魔血'),line('魔 血',42,11),line('實用腰帶',40,35),line('實用腰帶',39,37)]
+  check(many(copy),'exact',[mage])
+  check(many(pass('魔血','實用腰帶','魔血','實用腰帶')),'candidate',[mage])
+})
+test('簡繁混讀、數字誤認與誤字仍保留候選，不當作完全相符',()=>{
+  check(many(pass('猎首','重革腰带')),'candidate',[hunter])
+  check(many(pass('冈姆的壮志','符锻征服者铠甲')),'candidate',named('岡姆的壯志').filter(i=>i.base==='符鍛征服者鎧甲'))
+  check(many(pass('Mageb1ood','Utility Belt')),'candidate',[mage])
+  check(many(pass('I獵首I','1重革腰帶l')),'candidate',[hunter])
+  check(many(pass('猎首','重革腰带'),pass('獵首','重革腰帶')),'exact',[hunter])
+})
+test('空值及無關背景不可誤報，輸出仍含可顯示文字',()=>{
+  check(many(null,[]),'none',[])
+  assert.deepEqual(matchUniquePasses(items,null).lines,[])
+  const background=pass('裝備時獲得魔血','+10% 閃電抗性','需求等級 83')
+  const result=many([],background)
+  check(result,'none',[])
+  assert.equal(result.lines,background)
+})
+test('826 筆現役傳奇逐件進行多輪比對，不被雜訊輪覆蓋',()=>{
+  for(const item of items){
+    const title=pass(item.tw,item.base)
+    const result=many(pass('增加 20% 移動速度','物品等級 80'),pass(item.tw),title)
+    check(result,'exact',[item])
+    assert.equal(result.lines,title)
+  }
 })

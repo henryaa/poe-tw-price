@@ -87,7 +87,7 @@ for(const game of [1,2]){
     const original=plan(analyze('Headhunter',market),'Standard',{currency:'divine',listed:'1day'})
     const parts=['Sapphire Ring','Ruby Ring'].map(word=>{
       const t=findTargets(index,word)[0]
-      return inMarket(findQuery(index,'Standard',t,{rarity:'rare'}),market.global,t.ref)
+      return inMarket(findQuery(index,'Standard',t,{rarity:'rare',identified:'false'}),market.global,t.ref)
     })
     const job=equipmentQuery(original,{...parts[0],parts})
     assert.deepEqual(job.body,job.parts[0].body)
@@ -103,6 +103,7 @@ for(const game of [1,2]){
       assert.equal(q.filters.trade_filters.filters.price.option,'divine')
       assert.equal(q.filters.trade_filters.filters.indexed.option,'1day')
       assert.equal(q.filters.type_filters.filters.rarity.option,'rare')
+      assert.equal(q.filters.misc_filters.filters.identified.option,'false')
       assert.ok(!part.parts)
     }
     job.parts[0].body.query.filters.trade_filters.filters.price.option='chaos'
