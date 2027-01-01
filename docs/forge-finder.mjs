@@ -14,7 +14,7 @@ const alias={
  pseudo_total_lightning_resistance:'LightningResistance',pseudo_total_strength:'Strength',
  pseudo_total_dexterity:'Dexterity',pseudo_total_intelligence:'Intelligence'
 }
-const fields=['findRarity','findCoin','findBudget','findCorrupt','findFracture','findStatus','findListed']
+const fields=['findRarity','findCoin','findBudget','findCorrupt','findFracture','findStatus','findListed','socketMin','socketMax']
 const code=m=>m.side+m.tier
 export function forgeOptions(pool,stat,pick){
  const id=stat.tradeId[0],group=alias[id.replace(/^pseudo\./,'')]
@@ -40,12 +40,14 @@ export function finderGoals(goals,stats){
 }
 function snapshot(f){
  return {market:f.market,target:f.target,bases:f.bases,custom:f.custom.slice(),lastRarity:f.lastRarity,
-  values:fields.map(id=>$(id).value)}
+  source:f.source,values:fields.map(id=>$(id).value)}
 }
 function applySearch(f,data){
  f.reset()
- for(const [i,id] of fields.entries())$(id).value=data.values[i]
+ if(data.source)f.attach(data.source)
  f.select(data.target,data.bases)
+ for(const [i,id] of fields.entries())$(id).value=data.values[i]??''
+ f.refreshTiers()
  f.lastRarity=data.lastRarity
  for(const stat of data.custom){
   f.custom.push(stat)
@@ -66,17 +68,21 @@ export function connectForge(finder,forge,results,state,showFinder){
  const tools=div('fgFinderTools',start,undo)
  $('findAdd').before(tools)
  function sync(){
-  tools.hidden=!permitted(state())
+  tools.hidden=!permitted(state())||!!finder.target?.name
   undo.hidden=!saved||saved.market!==state().market
  }
+ // 換物品後，舊快照的詞綴已與目前解析器無關，無法再混用。
+ finder.clearRestore=()=>{saved=null;sync()}
  sync()
- new MutationObserver(sync).observe($('finder'),{attributes:true,attributeFilter:['hidden']})
+ const visibility=new MutationObserver(sync)
+ visibility.observe($('finder'),{attributes:true,attributeFilter:['hidden']})
+ visibility.observe($('findRarity'),{attributes:true,attributeFilter:['disabled']})
  const contextOK=ctx=>ctx.market===state().market&&ctx.league===state().league&&forge.dialog.open&&forge.s&&forge.data&&forge.context.market===ctx.market&&forge.context.league===ctx.league
  async function transfer(listing){
   const ctx=state(),target=finder.target
   if(!permitted(ctx)||!finder.visible||!target||finder.waiting)return toast('請先從清單選擇裝備部位或底材。')
   if(target.name||$('findRarity').value==='unique')return toast('傳奇不適用一般詞綴打造。')
-  const active=finder.custom.filter(x=>!x.disabled)
+  const active=finder.allRows().filter(x=>!x.disabled&&x.tradeId?.length)
   const bases=finder.bases.length?finder.bases:finder.index.targets.filter(t=>t.kind==='base'&&t.slot===target.slot)
   if(listing)$('detail').close()
   await forge.open()

@@ -1,4 +1,4 @@
-/* 尋星 · 在物品欄切換搜尋，不增加主工具列高度。 */
+/* 合流 · 貼上物品與手動搜尋共用同一張表。 */
 .fgFinderTools{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-left:auto}
 .fgFinderTools[hidden]{display:none}
 #findToForge{color:var(--gold);padding:5px 9px}
@@ -7,6 +7,85 @@
 #forge .fgBridge .fgMethod{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:center}
 @media(max-width:520px){#forge .fgBridge .fgMethod{grid-template-columns:minmax(0,1fr)}}
 #entryCommands{gap:12px;flex:none}
+#pasteHeading{flex:none}
+#sockets{display:grid;grid-template-columns:auto minmax(50px,1fr) auto minmax(50px,1fr) auto;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid var(--border);font-size:14px}
+#sockets span:first-child{color:var(--gold);font-weight:600}
+#finder #sockets input{margin:0;width:100%;min-width:0}
+#finder #sockets button{font-size:13px}
+#findOriginal{margin:5px 0}
+#equipmentSource:not(:empty){margin-bottom:9px}
+#equipmentExtra #choice:has(>label:not([hidden])){margin-top:8px}
+#equipmentStats #mods{overflow:visible;max-height:none}
+#equipmentStats #mods .mod select{margin-top:0;height:auto}
+#equipmentStats #mods .mod input[type=number]{margin-top:0;height:32px}
+#equipmentStats #mods .statSummary{margin-top:0}
+#finder #equipmentSource .itembar{flex-wrap:wrap}
+#finder #equipmentSource #itemButtons{margin-left:auto;max-width:100%;flex-wrap:wrap}
+#finder #equipmentSource #itemButtons .link{min-height:23px}
+.entry:has(#equipmentSource #item) #pasteHeading{margin-bottom:5px;padding-bottom:4px;min-height:27px}
+.entry:has(#equipmentSource #item) #pasteHeading h2{font-size:16px}
+#finder:has(#equipmentSource #item) #findTradeGroup>summary{min-height:28px;padding-block:3px}
+#finder:has(#equipmentSource #item) #findBases>summary{min-height:26px;padding-block:2px}
+#finder:has(#equipmentSource #item) #sockets{padding-block:5px}
+#finder:has(#equipmentSource #item) #equipmentSource{margin-bottom:3px}
+#finder #equipmentStats #mods .mod input[type=number]{height:29px}
+#finder #equipmentStats #mods .modSub select{height:24px;padding-block:0}
+#finder #equipmentStats #mods .mod label{margin:0}
+#finder #equipmentStats #mods summary{padding-block:3px;min-height:25px}
+#finder #itemButtons #pasteHeading{padding:0;margin:0;border:0;gap:0;min-height:0}
+#finder #itemButtons #pasteHeading h2,#equipmentStats #mods .statSummary{display:none}
+#finder #itemButtons,#finder #entryCommands{gap:8px}
+#finder #itemButtons #entryCommands button{min-height:24px;font-size:13px;padding-inline:0}
+#finder #itemButtons #entryCommands{border-left:1px solid var(--border);padding-left:8px}
+#finder #equipmentSource .itembar{padding:6px 9px;gap:2px 8px}
+#finder #uncheckEquipment{font-size:12px;white-space:nowrap;padding:2px}
+#finder:has(#equipmentSource #item) #findSettings .heading{padding-top:2px;margin-block:3px}
+#finder #equipmentStats #mods .statGroup{margin-block:2px}
+#finder #equipmentStats #mods .statGroup summary{min-height:22px;padding-block:1px}
+#finder #equipmentStats #mods .mod{padding-block:1px}
+#finder #equipmentStats #mods .mod input[type=number]{height:27px}
+#finder #equipmentStats #mods .tierBound{min-height:23px}
+#finder:has(#equipmentSource #item) #findTradeGroup{margin-top:0}
+#finder:has(#equipmentSource #item) #sockets input{height:31px}
+#finder:has(#equipmentSource #item) #sockets{padding-block:3px;gap:6px}
+#finder:has(#equipmentSource #item) #findConditionsToggle{min-height:30px}
+#finder:has(#equipmentSource #item) #findConditionsToggle svg{display:none}
+.entry:has(#equipmentSource #item):has(#editor[hidden]) .actions{margin-top:6px}
+@media(max-width:440px),(min-width:811px) and (max-width:1000px){
+ #finder #findSettings .heading:has(#uncheckEquipment){gap:4px}
+ #finder #findSettings .heading:has(#uncheckEquipment) .chip{padding:4px;font-size:12px}
+ #finder #findSettings .heading:has(#uncheckEquipment) h2{font-size:14px}
+ #finder #itemButtons,#finder #entryCommands{gap:6px}
+ #finder #itemButtons #entryCommands{padding-left:6px}
+}
+@media(max-height:660px){
+ #finder #equipmentSource .itembar{padding-block:3px}
+ #finder #equipmentSource #gearHint{margin-block:0}
+ #finder #equipmentSource #precisionBox{margin-block:2px}
+ #finder #equipmentStats #mods .statGroup summary{min-height:21px}
+}
+@media(min-width:1180px) and (max-height:620px){
+ .wrap:has(#editor[hidden]):has(#finder:not([hidden]) #equipmentStats #mods:not(:empty)){width:min(100% - 34px,1580px)}
+ main:has(#editor[hidden]):has(#finder:not([hidden]) #equipmentStats #mods:not(:empty)){grid-template-columns:minmax(0,2fr) minmax(0,1fr)}
+ .entry:has(#editor[hidden]):has(#finder:not([hidden]) #equipmentStats #mods:not(:empty)){height:var(--panelHeight)}
+ .entry:has(#editor[hidden]) #finder:has(#equipmentStats #mods:not(:empty)){display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);height:100%;gap:12px}
+ .entry:has(#editor[hidden]) #finder:has(#equipmentStats #mods:not(:empty))>:is(#equipmentControls,#findSettings){overflow:auto;min-width:0;padding-right:4px}
+ #finder:has(#equipmentStats #mods:not(:empty)) #findSettings{border-left:1px solid var(--border);padding-left:10px}
+ #finder #findSettings .heading{margin:0;padding-block:0}
+}
+@media(max-width:440px){
+ #sockets{font-size:13px;gap:5px}
+ #sockets .link{padding:3px}
+ #finder #sockets input{padding-inline:4px}
+}
+@media(max-width:360px){
+ #finder #findSettings .heading{gap:4px}
+ #finder #findConditionsToggle{gap:3px;font-size:14px}
+ #finder #findConditionsToggle svg{display:none}
+ #finder #findSettings .heading .chip{font-size:12px;padding:4px 6px}
+ #finder .fgFinderTools{gap:3px}
+ #finder #sockets{padding-block:5px}
+}
 #openFinder,#findAdd{display:inline-flex;align-items:center;justify-content:center;gap:5px;color:var(--gold);font-weight:600;padding:4px 10px;min-height:30px}
 #openFinder svg{width:15px;height:15px}
 #openFinder:hover:enabled,#findAdd:hover:enabled,#finder .chip:hover:enabled,#finder .chip[aria-pressed=true]{
@@ -36,8 +115,26 @@
 #findStart .findGroup{margin-top:10px}
 #findStart summary{font-size:14px;font-weight:600}
 #findStart details[open]>summary{margin-bottom:5px}
-#findShortcuts{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
-#findShortcuts .chip{padding:7px 3px;min-height:39px;font-size:14px}
+#findShortcuts{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;align-items:stretch}
+#findShortcuts .chip{display:flex;align-items:center;justify-content:center;gap:5px;padding:7px 3px;min-height:39px;font-size:14px}
+#findShortcuts svg{width:20px;height:20px;color:var(--gold);stroke-width:1.7;pointer-events:none}
+#findSlots{container-type:inline-size}
+html:lang(en) #findShortcuts .chip{padding-inline:2px;line-height:1.25;text-wrap:balance}
+@container (max-width:425px){
+ #findShortcuts:lang(en){grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@container (max-width:345px){
+ #findShortcuts .chip{gap:3px}
+}
+@container (max-width:315px){
+ #findShortcuts:lang(en){grid-template-columns:repeat(2,minmax(0,1fr))}
+ #findShortcuts svg{width:18px;height:18px}
+ #findShortcuts .chip{gap:2px}
+}
+@container (max-width:275px){
+ #findShortcuts:lang(zh){gap:4px}
+ #findShortcuts:lang(zh) .chip{padding-inline:0}
+}
 .findDemo{position:relative;width:100%;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:3px;
  border:1px solid var(--border);border-radius:4px;background:var(--field);padding:10px 30px 10px 15px}
 .findDemo+.findDemo{margin-top:8px}

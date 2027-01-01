@@ -16,6 +16,17 @@ const choice=(label,opts)=>{
  for(const [key,name] of opts)el.add(new Option(name,key))
  return el
 }
+export async function refreshUnique(i,league,signal,current,book){
+ const job=priceJob(i,league)
+ const result=await ask(native,league,{action:'price',op:'search',body:JSON.stringify(job.body),sampleOnly:true},signal)
+ if(!current()||signal.aborted)return null
+ if(!Array.isArray(result.rows)||result.total>0&&!result.rows.length)throw Error(tr('掛單資料不完整，已停止。','Incomplete listings. Stopped.'))
+ if(!book&&result.rows.some(r=>r.currency!=='divine')){
+  book=exchangeBook(await ask(native,league,{action:'exchangeValue',includeChance:true},signal))
+ }
+ if(!current()||signal.aborted)return null
+ return {book,q:{...quoteUnique(i,result.rows,book),total:result.total}}
+}
 export function valuables(box,data,state,snapshot){
  const ctx=state(),{league,market}=ctx
  const key='codex.prices.2.'+league
@@ -60,15 +71,10 @@ export function valuables(box,data,state,snapshot){
     })
     if(!current()||signal.aborted)break
     message.textContent=tr('正在核對 ','Checking ')+(count+1)+' / '+items.length+' · '+i.tw
-    const job=priceJob(i,league)
-    const result=await ask(native,league,{action:'price',op:'search',body:JSON.stringify(job.body),sampleOnly:true},signal)
-    if(!current()||signal.aborted)break
-    if(!Array.isArray(result.rows)||result.total>0&&!result.rows.length)throw Error(tr('掛單資料不完整，已停止。','Incomplete listings. Stopped.'))
-    if(!book&&result.rows.some(r=>r.currency!=='divine')){
-     book=exchangeBook(await ask(native,league,{action:'exchangeValue',includeChance:true},signal))
-    }
-    if(!current()||signal.aborted)break
-    const q={...quoteUnique(i,result.rows,book),total:result.total}
+    const result=await refreshUnique(i,league,signal,current,book)
+    if(!result)break
+    book=result.book
+    const {q}=result
     index.set(dropKey(i),q)
     store(key,JSON.stringify({realm:'tw',game:2,league,rows:[...index.values()]}))
     count++

@@ -32,7 +32,9 @@ async function run(browser,native){
   const last=a=>p.evaluate(action=>window.jobs.filter(x=>x.action===action).at(-1),a)
   const receive=msg=>p.evaluate(data=>window.receive(data),msg)
   await p.goto(base,{waitUntil:'networkidle'})
-  await click('#openFinder')
+  await $('#input:enabled').waitFor()
+  assert.ok(await $('#finder').isVisible())
+  assert.ok(await $('#pickBases').isVisible())
   const open=()=>click('#pickBases')
   const choose=name=>$('#baseList button').getByText(name,{exact:true}).click()
   const shot=async name=>{

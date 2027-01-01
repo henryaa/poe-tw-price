@@ -15,6 +15,7 @@ import {exchangeBook} from './exchange.mjs'
 import {gearFromText,compatible,compareEquipment} from './equipment.mjs'
 import {slotLabel} from './profiles.mjs'
 import {international} from './realm.mjs'
+import {navigation,editing,starterPlans} from './forge-workspace.mjs'
 
 import {div,row,grid,txt,small,head,btn,fmt,ex,pct,tag,strength,input,num,choice,details,metric} from './forge-controls.mjs'
 import {Scout,rescuePanel} from './forge-scout-ui.mjs'
@@ -79,7 +80,7 @@ export class Forge{
   this.state=state;this.gear=gear;this.dialog=$('forge')
   this.dialog.onclose=()=>{if(!this.dialog.open){this.stop();this.exitTrial();this.scout=null;this.netPins=null;this.missFrames=[]}}
   $('forgeClose').onclick=()=>this.dialog.close()
-  $('openForge').onclick=()=>this.open()
+  $('forgeDesk').onclick=$('openForge').onclick=()=>this.open()
   this.dialog.addEventListener('paste',e=>{
    if(e.target.tagName==='TEXTAREA'||!this.s)return
    const t=e.clipboardData?.getData('text')
@@ -99,7 +100,7 @@ export class Forge{
  async open(raw){
   const ctx=this.state()
   if(international||ctx.game!==2||!ctx.market)return
-  this.exitTrial();this.stop();resetForecast(this);this.context=ctx;const ticket=this.ticket
+  this.exitTrial();this.stop();resetForecast(this);this.context=ctx;this.edits=null;const ticket=this.ticket
   showDialog('forge')
   $('forgeInner').replaceChildren(txt('讀取詞池…'))
   this.message('');this.page=0;this.mode='goals';this.word='';this.side='';this.confirm=null
@@ -165,7 +166,15 @@ export class Forge{
   store(this.key,payload)
   this.unsaved=store(this.key)!==payload
  }
- change(message='',top=false){
+ revise(message){
+  if(this.mode==='goals'){
+   delete this.s.buy;delete this.s.buySource;delete this.s.sale;delete this.s.saleSource;delete this.s.predictId
+  }
+  this.chosen=null;this.order=null;this.rescueFirst=null
+  this.change(message,false,true)
+ }
+ change(message='',top=false,affixEdit=false){
+  if(!affixEdit)this.edits=null
   resetForecast(this)
   if(!this.trail?.length&&!this.scoutTrial&&this.scout&&!this.scout.matches())this.scout=null
   this.stop();this.plan=null;this.startResults=null;this.sims=[];this.quoteProposal=null;this.confirm=null
@@ -249,12 +258,12 @@ export class Forge{
   if(!this.selected){this.chosen=null;this.selected=this.actions[0]}
   $('forgeTitle').textContent='天工'
   $('forgeLeague').textContent='台服 · '+this.context.league
-  const tabs=$('forgeTabs')
-  tabs.replaceChildren(...['底材與目標','打造建議','材料與帳本','模擬與停損','賽季與工藝','巧匠引導','找半成品','花費預測'].map((name,i)=>{
-   const b=btn(name,()=>this.jump(i))
-   b.setAttribute('aria-pressed',i===this.page);return b
-  }))
+  navigation(this)
+  if(this.page)this.edits=null
   const left=div('fgWork'),card=div('fgCard')
+  const controls=new Map()
+  const sidePanel=div('fgSide')
+  if(this.page===0)this.setup(left,sidePanel,controls)
   if(this.page)left.append(div('fgCompact',s.base+' · 物等 '+s.level+' · 達標 '+done.length+' / '+s.goals.length))
   card.append(small('物等 '+s.level+'　／　'+rarities[s.rarity]),node('h2',s.base),row(node('strong','達標 '+done.length+' / '+s.goals.length),small(s.qualityText||'一般前後綴')))
   const bar=node('progress');bar.max=s.goals.length||1;bar.value=done.length;card.append(bar)
@@ -262,11 +271,19 @@ export class Forge{
    const ms=s.mods.filter(m=>m.side===side)
    card.append(head(sideName[side]+'　'+ms.length+' / '+quota(s)[side]))
    for(const m of ms){
-    const hit=done.some(g=>fits(m,g))
+    const hit=done.find(g=>fits(m,g))
     const line=div('fgMod'+(hit?' fgHit':''),small((m.fracture?'破裂 · ':m.lock?'保詞 · ':'')+tag(m)),txt(strength(m)))
+    if(controls.has(m))line.append(controls.get(m))
+    if(controls.has(hit)){
+     line.append(small('已達標 · '+tag(hit)),controls.get(hit))
+    }
     card.append(line)
    }
-   for(const g of s.goals.filter(g=>g.side===side&&!done.includes(g)))card.append(div('fgPending',small('待補 · '+tag(g)),txt(g.text)))
+   for(const g of s.goals.filter(g=>g.side===side&&!done.includes(g))){
+    const line=div('fgPending',small('待補 · '+tag(g)),txt(g.text))
+    if(controls.has(g))line.append(controls.get(g))
+    card.append(line)
+   }
    if(!ms.length&&!s.goals.some(g=>g.side===side))card.append(small('尚未指定'))
   }
   card.append(head('本次已記帳'),node('strong',ex(this.spent())),small(this.scenario.label+' · '+this.scenario.known+' / '+this.pool.length+' 條有社群資料'))
@@ -282,23 +299,29 @@ export class Forge{
    left.replaceChildren()
    if(!this.scout?.matches())this.scout=new Scout(this)
    this.scout.render(left,card)
-  }else [this.setup,this.advice,this.costs,this.simulation,this.workshop,this.guide][this.page].call(this,left)
+  }else if(this.page)[null,this.advice,this.costs,this.simulation,this.workshop,this.guide][this.page].call(this,left)
   if(this.trail?.length)left.prepend(div('fgTrial',row(txt('預演第 '+this.trail.length+' 步 · 不寫入原計畫'),btn('退一步',()=>this.exitTrial(true)),btn('結束預演',()=>this.exitTrial()))))
-  d.replaceChildren(left,card)
+  if(this.page)d.replaceChildren(left,card)
+  else{
+   const position=d.querySelector('.fgSide')?.scrollTop||0
+   sidePanel.append(card)
+   d.replaceChildren(left,sidePanel)
+   if(!top)sidePanel.scrollTop=position
+  }
   if(!top){
    for(const el of d.querySelectorAll('details'))if(opened.includes(el.firstElementChild.textContent))el.open=true
    ;[...d.querySelectorAll('.fgList')].forEach((el,i)=>el.scrollTop=scrollLists[i]||0)
   }
   d.scrollTop=top?0:scroll
  }
- setup(host){
+ setup(host,sidePanel,controls){
   const s=this.s
   const base=input('搜尋底材',s.base)
   base.setAttribute('list','forgeBases')
   const data=node('datalist');data.id='forgeBases'
   for(const b of this.bases)data.append(new Option(b,b))
   const lv=input('物品等級',s.level);lv.type='number';lv.min=1;lv.max=100
-  const reset=(b,l,demo=false)=>{
+  const reset=(b,l,demo=false,goals=[])=>{
    if(!this.bases.includes(b)||!Number.isInteger(l)||l<1||l>100)return this.message('請從清單選擇底材並填入 1–100 的物等。')
    if(this.confirm!==(b+l+demo)&& (s.mods.length||s.goals.length||s.ledger.length)){
     this.confirm=b+l+demo;return this.message('再按一次會另開計畫，清空原目標與帳本。可先保留畫面紀錄。')
@@ -306,7 +329,9 @@ export class Forge{
    this.previous=structuredClone(s);this.confirm=null
    this.order=null;this.chosen=null;this.scout=null;this.rescueFirst=null;this.s={...blank(),base:b,level:l,rarity:demo?'rare':manual.querySelector('select').value,prices:s.prices,stock:{...s.stock}};this.prepare()
    this.changedText=null;this.word='';this.side='';this.mode='goals'
-   if(demo==='season'){
+   if(demo==='starter'){
+    this.s.goals=goals
+   }else if(demo==='season'){
     const pick=(group,tier)=>this.pool.find(m=>m.group===group&&m.tier===tier)
     this.s.mods=[pick('IncreasedMana',3),pick('Intelligence',2),pick('ManaRegeneration',3)]
     this.s.goals=[pick('IncreasedMana',1),pick('Intelligence',2)]
@@ -319,7 +344,7 @@ export class Forge{
     if(essence)this.s.goals.push(essence)
     this.s.mods=this.s.goals.filter(x=>['Intelligence','ItemFoundRarityIncrease'].includes(x.group)).map(m=>({...m,fracture:m.group==='Intelligence',actual:m.group==='Intelligence'?'+32 智慧':'增加 18% 物品稀有度'}))
    }
-   this.change(demo==='season'?'賽季範例 · 智慧已保留，試選其他詞套用標記。':demo?'影片範例已載入 · 價格需另取台服資料。':'新計畫已建立。',true)
+   this.change(demo==='starter'?'已套用兩條 T2 目標，可直接換階或補詞。':demo==='season'?'賽季範例 · 智慧已保留，試選其他詞套用標記。':demo?'影片範例已載入 · 價格需另取台服資料。':'新計畫已建立。',true)
   }
   const manual=details('手動設定底材與物等 · '+s.base+'　'+s.level+'　'+rarities[s.rarity],
    grid(labeled('底材',base),labeled('物等',lv),choice('目前稀有度',rarities,s.rarity,v=>{
@@ -327,25 +352,30 @@ export class Forge{
     if(s.mods.length&&(v==='normal'||v==='magic'&&['P','S'].some(t=>s.mods.filter(m=>m.side===t).length>craftLimits(s.base,v)[t]))){this.draw();return this.message('請先移除超出空位的詞綴。')}
     s.rarity=v;this.change()
    })),data,row(btn('套用底材並另開計畫',()=>reset(base.value.trim(),lv.valueAsNumber))))
-  const paste=node('textarea');paste.id='forgePaste';paste.rows=2;paste.placeholder='在遊戲按 Ctrl + Alt + C，貼上完整進階說明。每次打造後重新貼上。';paste.maxLength=16000
+  const paste=node('textarea');paste.id='forgePaste';paste.rows=1;paste.placeholder='遊戲中 Ctrl + Alt + C，在此貼上裝備';paste.maxLength=16000
+  paste.setAttribute('aria-label','貼上裝備')
   paste.value=this.changedText||''
   paste.onpaste=e=>{
    const raw=e.clipboardData?.getData('text/plain')
    if(!raw||raw.length>paste.maxLength||!/(稀有度|Rarity)\s*[:：]/i.test(raw))return
    e.preventDefault();this.ingest(raw)
   }
-  const pasteBox=div('fgPaste',row(head('貼上裝備'),btn('辨識並重算',()=>this.ingest(paste.value)),
+  const pasteBox=div('fgPaste',div('fgImport',paste,btn('辨識並重算',()=>this.ingest(paste.value))),row(
    ...(this.context.currentText?[btn('帶入主窗裝備',()=>this.ingest(this.context.currentText))]:[]),
-   ...(this.changedText?[btn('確認沿用原計畫',()=>{this.changedText=null;this.change()})]:[])),paste)
+   ...(this.changedText?[btn('確認沿用原計畫',()=>{this.changedText=null;this.change()})]:[])))
   if(this.offerNew&&this.offerNew===this.changedText)pasteBox.append(btn('用此裝備另開空白計畫（可復原）',()=>this.ingest(paste.value,true),true))
+  manual.className='fgBase'
   manual.open=!s.mods.length&&!s.goals.length&&!this.changedText
   host.append(pasteBox,manual)
-  if(this.previous)pasteBox.firstChild.append(btn('復原上次匯入／另開',()=>{
+  if(this.previous)pasteBox.querySelector('.fgRow').append(btn('復原上次匯入／另開',()=>{
    this.order=null;this.chosen=null;this.s=this.previous;this.previous=null;this.changedText=null;this.prepare();this.change()
   }))
   const examples=row(btn('影片戒指範例',()=>reset('憶念之戒',81,true)),btn('賽季重鑄範例',()=>reset('憶念之戒',81,'season')),btn('從零開始 →',()=>this.jump(5)))
-  if(s.mods.length||s.goals.length)manual.append(examples)
-  else host.append(examples)
+  examples.classList.add('fgExamples')
+  manual.append(examples)
+  if(!s.goals.length&&!s.mods.length&&!this.changedText&&!s.unknown.length&&!this.trail?.length){
+   sidePanel.append(starterPlans(this,reset,(b,l)=>forgePool(this.data,b,l)))
+  }
   if(s.unknown.length)host.append(txt('未辨識 · 請用「實物」逐條補入，核實無遺漏後確認。','fgWarn'),
    ...s.unknown.map(t=>txt(t)),btn('已核對全部實物詞綴',()=>{if(!s.mods.length)return this.message('請先補入實物。');s.unknown=[];this.change()}))
   const profile=this.gear.profile
@@ -372,24 +402,19 @@ export class Forge{
    }
   }
   const goals=this.mode==='goals',arr=s[this.mode]
-  const revise=message=>{
-   if(goals){
-    delete s.buy;delete s.buySource;delete s.sale;delete s.saleSource;delete s.predictId
-   }
-   this.chosen=null;this.order=null;this.rescueFirst=null
-   this.change(message)
-  }
-  host.append(row(btn('設定目標 '+s.goals.length,()=>{this.mode='goals';this.draw()},goals),btn('實物與保詞 '+s.mods.length,()=>{this.mode='mods';this.draw()},!goals)),
-   small(goals?'先選詞，再選最低可接受的 T 級。較高階也算達標。':'先選詞，再選實際 T 級。保詞會排除可能洗掉它的路線。破裂須有實物依據。'))
+  const {bar,remember}=editing(this)
+  host.append(bar,small(goals?'先選詞，再選最低 T 級。更高階也算達標。':'選擇實際 T 級。保詞可排除洗掉它的路線，破裂須有實物依據。'))
   if(s.goals.length){
    const a=this.selected,done=satisfied(s.mods,s.goals).length
    const quick=div('fgQuick')
    if(this.error)quick.append(txt(this.error,'fgWarn'))
    else if(done===s.goals.length)quick.append(node('strong','目標已達成 · 停止投入'))
    else if(a){
-    quick.append(row(head(a.label),node('strong',(a.type==='clear'?'清位 ':'本手 ')+pct(a.p))),
-     small((a.cat?'催化假設 ×'+s.mult:this.scenario.label)+' · '+actionBasis(a)+' · '+ex(a.cost)))
-    if(a.risk)quick.append(txt('失去達標詞 '+pct(a.risk),'fgWarn'))
+    quick.append(row(small('下一手'),head(a.label)),
+     grid(metric(a.type==='clear'?'安全清位':'本手命中',pct(a.p)),metric('用量成本',ex(a.cost)),metric('失詞風險',pct(a.risk))),
+     small((a.cat?'催化假設 ×'+s.mult:this.scenario.label)+' · '+actionBasis(a)))
+    if(!a.p&&a.type!=='clear')quick.append(small('此手為過渡步驟，不會直接命中目標。'))
+    if(a.risk)quick.querySelector('.fgMetric:last-child').classList.add('fgLoss')
     if(a.cost!=null&&s.budget!=null&&a.cost>s.budget)quick.append(txt('超出剩餘預算','fgWarn'))
    }else quick.append(small(this.rescues.length?'有可比較的補救方式。':'請檢查空位與保詞。'))
    const buttons=row(btn('查看打造建議 →',()=>this.jump(1),true))
@@ -401,16 +426,15 @@ export class Forge{
      if(box){box.open=true;box.scrollIntoView({block:'start'})}
     }))
    }
-   if(!this.error&&done<s.goals.length&&!s.equal&&!this.scenario.edited)buttons.append(btn('預測花費',()=>this.jump(7)))
-   if(a)buttons.append(btn('本手帳單',()=>{this.order=null;this.jump(2)}))
    const protect=s.mods.filter(m=>!m.lock&&!m.fracture&&!m.mark&&!m.forgemark&&s.goals.some(g=>fits(m,g)))
    if(!this.error&&protect.length&&done<s.goals.length)buttons.append(btn('保留已達標詞',()=>{
+    remember('mods')
     s.mods=s.mods.map(m=>protect.includes(m)?{...m,lock:true}:m)
     this.order=null;this.chosen=null;this.rescueFirst=null
-    this.change('已保留 '+protect.length+' 條達標詞，可在「實物與保詞」逐條取消。')
+    this.change('已保留 '+protect.length+' 條達標詞，可在「實物與保詞」逐條取消。',false,true)
    }))
    if(s.goals.some(m=>m.season||m.mark||m.veiled))buttons.append(btn('查看特殊工藝',()=>this.jump(4)))
-   quick.append(buttons);host.append(quick)
+   quick.append(buttons);sidePanel.append(quick)
   }
   // 同組只代表互斥。換階還要核對方向、來源、詞名和複合詞的每一個交易碼。
   // 這兩種詞的單數階把「一」寫在台服模板中，對應的交易碼與複數階相同。
@@ -423,14 +447,15 @@ export class Forge{
    const old=arr[replace]
    if(old?.id===m.id)return this.message('已選此階級。')
    if(!allowed(arr.filter((_,i)=>i!==replace),m,goals?craftLimits(s.base):quota(s)))return this.message('空位不足或同組互斥，請移除舊詞或調整稀有度。')
+   remember()
    if(old){
     // 手動更正實物階級時保留狀態，但舊階的實際擲值已不適用。
     arr[replace]=goals?{...m}:{...m,lock:old.lock,fracture:old.fracture,desecrated:old.desecrated,crafted:old.crafted}
    }else arr.push({...m})
-   revise((old?'已換階':'已加入'+(goals?'目標':'實物'))+' · '+tag(m))
+   this.revise((old?'已換階':'已加入'+(goals?'目標':'實物'))+' · '+tag(m))
   }
   arr.forEach((m,i)=>{
-   const line=div('fgLine',txt(tag(m)+'　'+strength(m)))
+   const line=div('fgAdjust')
    if(goals&&ordinary(m)){
     const same=this.pool.filter(x=>family(x)===family(m)).sort((a,b)=>a.tier-b.tier)
     if(same.length>1){
@@ -438,10 +463,11 @@ export class Forge{
      picker.className='fgTier';line.append(picker)
     }
    }
-   line.append(btn('移除',()=>{arr.splice(i,1);revise()}))
+   line.append(btn('移除',()=>{remember();arr.splice(i,1);this.revise()}))
    if(m.genesis)line.append(div('fgOrigin',small(forgeOrigin(m,s.base))))
-   if(!goals)line.append(row(m.mark||m.forgemark||m.bloodforged?small(m.fracture?'破裂':'待重鑄'):check('破裂',!!m.fracture,v=>{arr[i]={...m,fracture:v};this.change()}),m.mark||m.season||m.forgemark?small('保留專屬詞'):check('保詞',!!m.lock,v=>{arr[i]={...m,lock:v};this.change()})))
-   host.append(line)
+   const setFlag=(k,v)=>{remember();arr[i]={...m,[k]:v};this.revise()}
+   if(!goals)line.prepend(row(m.mark||m.forgemark||m.bloodforged?small(m.fracture?'破裂':'待重鑄'):check('破裂',!!m.fracture,v=>setFlag('fracture',v)),m.mark||m.season||m.forgemark?small('保留專屬詞'):check('保詞',!!m.lock,v=>setFlag('lock',v))))
+   controls.set(m,line)
   })
   const q=input('搜尋詞綴、T 級、精髓或標籤',this.word)
   q.type='search';q.id='forgeFind'
@@ -490,6 +516,7 @@ export class Forge{
     toggle.classList.add('fgTermName')
     toggle.setAttribute('aria-expanded','false')
     toggle.append(small(sideName[first.side]+(first.genesis?' · 創生':'')),node('span',title(first)),small(chosen?'換階':'選階'))
+    if(chosen)box.classList.add('picked')
     box.append(toggle);list.append(box)
    }
    for(const m of fixed){
@@ -499,18 +526,20 @@ export class Forge{
    }
    if(!groups.size&&!fixed.length)list.append(small('沒有符合的詞綴，請核對物等或調整篩選。'))
   }
-  q.oninput=()=>{this.word=q.value;render()}
+  q.oninput=()=>{this.word=q.value;render();highlight()}
   const side=choice('位置',{'':'全部',P:'前綴',S:'後綴'},this.side||'',v=>{this.side=v;render()})
   render()
   const filters=div('fgFilters')
+  const highlight=()=>{for(const b of filters.children)b.setAttribute('aria-pressed',b.textContent===q.value)}
   for(const term of ['生命','魔力','移速','混抗','抗性','攻速','精髓']){
    if(this.all.some(m=>clean(m.text+tag(m)).includes(keyword(term))))filters.append(btn(term,()=>{
-    this.word=q.value=q.value===term?'':term;render()
+    this.word=q.value=q.value===term?'':term;render();highlight()
+    if(this.word&&list.querySelectorAll('.fgTermName').length===1)list.querySelector('.fgTermName').click()
    }))
   }
+  highlight()
   host.append(div('fgSearch',q,side),filters,list)
   if(!s.goals.length&&this.genesis.length)host.append(originGuide(s,this.genesis))
-  if(!s.goals.length)host.append(row(btn('查看打造建議 →',()=>this.jump(1),true)))
  }
 
  advice(host){

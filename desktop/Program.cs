@@ -13,8 +13,8 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using Map = System.Collections.Generic.Dictionary<string, object>;
 
-[assembly: AssemblyTitle("星衡 · 衡潮")]
-[assembly: AssemblyVersion("2.1.0.0")]
+[assembly: AssemblyTitle("星衡 · 琢玉")]
+[assembly: AssemblyVersion("2.2.0.0")]
 [assembly: AssemblyProduct("XingHeng")]
 [assembly: AssemblyCompany("henryaa")]
 
@@ -37,7 +37,11 @@ namespace XingHeng {
             // Standalone review artifact only. Do not adopt a production install.
             var review=Path.Combine(AppDomain.CurrentDomain.BaseDirectory,"天工驗收資料","WebView2");
             Directory.CreateDirectory(review);
+#if GEAR_PREVIEW
+            Application.Run(new PanelWindow(review,true,true));
+#else
             Application.Run(new PanelWindow(review,true));
+#endif
             return;
 #else
             bool first;
@@ -66,6 +70,7 @@ namespace XingHeng {
         readonly GameKeys hotkeys;
         readonly NotifyIcon tray=new NotifyIcon();
         readonly bool isolated;
+        readonly bool uniqueEnabled;
         Options options=new Options();
         bool capturing,closed,regionNext,dialog,computing,international;
         // 只保留同一遊戲的最後一次實體快查，不讓百科或截圖排入複製。
@@ -76,13 +81,15 @@ namespace XingHeng {
         readonly Stopwatch sinceOverlay=new Stopwatch();
         public PanelWindow(string profilePath):this(profilePath,false){}
         // 隔離驗收時不用全域熱鍵、系統匣或其他應用程式的視窗。
-        internal PanelWindow(string profilePath,bool isolated){
+        internal PanelWindow(string profilePath,bool isolated):this(profilePath,isolated,!isolated){}
+        internal PanelWindow(string profilePath,bool isolated,bool enableUnique){
             profile=profilePath;this.isolated=isolated;
+            uniqueEnabled=enableUnique;
             closeFile=Path.Combine(isolated?profile:Path.GetDirectoryName(profile),"close-mode.txt");
             closeMode=ReadCloseMode();
             // 既有隔離驗收以 Close() 清理測試視窗，不彈出對話框。
             exitRequested=isolated;
-            Text="星衡　·　衡潮";
+            Text="星衡　·　琢玉";
             Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
             BackColor=Color.FromArgb(16,15,13);
             StartPosition=FormStartPosition.CenterScreen;
@@ -94,11 +101,13 @@ namespace XingHeng {
             web.DefaultBackgroundColor=BackColor;web.Dock=DockStyle.Fill;
             Controls.Add(web);
             floating=new Overlay(HidePanel);
+            if(isolated&&uniqueEnabled)
+                hotkeys=new GameKeys(null,null,null,UniqueHotkey,UniqueKeyState,true);
             if(!isolated){
                 hotkeys=new GameKeys(Triggered,s=>Reply(new {type="hotkeys",warning=s}),n=>{
                     if(n!=selectedGame)Reply(new {type="frontGame",game=n});
-                });
-                tray.Text="星衡 · 衡潮";
+                },UniqueHotkey,UniqueKeyState);
+                tray.Text="星衡 · 琢玉";
                 tray.Icon=Icon;
                 tray.ContextMenuStrip=new ContextMenuStrip();
                 tray.ContextMenuStrip.Items.Add("開啟星衡",null,delegate{ShowMain();});
@@ -157,9 +166,12 @@ namespace XingHeng {
                         (name.EndsWith(".pack")?"":"; charset=utf-8")+"\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff");
                 };
                 core.WebMessageReceived+=Message;
-#if TIANGONG_PREVIEW
+#if GEAR_PREVIEW
+                await core.AddScriptToExecuteOnDocumentCreatedAsync("window.gearReview=true");
+                Text="星衡　·　琢玉　｜　工作台試用版";
+#elif TIANGONG_PREVIEW
                 await core.AddScriptToExecuteOnDocumentCreatedAsync("window.forgeReview=true");
-                Text="星衡　·　衡潮　v2.1.0　｜　隔離驗收";
+                Text="星衡　·　琢玉　v2.2.0　｜　隔離驗收";
 #endif
                 core.Navigate(Home);
             }catch(Exception ex){
@@ -226,9 +238,12 @@ namespace XingHeng {
         void DisplayLanguage(Map m){
             bool en=m.ContainsKey("english")&&true.Equals(m["english"]);
             closeEnglish=en;
-            Text=en?"XingHeng · Tides | "+(international?"Global":"TW"):"星衡　·　衡潮　｜　"+(international?"國際服":"台服");
+            Text=en?"XingHeng · Jadecraft | "+(international?"Global":"TW"):"星衡　·　琢玉　｜　"+(international?"國際服":"台服");
+#if GEAR_PREVIEW
+            Text=en?"XingHeng · Workbench preview":"星衡　·　琢玉　｜　工作台試用版";
+#endif
             if(tray.ContextMenuStrip==null)return;
-            tray.Text=en?"XingHeng · Tides":"星衡 · 衡潮";
+            tray.Text=en?"XingHeng · Jadecraft":"星衡 · 琢玉";
             string[] names=en?new[]{"Open XingHeng","Tools","Price alerts","Exit"}:new[]{"開啟星衡","查價工具","裝備追價","結束星衡"};
             for(int i=0;i<names.Length;i++)tray.ContextMenuStrip.Items[i].Text=names[i];
         }
@@ -364,6 +379,10 @@ namespace XingHeng {
                     case "readImage":
                         if(!isolated&&!capturing&&!dialog)await FromFile();
                         break;
+                    case "uniqueFile":
+                    case "uniqueClipboard":
+                        if(uniqueEnabled)await UniqueOcr(action,null);
+                        break;
                     case "selectRegion":
                         regionNext=true;
                         Reply(new {type="toast",text="下次在遊戲按辨識熱鍵時，請拖曳選取區域。"});
@@ -489,6 +508,83 @@ namespace XingHeng {
             }catch(Exception e){
                 Reply(new {type="pobResult",ticket,error=e is InvalidOperationException?e.Message:"無法啟動本機 PoB 2。請檢查壓縮檔和角色資料。"});
             }finally{dialog=false;computing=false;}
+        }
+        void UniqueKeyState(bool enabled,bool conflict){
+            Reply(new{type="uniqueKey",enabled,conflict});
+        }
+        async void UniqueHotkey(GameTarget target){
+            if(closed||dialog||capturing||target==null||target.Game!=2||!target.Active())return;
+            await UniqueOcr("hotkey",target);
+        }
+        async Task<Bitmap> UniqueImage(string source,GameTarget target){
+            if(source=="uniqueClipboard"){
+                using(var image=Clipboard.GetImage()){
+                    if(image==null)throw new InvalidOperationException("剪貼簿中沒有圖片，請先複製遊戲截圖。");
+                    if(image.Width>9600||image.Height>9600||(long)image.Width*image.Height>36000000)
+                        throw new InvalidOperationException("剪貼簿圖片過大，請先裁切成傳奇名稱與底材。");
+                    return new Bitmap(image);
+                }
+            }
+            if(source=="uniqueFile"){
+                using(var file=new OpenFileDialog{Title="選擇傳奇裝備截圖",Filter="遊戲截圖|*.png;*.bmp;*.jpg;*.jpeg",
+                    CheckFileExists=true,RestoreDirectory=true,DereferenceLinks=false}){
+                    if(file.ShowDialog(floating.Visible?(Form)floating:this)!=DialogResult.OK)return null;
+                    string root=Path.GetPathRoot(file.FileName);
+                    if(string.IsNullOrEmpty(root)||root.StartsWith(@"\\")||new DriveInfo(root).DriveType==DriveType.Network)
+                        throw new InvalidOperationException("請選擇本機磁碟上的截圖。");
+                    return await Recognition.LoadFile(file.FileName);
+                }
+            }
+            if(source!="hotkey"||target==null||target.Game!=2||!target.Active())return null;
+            bool wait=floating.Visible||sinceOverlay.IsRunning&&sinceOverlay.ElapsedMilliseconds<100||
+                marks!=null&&marks.Visible||card!=null&&card.Visible;
+            ClearMarks();
+            if(card!=null)card.Suspended=true;
+            if(floating.Visible)HideFloating(false);
+            if(wait)await Task.Delay(52);
+            if(closed||!target.Active())return null;
+            Rectangle area;
+            using(var frame=target.Grab(out area))
+            using(var picker=new RegionPicker(frame,area,"星衡　框選傳奇名稱與底材　·　Esc 或右鍵取消")){
+                if(!target.Active()||picker.ShowDialog()!=DialogResult.OK)return null;
+                return frame.Clone(picker.Selected,System.Drawing.Imaging.PixelFormat.Format32bppArgb);
+            }
+        }
+        async Task UniqueOcr(string source,GameTarget target){
+            if(closed)return;
+            const string type="uniqueOcr";
+            if(dialog||capturing){
+                Reply(new{type,lines=new object[0],error="其他操作進行中，請稍後再試。"});
+                return;
+            }
+            bool picked=false;
+            dialog=true;
+            try{
+                using(var image=await UniqueImage(source,target)){
+                    if(closed)return;
+                    if(image==null){Reply(new{type,lines=new object[0],cancelled=true});return;}
+                    picked=target!=null;
+                    var lines=await Recognition.ReadUnique(image);
+                    if(closed)return;
+                    Reply(new{type,lines});
+                }
+            }catch(Exception ex){
+                if(!closed)Reply(new{type,lines=new object[0],error=ImageError(ex)});
+            }finally{
+                if(target!=null&&card!=null)card.Suspended=false;
+                dialog=false;
+                // 只有使用者已框選、原二代遊戲仍在前景才顯示結果，含辨識失敗。
+                if(picked&&!closed&&target.Active()){
+                    if(!isolated)ShowPanel(target,true);
+#if GEAR_PREVIEW
+                    else if(uniqueEnabled){
+                        ShowMain();
+                        if(target.Active())Activate();
+                        if(ContainsFocus)web.Focus();
+                    }
+#endif
+                }
+            }
         }
         async Task FromFile(){
             dialog=true;

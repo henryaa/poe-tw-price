@@ -228,8 +228,15 @@ namespace XingHeng {
         Options settings;
         DateTime examined;
         const int First=0x4290;
-        public GameKeys(Action<int,GameTarget> trigger,Action<string> warning,Action<int> switched){
+        internal const string UniqueChord="Ctrl+Shift+U";
+        const int UniqueId=0x42D0;
+        readonly Action<GameTarget> unique;
+        readonly Action<bool,bool> uniqueState;
+        readonly bool uniqueOnly;
+        public GameKeys(Action<int,GameTarget> trigger,Action<string> warning,Action<int> switched,
+            Action<GameTarget> unique=null,Action<bool,bool> uniqueState=null,bool uniqueOnly=false){
             this.trigger=trigger;this.warning=warning;this.switched=switched;
+            this.unique=unique;this.uniqueState=uniqueState;this.uniqueOnly=uniqueOnly;
             CreateHandle(new CreateParams{Caption="XingHeng.Keys",Parent=new IntPtr(-3)});
             timer.Tick+=delegate{Check(false);};
         }
@@ -249,16 +256,30 @@ namespace XingHeng {
             return vk!=0x43&&(payload>>16)==vk&&(payload&0xbfff)==Modifiers(chord);
         }
         void Release(){foreach(int key in installed)UnregisterHotKey(Handle,key);installed.Clear();}
+        internal static bool CanUseUnique(int game,Options o){
+            return game==2&&o!=null&&Array.IndexOf(o.Keys,UniqueChord)<0;
+        }
+        void RegisterUnique(GameTarget target){
+            if(unique==null)return;
+            bool active=target!=null&&target.Game==2&&target.Active();
+            bool enabled=active&&CanUseUnique(target.Game,settings)&&
+                RegisterHotKey(Handle,UniqueId,0x4000|Modifiers(UniqueChord),VirtualKey(UniqueChord));
+            if(enabled)installed.Add(UniqueId);
+            if(uniqueState!=null)uniqueState(enabled,active&&!enabled);
+        }
         void Check(bool force){
             var foreground=GameTarget.GetForegroundWindow();
             if(!force&&foreground==previous&&(DateTime.UtcNow-examined).TotalSeconds<4)return;
             bool different=foreground!=previous;
             previous=foreground;examined=DateTime.UtcNow;
             var target=GameTarget.Foreground();
-            if(!different&&!force&&target!=null&&installed.Count>0)return;
+            if(!different&&!force&&target!=null&&installed.Count>0){
+                if(unique!=null&&CanUseUnique(target.Game,settings)&&!installed.Contains(UniqueId))RegisterUnique(target);
+                return;
+            }
             if(!different&&!force&&target==null&&installed.Count==0)return;
             Release();
-            if(target==null)return;
+            if(target==null||uniqueOnly){RegisterUnique(target);return;}
             if(settings.Auto&&target.Game!=0&&different)switched(target.Game);
             var errors=new List<string>();
             for(int i=0;i<settings.Keys.Length;i++){
@@ -269,10 +290,18 @@ namespace XingHeng {
                 if(RegisterHotKey(Handle,First+i,0x4000|Modifiers(chord),vk))installed.Add(First+i);else errors.Add(chord);
             }
             warning(errors.Count==0?"":"熱鍵已被占用，請到設定更改　"+string.Join("、",errors));
+            RegisterUnique(target);
         }
         protected override void WndProc(ref Message m){
             if(m.Msg==0x0312){
                 var id=m.WParam.ToInt32();
+                if(id==UniqueId){
+                    if(unique==null||!installed.Contains(id)||!Matches(UniqueChord,m.LParam))return;
+                    var target=GameTarget.Foreground();
+                    if(target!=null&&target.Handle==previous&&CanUseUnique(target.Game,settings)&&target.Active())unique(target);
+                    return;
+                }
+                if(uniqueOnly)return;
                 if(!installed.Contains(id)||!Matches(settings.Keys[id-First],m.LParam))return;
                 var game=GameTarget.Foreground();
                 if(game!=null&&game.Handle==previous&&game.Active())trigger(id-First,game);

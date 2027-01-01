@@ -63,7 +63,7 @@ export class Appraisal{
     this.cancel()
     this.next=0
     this.currency=$('auditCurrency').value
-    this.rows=comparison(this.job,this.currency,sheet.finder?null:sheet.base)
+    this.rows=comparison(this.job,this.currency,sheet.source?.base||(sheet.finder?null:sheet.base))
     this.unit=$('auditCurrency').selectedOptions[0]?.textContent
     $('auditStatus').textContent=!this.rows.length?'尚無可比較的詞綴條件。':native?
       '將依序查詢 '+this.rows.length+' 組，每組讀取首批 10 筆。':'網頁版可逐組開啟台服查詢，Windows 版可自動比較。'

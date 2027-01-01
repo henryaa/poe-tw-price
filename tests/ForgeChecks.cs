@@ -18,6 +18,30 @@ class ForgeChecks {
  }
  static async Task Run(){
   await Wait("document.querySelector('#openForge') && !document.querySelector('#openForge').hidden && !document.querySelector('#input').disabled");
+  if(Array.IndexOf(Environment.GetCommandLineArgs(),"--gear")>=0){
+   await Wait("window.gearReview && !document.querySelector('#finder').hidden && !document.querySelector('#forge').open");
+   await web.ExecuteScriptAsync("document.querySelector('#findShortcuts button').click()");
+   await Wait("document.querySelector('#findSlot').value==='armour.boots' && !document.querySelector('#sockets').hidden");
+   await web.ExecuteScriptAsync("for(const id of ['socketMin','socketMax']){const el=document.getElementById(id);el.value='2';el.dispatchEvent(new Event('input'))}");
+   await Wait("document.querySelector('#output').innerText.includes('符文插槽 2')");
+   Console.WriteLine("PASS gear preview · boots and socket range");
+   await web.ExecuteScriptAsync("document.querySelector('#clear').click();document.querySelector('.examples button:nth-of-type(2)').click()");
+   await Wait("document.querySelector('#findSlot').value==='accessory.ring' && document.querySelector('#sockets').hidden && document.querySelector('#socketMin').value==='' && document.querySelector('#equipmentStats #mods .mod')");
+   await web.ExecuteScriptAsync("document.querySelector('#findTradeGroup').open=true;document.querySelector('#findCoin').value='divine';const field=document.querySelector('#findBudget');field.value='12';field.dispatchEvent(new Event('input'))");
+   await Wait("document.querySelector('#output').innerText.includes('最高 12') && !document.querySelector('#price').disabled");
+   Console.WriteLine("PASS gear preview · appraisal and budget");
+   await web.ExecuteScriptAsync("document.querySelector('#forgeDesk').click()");
+   await Wait("document.querySelector('.fgStarters button')");
+   await web.ExecuteScriptAsync("document.querySelector('.fgStarters button').click()");
+   await Wait("document.querySelectorAll('.fgPending').length===2 && document.querySelector('.fgQuick').innerText.includes('本手命中')");
+   await web.ExecuteScriptAsync("document.querySelector('.fgAdjust button').click();document.querySelector('.fgEditing button:nth-child(3)').click()");
+   await Wait("document.querySelectorAll('.fgPending').length===2");
+   Console.WriteLine("PASS embedded workbench · plan and undo");
+   await web.ExecuteScriptAsync("document.querySelector('#forgeClose').click();document.querySelector('#uniqueScan').click();document.querySelector('#uniqueText').value='魔血\\n實用腰帶';document.querySelector('#uniqueLens .chip').click()");
+   await Wait("document.querySelector('#uniqueStatus').dataset.kind==='exact' && document.querySelector('.uniqueMatch').innerText.includes('魔血')");
+   Console.WriteLine("PASS embedded local unique catalogue · name and base");
+   return;
+  }
   if(Array.IndexOf(Environment.GetCommandLineArgs(),"--release")>=0){
    await Wait("!document.querySelector('#forge').open && !window.forgeReview");
    Console.WriteLine("PASS release startup");

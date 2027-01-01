@@ -73,7 +73,7 @@ async function run(browser){
   await shot('damage')
   await click('#codex .heading button')
   await click('.examples button:nth-of-type(2)')
-  await click('#addAffix')
+  await click('#findAdd')
   await $('#affixSearch').fill('Lesser Molten Affinity')
   await $('#affixList [data-stat="explicit.stat_1867001943|1"]').hover()
   await $('.cxTip:visible').waitFor()
