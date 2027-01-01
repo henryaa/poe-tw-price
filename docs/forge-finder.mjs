@@ -14,7 +14,7 @@ const alias={
  pseudo_total_lightning_resistance:'LightningResistance',pseudo_total_strength:'Strength',
  pseudo_total_dexterity:'Dexterity',pseudo_total_intelligence:'Intelligence'
 }
-const fields=['findRarity','findCoin','findBudget','findCorrupt','findFracture','findStatus','findListed','socketMin','socketMax']
+const fields=['findRarity','findCoin','findBudget','findCorrupt','findFracture','findStatus','findListed','socketMin','socketMax','findIdentified']
 const code=m=>m.side+m.tier
 export function forgeOptions(pool,stat,pick){
  const id=stat.tradeId[0],group=alias[id.replace(/^pseudo\./,'')]

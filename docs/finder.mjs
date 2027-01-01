@@ -7,6 +7,7 @@ export const rarities=[['','不限稀有度'],['rare','稀有'],['nonunique','�
 export const listings=game=>[['available','即時或在線'],['securable',game===2?'僅限即時':'僅限商人'],['online','在線'],['any','含離線']]
 export const coinChoices=game=>[['','不限通貨'],...[...new Set([game===1?'chaos':'divine',...watchCoins])].map(key=>[key,money[key]])]
 export const corruptions=[['','不限汙染'],['false','未汙染'],['true','已汙染']]
+export const identificationStates=[['','不限'],['true','已鑑定'],['false','未鑑定']]
 const aliases={
  'armour.boots':'靴子 靴 鞋 護腿','armour.helmet':'頭盔 頭部 頭冠 帽子','armour.chest':'胸甲 衣服 身體 盔甲',
  'armour.gloves':'手部 護手 護腕','accessory.amulet':'護身符 項鍊 頸鍊 項鏈','accessory.ring':'戒子 指環',
@@ -128,13 +129,14 @@ function checkOption(options,value,field){
 export function findQuery(index,league,target,options={}){
   if(!target||index.targets[target.id]!==target)throw Error('請先選擇裝備部位、底材或傳奇名稱。')
   const {game}=index
-  const {currency='',budget='',listed='',corrupted='',unfractured=false,fracture='',status='available',rarity='',rows=[]}=options
+  const {currency='',budget='',listed='',corrupted='',identified='',unfractured=false,fracture='',status='available',rarity='',rows=[]}=options
   const {name,base,slot}=target
   checkOption(rarities,rarity,'稀有度')
   checkOption(listings(game),status,'掛單狀態')
   checkOption(coinChoices(game),currency,'計價通貨')
   checkOption(ages,listed,'上架時間')
   checkOption(corruptions,corrupted,'汙染狀態')
+  checkOption(identificationStates,identified,'鑑定狀態')
   if(name&&rarity&&rarity!=='unique')throw Error('指定傳奇名稱時，稀有度需為傳奇。')
   const job=request({base,name,unique:!!name},game,league,{status,corrupted})
   job.finder=true
@@ -143,6 +145,7 @@ export function findQuery(index,league,target,options={}){
   if(!base)put('type_filters','category',{option:slot.code})
   if(name||rarity)put('type_filters','rarity',{option:name?'unique':rarity})
   if(listed)put('trade_filters','indexed',{option:listed})
+  if(identified)put('misc_filters','identified',{option:identified})
   const mode=unfractured?'false':fracture
   if(budget!==''){
     if(!currency)throw Error('設定預算時，請選擇計價通貨。')

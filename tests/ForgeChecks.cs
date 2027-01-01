@@ -37,9 +37,9 @@ class ForgeChecks {
    await web.ExecuteScriptAsync("document.querySelector('.fgAdjust button').click();document.querySelector('.fgEditing button:nth-child(3)').click()");
    await Wait("document.querySelectorAll('.fgPending').length===2");
    Console.WriteLine("PASS embedded workbench · plan and undo");
-   await web.ExecuteScriptAsync("document.querySelector('#forgeClose').click();document.querySelector('#uniqueScan').click();document.querySelector('#uniqueText').value='魔血\\n實用腰帶';document.querySelector('#uniqueLens .chip').click()");
-   await Wait("document.querySelector('#uniqueStatus').dataset.kind==='exact' && document.querySelector('.uniqueMatch').innerText.includes('魔血')");
-   Console.WriteLine("PASS embedded local unique catalogue · name and base");
+   await web.ExecuteScriptAsync("document.querySelector('#forgeClose').click();document.querySelector('#uniqueScan').click()");
+   await Wait("document.querySelector('#uniqueLens[open] .uniqueDrop') && document.querySelector('#uniqueCanvas') && !document.querySelector('#uniqueText')");
+   Console.WriteLine("PASS embedded image-only lens");
    return;
   }
   if(Array.IndexOf(Environment.GetCommandLineArgs(),"--release")>=0){
@@ -53,7 +53,7 @@ class ForgeChecks {
   await web.ExecuteScriptAsync("document.querySelector('#navToggle').click();document.querySelector('#openCodex').click()");
   await Wait("document.querySelectorAll('#codex .cxTabs button').length===4");
   await web.ExecuteScriptAsync("document.querySelectorAll('#codex .cxTabs button')[3].click()");
-  await Wait("document.querySelector('.cxQuoteSummary')?.textContent.includes('826') && [...document.querySelectorAll('.cxUnique')].some(x=>x.innerText.includes('魔血'))");
+  await Wait("document.querySelector('.cxQuoteSummary')?.textContent.includes('2564') && [...document.querySelectorAll('.cxUnique')].some(x=>x.innerText.includes('魔血'))");
   Console.WriteLine("PASS embedded TW unique drops over 10 D");
   if(Array.IndexOf(Environment.GetCommandLineArgs(),"--dropQuote")>=0){
    await web.ExecuteScriptAsync("[...document.querySelectorAll('.cxUnique button')].find(x=>x.textContent==='查價'&&x.closest('.cxUnique').innerText.includes('魔血')).click()");

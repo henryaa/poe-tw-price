@@ -24,6 +24,20 @@ for(const game of [1,2]){
   const stats=finderStats(index,boots)
   const query=(t,opts)=>findQuery(index,league,t,opts)
   const prefix='PoE '+game+'　'
+  test(prefix+'鑑定狀態可不限，已鑑定與未鑑定均保留其他交易條件',()=>{
+    for(const t of [boots,findTargets(index,'藍玉戒指')[0],findTargets(index,'獵首')[0]]){
+      for(const identified of ['','true','false']){
+        const job=query(t,{identified,corrupted:'false',fracture:'false'})
+        const q=JSON.parse(new URL(publicLink(job)).searchParams.get('q')).query
+        const misc=q.filters.misc_filters.filters
+        assert.deepEqual(misc.identified,identified?{option:identified}:undefined)
+        assert.equal(misc.corrupted.option,'false')
+        assert.equal(misc.fractured_item.option,'false')
+        if(t.name)assert.equal(q.name,t.name)
+      }
+    }
+    assert.throws(()=>query(boots,{identified:'unknown'}),/鑑定狀態/)
+  })
   test(prefix+'沒有破裂獨立於汙染，排除與指定破裂詞綴互斥',()=>{
     const filters=opts=>query(boots,opts).body.query.filters.misc_filters?.filters
     assert.equal(filters({})?.fractured_item,undefined)

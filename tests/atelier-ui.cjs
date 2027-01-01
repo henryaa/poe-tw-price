@@ -94,26 +94,47 @@ async function run(browser,native){
   await click('#forgeTabs [data-page="0"]')
   assert.ok(await p.getByRole('button',{name:'復原',exact:true}).isDisabled())
   const original=await $('.fgCard').innerText()
+  // 有獨立來源時直接用無文字物品圖示。一般 CI 只檢查功能，使用既有數值特徵的灰階測試格。
+  const icon=process.env.XH_TEST_ICON?fs.readFileSync(process.env.XH_TEST_ICON).toString('base64'):await p.evaluate(async()=>{
+   const c=document.createElement('canvas');c.width=120;c.height=60
+   const ctx=c.getContext('2d')
+   const row=(await (await fetch('./data/board.json')).json()).rows.find(r=>r[2].includes('魔血'))
+   const v=Int8Array.from(atob(row[3]),c=>c.charCodeAt(0))
+   for(let y=0;y<12;y++)for(let x=0;x<12;x++){
+    const j=(y>>1)*6+(x>>1),l=75+v[y*12+x],a=v[144+j],b=v[180+j]
+    const mid=l-.31*a-.53*b
+    ctx.fillStyle='rgb('+[mid+a,mid+b,mid-a].join(',')+')';ctx.fillRect(x*10,y*5,10,5)
+   }
+   return c.toDataURL().split(',')[1]
+  })
+  const pasteImage=content=>p.evaluate(content=>{
+   const d=new DataTransfer()
+   d.items.add(new File([Uint8Array.from(atob(content),c=>c.charCodeAt(0))],'test.png',{type:'image/png'}))
+   document.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,clipboardData:d}))
+  },content)
   if(native){
    await receive({type:'uniqueKey',enabled:true})
-   await receive({type:'uniqueOcr',lines:[{text:'魔 血'},{text:'實用腰帶'}]})
+   await receive({type:'uniqueOcr',id:1,hotkey:true,reading:true,width:106,height:53})
+   await p.waitForSelector('#uniqueStatus[data-kind=reading]')
+   assert.match(await $('#uniqueStatus').innerText(),/比對裝備圖示.*106 × 53/)
+   await receive({type:'uniqueOcr',id:1,image:icon,mime:'image/png'})
   }else{
-   await click('#forgeClose');await click('#uniqueScan')
-   await $('#uniqueText').fill('魔血\n實用腰帶');await hit('比對文字')
+   await click('#forgeClose');await click('#uniqueScan');await pasteImage(icon)
   }
   await $('.uniqueMatch').first().waitFor()
-  assert.equal(await $('#uniqueStatus').getAttribute('data-kind'),'exact')
-  assert.match(await $('.uniqueMatch').innerText(),/400 D/)
+  assert.equal(await $('#uniqueText').count(),0)
+  assert.match(await $('.uniqueMatch strong').first().innerText(),/魔血/)
+  assert.match(await $('.uniqueMatch').first().innerText(),/400 D/)
   assert.equal(await last('price'),undefined)
   await screen('辨識')
   if(native){
    await hit('更新台服掛價')
    const job=await last('price')
    assert.ok(job.sampleOnly&&job.body.includes('魔血')&&job.body.includes('實用腰帶'))
-   assert.ok(!job.body.includes('魔 血'))
+   assert.ok(!job.body.includes(icon))
    await receive({type:'result',id:job.id,total:3,rows:[17,21,22].map((amount,seller)=>({seller,amount,currency:'divine',units:1,item:{name:'魔血',base:'實用腰帶',rarity:'unique'}}))})
    await p.getByText('掛價中位數 21 D').waitFor()
-   await hit('選擇截圖');assert.ok(await last('uniqueFile'))
+   await hit('選擇圖片');assert.ok(await last('uniqueFile'))
    await receive({type:'uniqueOcr',cancelled:true})
    assert.equal(await $('.uniqueMatch').count(),0)
    await hit('貼上截圖');assert.ok(await last('uniqueClipboard'))
@@ -122,22 +143,43 @@ async function run(browser,native){
    await receive({type:'uniqueKey',enabled:false,conflict:true})
    assert.match(await $('#uniqueLens').innerText(),/占用/)
   }
-  await $('#uniqueText').fill('未鑑定\n重革腰帶');await hit('比對文字')
-  await p.waitForSelector('#uniqueStatus[data-kind=candidate]')
-  assert.ok(await $('.uniqueMatch').count()>0)
-  assert.match(await $('.uniqueMatch strong').first().innerText(),/候選/)
-  await $('#uniqueText').fill('增加 30% 移動速度');await hit('比對文字')
+  // 模擬整張影片畫面，游標由右下向左上重框，僅以選區辨識。
+  const full=await p.evaluate(async bytes=>{
+   const img=await createImageBitmap(new Blob([Uint8Array.from(atob(bytes),c=>c.charCodeAt(0))],{type:'image/png'}))
+   const c=document.createElement('canvas');c.width=1000;c.height=500
+   const ctx=c.getContext('2d');ctx.fillStyle='#161618';ctx.fillRect(0,0,1000,500)
+   ctx.drawImage(img,200,100,400,200);img.close()
+   return c.toDataURL().split(',')[1]
+  },icon)
+  await pasteImage(full);await p.waitForSelector('#uniqueStatus[data-kind=crop]')
+  let rc=await $('#uniqueCanvas').boundingBox()
+  const move=(x,y)=>p.mouse.move(rc.x+x*rc.width,rc.y+y*rc.height)
+  await move(.6,.6);await p.mouse.down();await move(.2,.2);await p.mouse.up()
+  await $('.uniqueMatch').first().waitFor()
+  assert.match(await $('.uniqueMatch strong').first().innerText(),/魔血/)
+  await $('#uniqueCanvas').scrollIntoViewIfNeeded()
+  rc=await $('#uniqueCanvas').boundingBox()
+  await move(.98,.95);await p.mouse.down();await move(.71,.2);await p.mouse.up()
   await p.waitForSelector('#uniqueStatus[data-kind=none]')
   assert.equal(await $('.uniqueMatch').count(),0)
   await click('#uniqueLens .link')
   if(native){
     assert.equal(await $('.fgCard').innerText(),original)
     await click('#forgeClose')
-    await p.evaluate(()=>{const d=new DataTransfer();d.items.add(new File(['test'],'test.png',{type:'image/png'}));document.dispatchEvent(new ClipboardEvent('paste',{bubbles:true,clipboardData:d}))})
-    assert.equal(await p.evaluate(()=>window.jobs.filter(x=>x.action==='uniqueClipboard').length),2)
+    await pasteImage(icon)
+    await $('.uniqueMatch').first().waitFor()
     await click('#uniqueLens .link')
-    await receive({type:'uniqueOcr',lines:[{text:'魔血'}]})
+    await receive({type:'uniqueOcr',id:2,reading:true,hotkey:true,width:270,height:81})
+    await click('#uniqueLens .link')
+    await receive({type:'uniqueOcr',id:2,image:icon,mime:'image/png'})
     assert.ok(!await $('#uniqueLens').isVisible())
+    await receive({type:'uniqueOcr',id:3,reading:true,hotkey:true,width:275,height:42})
+    await receive({type:'uniqueOcr',id:2,error:'過期訊息'})
+    assert.equal(await $('#uniqueStatus').getAttribute('data-kind'),'reading')
+    await receive({type:'uniqueOcr',id:3,error:'截圖無效，請重新框選。'})
+    assert.match(await $('#uniqueStatus').innerText(),/截圖無效/)
+    assert.ok(await p.getByRole('button',{name:'貼上截圖'}).isEnabled())
+    await click('#uniqueLens .link')
   }
   await click('#poe1');await $('#uniqueScan').waitFor({state:'hidden'})
   assert.deepEqual(errors,[])

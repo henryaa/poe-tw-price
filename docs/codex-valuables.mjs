@@ -12,6 +12,10 @@ export function expandDrops(data,patch){
 }
 export const currentUnique=i=>i.category==='unique'&&i.matched&&!i.source.includes('台服交易站僅列舊版')
 export function priceJob(i,league){
+ if(i.matched&&i.tw&&i.category!=='unique'){
+  if(i.tag)return request({bulk:true,tag:i.tag},2,league,{currency:i.tag==='divine'?'exalted':'divine'})
+  return request({base:i.tw},2,league,{status:'available',corrupted:'false'})
+ }
  if(!currentUnique(i)||!league||!i.tw||!i.base)throw Error('請先確認台服聯盟與傳奇底材。')
  const job=request({unique:true,name:i.tw,base:i.base},2,league,{status:'available',corrupted:'false'})
  job.body.query.filters.misc_filters.filters.identified={option:'true'}
@@ -19,14 +23,19 @@ export function priceJob(i,league){
 }
 export function quoteUnique(item,rows,book,now=Date.now()){
  if(!Array.isArray(rows))throw Error('交易站回覆不完整。')
+ // 舊版查價只傳名稱與底材。新增類別後仍須逐筆核對這些傳奇的稀有度與底材。
+ const isUnique=item.category==='unique'||(!item.category&&!!item.base)
  const sellers=new Map(),via=new Set()
  let mixed=false,skipped=0,converted=false
- for(const r of rows){
+ for(const r of rows.slice(0,10)){
   const it=r?.item
-  if(!it||it.name!==item.tw||(it.base||it.baseType)!==item.base||
-   !['unique','傳奇'].includes(String(it.rarity).toLowerCase())||
-   it.flags?.some(f=>/未鑑定|汙染|污染/.test(f))||!Number.isSafeInteger(r.seller)||r.seller<0||
-   !Number.isFinite(r.amount)||r.amount<=0||r.units!==1){skipped++;continue}
+  const unique=['unique','傳奇'].includes(String(it?.rarity).toLowerCase())
+  const match=item.tag?r.currency===(item.tag==='divine'?'exalted':'divine')&&r.stock>0:
+   it&&!it.flags?.some(f=>/未鑑定|汙染|污染/.test(f))&&
+    (isUnique?unique&&it.name===item.tw&&(it.base||it.baseType)===item.base:
+     !unique&&(it.base===item.tw||it.baseType===item.tw))
+  if(!match||!Number.isSafeInteger(r.seller)||r.seller<0||!Number.isFinite(r.amount)||r.amount<=0||
+   !(item.tag?Number.isFinite(r.units)&&r.units>0:r.units===1)){skipped++;continue}
   const quote=r.currency!=='divine'&&book&&exchangeQuote(book,r.currency,now)
   const rate=r.currency==='divine'?1:quote?.unit==='divine'?quote.price:book&&unitRate(book,r.currency,'divine',now)
   if(!rate||!Number.isFinite(rate*r.amount)){mixed=true;continue}
@@ -35,27 +44,32 @@ export function quoteUnique(item,rows,book,now=Date.now()){
    if(quote)via.add(quote.period)
    if(quote?.unit==='exalted')via.add(exchangeQuote(book,'divine',now)?.period)
   }
-  sellers.set(r.seller,Math.min(sellers.get(r.seller)??Infinity,rate*r.amount))
+  sellers.set(r.seller,Math.min(sellers.get(r.seller)??Infinity,rate*r.amount/r.units))
  }
  const prices=[...sellers.values()].sort((a,b)=>a-b),n=prices.length
  return {tw:item.tw,base:item.base,time:now,sellers:n,low:prices[0]??null,
   median:n?(prices[Math.floor((n-1)/2)]+prices[Math.floor(n/2)])/2:null,mixed,converted,skipped,
   ...(converted?{via:[...via].filter(Boolean)}:{})}
 }
-export function priceState(q){
+export function priceState(q,threshold=10){
+ if(q?.kind==='exchange'){
+  if(!Number.isFinite(q.time)||!Number.isFinite(q.median)||q.median<=0||!Number.isFinite(q.volume)||q.volume<=0)return 'unknown'
+  return q.median>threshold?'high':'below'
+ }
  if(!q||!Number.isFinite(q.median)||!Number.isFinite(q.low)||q.low<=0||q.median<q.low||
     !Number.isSafeInteger(q.sellers)||q.sellers<1||!Number.isFinite(q.time))return 'unknown'
- if(q.mixed||q.sellers<3)return q.median>10?'candidate':'unknown'
- return q.median>10?'high':'below'
+ if(q.mixed||q.sellers<3)return q.median>threshold?'candidate':'unknown'
+ return q.median>threshold?'high':'below'
 }
-export function priceIndex(league,snapshot,cache=[]){
+export function priceIndex(league,...sources){
  const map=new Map()
- for(const source of [snapshot,cache]){
+ for(const source of sources){
   if(source?.league!==league||source.realm!=='tw'||source.game!==2||!Array.isArray(source.rows))continue
   for(const q of source.rows){
-   if(!q?.tw||!q.base||!Number.isFinite(q.time))continue
+   if(!q?.tw||typeof q.base!=='string'||!Number.isFinite(q.time))continue
    const key=dropKey(q)
-   if(!map.has(key)||map.get(key).time<q.time)map.set(key,q)
+   const prev=map.get(key)
+   if(!prev||(prev.checkedAt??prev.time)<(q.checkedAt??q.time))map.set(key,q)
   }
  }
  return map

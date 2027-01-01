@@ -70,7 +70,7 @@ export class EquipmentSearch extends Finder {
  draft(){
   if(!this.visible||this.source||!this.target||this.waiting)return
   return {target:this.target,bases:this.bases,custom:this.custom.filter(s=>!s.disabled),
-   values:['findBudget','findCoin','findRarity','findListed','findCorrupt','findFracture','findStatus','socketMin','socketMax']
+   values:['findBudget','findCoin','findRarity','findListed','findCorrupt','findIdentified','findFracture','findStatus','socketMin','socketMax']
     .map(id=>[id,$(id).value]).filter(([id,v])=>v!==''&&!(id==='findStatus'&&v==='available'))}
  }
  combine(draft){

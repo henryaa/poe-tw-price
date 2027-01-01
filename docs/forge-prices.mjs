@@ -24,15 +24,25 @@ const field=id=>globalThis.document?.getElementById(id)
 // app.mjs 已將 8 億段導入 MarketPanel，借用頂端的獨立序號，不打擾主查詢及追價。
 // Windows 的掛單回覆不附聯盟，須依請求 ID、送出及接收時的市場快照三者核對。
 let serial=890000000
+// 同一個 WebView 重新載入後，舊的非同步回覆仍可能送到新頁面。
+function nextId(){
+ try{
+  const last=Number(sessionStorage.getItem('xingheng.price.serial'))
+  if(Number.isSafeInteger(last)&&last>=serial&&last<900000000)serial=last
+ }catch{}
+ serial=serial>=899999999?890000001:serial+1
+ try{sessionStorage.setItem('xingheng.price.serial',String(serial))}catch{}
+ return serial
+}
 export function ask(bridge,league,params,signal){
   return new Promise((resolve,reject)=>{
-    const id=++serial
+    const id=nextId()
     const type=params.action==='exchangeValue'?'exchangeValue':'result'
     function done(error,msg){
       clearTimeout(timer)
       bridge.removeEventListener('message',receive)
       signal?.removeEventListener('abort',cancel)
-      if(error)reject(Error(error))
+      if(error)reject(error instanceof Error?error:Error(error))
       else resolve(msg)
     }
     function cancel(){done('已停止取價。')}
@@ -40,13 +50,17 @@ export function ask(bridge,league,params,signal){
       if(m?.id!==id||m.type!==type)return
       if(m.error||m.retry){
         const reason=typeof m.error==='string'?m.error:'台服暫時無法提供報價。'
-        return done(reason+(m.retry>0?' 請等 '+m.retry+' 秒再試。':''))
+        const error=Error(reason+(m.retry>0?' 請等 '+m.retry+' 秒再試。':''))
+        if(Number.isFinite(m.retry)&&m.retry>0&&m.retry<=2147483647&&!/\b(?:400|401|403|404|503)\b/.test(reason))error.retry=m.retry
+        else if(/\b429\b/.test(reason))error.retry=60
+        return done(error)
       }
       if((type==='exchangeValue'||m.league!=null)&&m.league!==league)return done('聯盟回覆不符，已停止。')
       if(m.game!=null&&m.game!==2||m.realm!=null&&m.realm!=='tw')return done(invalid)
       done(null,m)
     }
     const timer=setTimeout(()=>done('取價逾時，請稍後重試。'),26000)
+    if(signal?.aborted)return cancel()
     bridge.addEventListener('message',receive)
     signal?.addEventListener('abort',cancel,{once:true})
     try{bridge.postMessage(JSON.stringify({...params,id,game:2,league}))}

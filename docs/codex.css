@@ -40,10 +40,29 @@
 #codex .cxUnique button{padding:3px 8px;min-height:28px;font-size:12px}
 #codex .cxQuoteSummary{font-size:13px;line-height:1.6}
 #codex .cxPage:has(.cxQuoteSummary)>.cxBar select{flex:1 1 160px;width:auto}
+#codex .cxIcon{float:left;width:48px;height:48px;margin-right:10px;object-fit:contain}
+#codex .cxBar label.cxGate{display:flex;align-items:center;gap:4px;flex:0 1 116px;color:var(--gold)}
+#codex .cxGate input{font-variant-numeric:tabular-nums;text-align:right}
+#codex .cxPage:has(.cxQuoteSummary)>.cxBar select{min-width:0;text-overflow:ellipsis;flex-basis:114px}
+#codex .cxList>.cxNote{padding:10px}
 #codex .cxQuoteSummary+.cxNote:empty{display:none}
+#dropProgress:not([hidden]),#codex .cxQueue:not([hidden]){
+ display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:7px 10px;
+ border-left:3px solid var(--jade);background:#59898112;color:var(--paper);font-size:12px;line-height:1.55
+}
+#dropProgress span,#codex .cxQueue span{flex:1 1 150px;overflow-wrap:anywhere;text-wrap:balance}
+#dropProgress:not([hidden]){margin-bottom:6px}
+.cxClock{color:var(--gold);font-variant-numeric:tabular-nums;margin-left:10px}
+@media(max-width:640px){
+ .cxClock{display:block;margin-left:0}
+}
 #codex .cxPage>details summary{cursor:pointer;color:var(--muted);font-size:12px}
 #codex .cxPage>details{max-height:21vh;overflow:auto}
 @media(max-width:640px){
+ #codex .cxIcon{width:34px;height:34px;margin-right:5px}
+ #codex .cxPage:has(.cxQuoteSummary)>.cxBar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+ #codex .cxPage:has(.cxQuoteSummary)>.cxBar :is(button,input,select){width:100%}
+ #codex .cxBar label.cxGate{min-width:0}
  #codex .cxUnique{grid-template-columns:minmax(0,1fr) minmax(112px,.75fr);gap:5px 10px;padding:9px 6px;align-items:start}
  #codex .cxValue{grid-column:2;grid-row:1/3}
  #codex .cxOrigin{grid-column:1;grid-row:2}

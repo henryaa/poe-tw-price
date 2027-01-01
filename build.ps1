@@ -40,8 +40,16 @@ foreach ($meta in 'Foundation','Media','Globalization','Graphics','Storage') {
 foreach ($asset in 'index.html','realm.mjs','cross-price.mjs','locale.mjs','en.mjs','engine/poe1-en.mjs','engine/poe2-en.mjs','engine/poe1-en.pack','engine/poe2-en.pack','data/poe1-en.json','data/poe2-en.json','starpath.html','starpath.css','starpath.mjs','starpath-data.mjs','style.css','theme.css','travel.css','layout.css','overlay-drag.mjs','exchange.mjs','market-tools.mjs','market-ui.mjs','forge-ui.mjs','forge-methods.mjs','forge-odds.mjs','forge-finder.mjs','forge-odds-ui.mjs','forge-scout.mjs','forge-scout-ui.mjs','forge-fit.mjs','forge-shortlist.mjs','forge-compare-ui.mjs','forge-controls.mjs','forge-listing.mjs','forge-compare.mjs','forge-rescue.mjs','forge-bench.mjs','forge-guide.mjs','forge-season.mjs','forge-season-data.mjs','forge-crafts.mjs','forge-plan.mjs','forge-engine.mjs','forge-worker.mjs','forge-forecast.mjs','forge-chain.mjs','forge-repeat.mjs','forge-recovery.mjs','forge-forecast-ui.mjs','forge-sale.mjs','forge-exit.mjs','forge-exit-ui.mjs','forge-balance.mjs','forge-balance-ui.mjs','forge-treasure.mjs','forge-journal.mjs','forge-item.mjs','forge-origin.mjs','forge-pool.mjs','forge-prices.mjs','forge-special.mjs','forge.css','data/forge.json','data/forge-special.json','market.css','board.css','board.mjs','board-ui.mjs','board-vision.mjs','connection.mjs','codex-ui.mjs','codex-valuables.mjs','codex-prices-ui.mjs','data/codex-tw-prices.json','data/codex-unique.json','codex.mjs','codex.css','precision.mjs','precision-ui.mjs','precision.css','value-ui.mjs','value-scale.mjs','utility-presets.css','data/codex.json','data/board.json','finder.css','finder.mjs','finder-ui.mjs','data/finder.json','prefs-base.mjs','trail.mjs','journey.mjs','library.mjs','data/trail.json','data/lexicon.json','app.mjs','sellers.mjs','core.mjs','analysis.mjs','season.mjs','tablets.mjs','assist.mjs','atlas.mjs','atlas-ui.mjs','reference.mjs','profiles.mjs','pob.mjs','watch.mjs','watch-ui.mjs','locator.mjs','tiers.mjs','equipment.mjs','role-ui.mjs','gear-ui.mjs','gear.css','ui.mjs','utilities.mjs','affixes.mjs','affix-ui.mjs','price-numbers.mjs','appraisal.mjs','appraisal-ui.mjs','filters.mjs','results.mjs','settings.mjs','mark.svg','compass.svg','data/poe1.json','data/poe2.json','data/affix-tw.json','data/equipment.json','engine/poe1.mjs','engine/poe2.mjs','engine/poe1.pack','engine/poe2.pack') {
     $flags += "/resource:$PSScriptRoot\docs\$($asset.Replace('/','\')),app.$($asset.Replace('/','.'))"
 }
-foreach ($asset in 'equipment-query.mjs','equipment-target.mjs','equipment-ui.mjs','atelier.css','forge-workspace.mjs','unique-ui.mjs','unique-match.mjs') {
+foreach ($asset in 'equipment-query.mjs','equipment-target.mjs','equipment-ui.mjs','atelier.css','forge-workspace.mjs','unique-ui.mjs','unique-vision.mjs') {
     $flags += "/resource:$PSScriptRoot\docs\$asset,app.$asset"
+}
+$flags += "/resource:$PSScriptRoot\docs\data\unique-icons.json,app.data.unique-icons.json"
+$flags += "/resource:$PSScriptRoot\docs\codex-drops.mjs,app.codex-drops.mjs"
+foreach ($name in 'trade-pace','drop-queue') {
+    $flags += "/resource:$PSScriptRoot\docs\$name.mjs,app.$name.mjs"
+}
+foreach ($name in 'codex-gems','codex-extra-prices','drop-icons') {
+    $flags += "/resource:$PSScriptRoot\docs\data\$name.json,app.data.$name.json"
 }
 foreach ($file in 'page.html','page.css','page.mjs') {
     $flags += "/resource:$PSScriptRoot\desktop\bridge\$file,bridge.$file"

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' https://web.poecdn.com/gen/image/ https://cdn.poe2db.tw/image/Art/2DItems/; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>星衡 · 琢玉｜流亡黯道查價器</title>
 <link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="theme.css">
@@ -156,7 +156,10 @@
           <div class="findTrade"><label>掛單狀態<select id="findStatus"></select></label><label>上架時間<select id="findListed"></select></label><label>汙染狀態<select id="findCorrupt"></select></label></div>
           <div id="equipmentExtra"></div>
         </details>
-        <label class="findFracture">破裂狀態<select id="findFracture"><option value="">不限破裂</option><option value="true">有破裂</option><option value="false">沒有破裂</option></select></label>
+        <div class="findStates">
+          <label>鑑定狀態<select id="findIdentified"></select></label>
+          <label>破裂狀態<select id="findFracture"><option value="">不限破裂</option><option value="true">有破裂</option><option value="false">沒有破裂</option></select></label>
+        </div>
       </details>
    </div>
     <div id="findSettings">
@@ -226,6 +229,7 @@
   </details>
   <div id="exchangeValue" role="status" hidden></div>
   <div id="progress" role="status" hidden></div>
+  <div id="dropProgress" translate="no" hidden></div>
   <div id="trialBanner" hidden></div>
   <div id="output" aria-live="polite"></div>
 </section>
@@ -448,11 +452,11 @@
 <dialog id="utility"><div class="heading"><h2><svg><use href="#stars"/></svg>星衡工具</h2><button class="link" data-close>關閉</button></div>
 <div id="utilityTabs" class="tabs"></div><div id="utilityBody"></div></dialog>
 <dialog id="guide"><div class="heading"><h2>使用星衡</h2><button class="link" id="close">關閉</button></div>
-<p class="manualLink"><a href="./manual/" target="_blank" rel="noopener">開啟圖解使用手冊 ↗</a>　<a href="https://github.com/henryaa/poe-tw-price/releases/download/v2.2.0/XingHeng-Manual-v2.2.0.pdf">下載 PDF（v2.2.0）</a></p>
+<p class="manualLink"><a href="./manual/" target="_blank" rel="noopener">開啟圖解使用手冊 ↗</a>　<a href="https://github.com/henryaa/poe-tw-price/releases/download/v2.2.5/XingHeng-Manual-v2.2.5.pdf">下載 PDF（v2.2.5）</a></p>
 <ol><li>先選遊戲、伺服器和聯盟。國際服可貼上英文或繁中物品，會在官方網站查價及追蹤。星衡不會代為登入。內建掛單、整頁掃價與編年史登入限台服。</li>
 <li>Windows 版查已鑑定的傳奇裝備，右側會顯示另一服同名同底材的價格。台服顯示最低掛價，國際服顯示換算參考價。這格不套用詞綴和預算，讀取時間不代表上架時間。</li>
 <li>新聯盟可自訂完整名稱。右上「更多」（⋯）可開啟工具箱、設定與使用說明。</li>
-<li>Windows 版在 PoE 2 按 Ctrl + Shift + U，框選一件傳奇的名稱和底材。也能在主窗貼上截圖。只有底材時請核對候選，台服掛價可手動更新。網頁版支援文字比對。</li>
+<li>Windows 版在 PoE 2 按 Ctrl + Shift + U，框選一件完整裝備圖示。看影片時暫停，用 Win + Shift + S 擷取圖示，回星衡按 Ctrl + V。只比對圖片，外觀相同時會列出候選。</li>
 <li>台服 PoE 2 在「天工」可貼上裝備或套用起步範例。先選詞再選 T 級，右側核對本手成本與失詞風險。帳本、模擬、賽季工藝與半成品搜尋收在「進階工具」。</li>
 <li>二代商店和祭祀可按「更多 → 整頁掃價」。Windows 在遊戲內按 Ctrl + Shift + G，只擷取一次，會換算 D、C、Ex、Ch（機會石），列出最低與最高掛價。手動框選可修正格線。底材報價不含隨機詞綴，請核對原件。網頁版可選截圖辨識，單件前往交易站查價。</li>
 <li>「裝備查詢」可貼上物品，或直接選擇部位、底材與傳奇。先手選再貼同部位裝備時，保留相容的手動條件。按「清除」重新開始。</li>
@@ -478,5 +482,5 @@
 <li>以熱鍵辨識後，按「回遊戲顯示標記」可在原位置查看 12 秒的階級或整疊估價。請保留原畫面，標示「待核」時需回看遊戲原文。</li>
 <li>Windows 設定可調整查價間隔與本機瀏覽器連線。「二代掛單辨識」可標記自己的掛單，也能顯示賣家，關閉程式後需重新指定。</li>
 <li>建立書籤後，可選一個用來檢查地圖詞綴。到「速查圖」匯入自己的圖片，按「釘選」留在查價窗旁。</li></ol>
-<p>旅程和計時會在本機保存。裝備、角色、追價、速查圖、設定與書籤由你選擇儲存在本機。物品在本機解析，查價只送出條件，價格為賣家開價。</p></dialog>
+<p>旅程和計時會在本機保存。裝備、角色、追價、速查圖、設定與書籤由你選擇儲存在本機。物品與截圖在本機解析。查價送出搜尋條件，掛單顯示賣家開價，交換所成交價另行標示。圖鑑縮圖需連網讀取。</p></dialog>
 </body></html>

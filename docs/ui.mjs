@@ -1,9 +1,10 @@
 import {international} from './realm.mjs'
+import {sentTrade} from './trade-pace.mjs'
 import {gradeStyle} from './tiers.mjs'
 export const $=id=>document.getElementById(id)
 export const native=location.host==='xingheng.local'?window.chrome?.webview:null
 export const repo='https://github.com/henryaa/poe-tw-price'
-export const version='2.2.0'
+export const version='2.2.5'
 const history=[]
 export function record(line){
   if(line)history.push(new Date().toLocaleTimeString('zh-TW',{hour12:false})+'　'+line)
@@ -14,6 +15,7 @@ export function clearLog(){history.length=0;record('')}
 const localTrade=new Set(['price','more','watchPage','boardRates','exchangeValue','leagues','profile','locate','openLocated'])
 export function send(msg){
   if(international&&localTrade.has(msg.action))return
+  if(native)sentTrade(msg)
   return native?.postMessage(JSON.stringify(msg))
 }
 export const store=(key,value)=>{
