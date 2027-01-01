@@ -92,7 +92,7 @@ namespace XingHeng {
                     UseCookies=false,AllowAutoRedirect=false,UseDefaultCredentials=false
                 })){
                     using(var req=new HttpRequestMessage(HttpMethod.Head,uri)){
-                        req.Headers.UserAgent.ParseAdd("XingHeng/2.1.0");
+                        req.Headers.UserAgent.ParseAdd("XingHeng/2.2.0");
                         var sw=Stopwatch.StartNew();
                         using(var res=await ConnectionProbe.Await(Task.Run(()=>client.SendAsync(req,HttpCompletionOption.ResponseHeadersRead,token),token),token)){
                             report.elapsed=(int)sw.ElapsedMilliseconds;

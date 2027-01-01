@@ -42,6 +42,7 @@ export function combinedBases(parts,pages){
   return {rows,total,sample,remaining,ticket:next?.ticket||'',pages}
 }
 function scopeText(s){
+  if(s.searchSlot&&!s.unique)return s.multi?s.targetTitle:s.searchBase?'底材 · '+s.searchBase:'同類 · '+s.searchSlot
   if(s.multi)return '多選底材 · '+s.name
   if(s.finder)return s.unique?'傳奇 · '+s.name+(s.base?' · '+s.base:''):s.base?'底材 · '+s.base:'同類 · '+s.name
   if(s.bulk)return '大宗 · '+s.name+' × '+s.stack
@@ -151,7 +152,19 @@ export class Results {
     this.invalidate()
     const {sheet,finding}=this.getState()
     if(finding){
-      if(!sheet)return blank('想找哪一件裝備？','直接選部位，或輸入底材、傳奇名稱後從清單挑選。')
+      if(!sheet){
+        blank('想找哪一件裝備？','直接選部位，或輸入底材、傳奇名稱後從清單挑選。')
+        if(native&&this.getState().game===2){
+          const hints=node('div','','startHints')
+          for(const [label,keys] of [['貼上物品或截圖','Ctrl + V'],['遊戲中框選傳奇','Ctrl + Shift + U']]){
+            const line=node('div')
+            line.append(node('span',label),node('kbd',keys))
+            hints.append(line)
+          }
+          $('output').append(hints)
+        }
+        return
+      }
       blank(scopeText(sheet),international?'已套用國際服條件，按下方按鈕前往官方交易站。':native?'搜尋後可查看掛單、和現裝比較，或定位到交易站。':'帶著這些條件前往台服交易站。官網可能要求登入。')
       $('output').append(conditionSummary(sheet))
       this.webAudit(sheet)

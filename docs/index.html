@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="color-scheme" content="dark">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>星衡 · 衡潮｜流亡黯道查價器</title>
+<title>星衡 · 琢玉｜流亡黯道查價器</title>
 <link rel="icon" href="mark.svg"><link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="theme.css">
 <link rel="stylesheet" href="gear.css">
@@ -17,10 +17,12 @@
 <link rel="stylesheet" href="market.css"><link rel="stylesheet" href="forge.css">
 <link rel="stylesheet" href="precision.css">
 <link rel="stylesheet" href="utility-presets.css">
+<link rel="stylesheet" href="atelier.css">
 <script type="module" src="app.mjs"></script>
 </head>
 <body>
 <svg class="sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="hammerIcon" viewBox="0 0 24 24"><path d="m4 18 9-9 2 2-9 9H4zM8 7l5-5 9 9-5 5-2-2 1-2-4-4-2 1zM2 6h2M5 3v1m15 15v3m-1.5-1.5h3"/></symbol>
 <symbol id="paste" viewBox="0 0 24 24"><path d="M9 5H5v16h14V5h-4M9 3h6v4H9zM9 12h6m-6 4h4"/></symbol>
 <symbol id="lens" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7"/><path d="m16 16 5 5"/></symbol>
 <symbol id="up" viewBox="0 0 24 24"><path d="M14 4h6v6m0-6L9 15m0-10H4v15h15v-5"/></symbol>
@@ -40,7 +42,7 @@
 <symbol id="minIcon" viewBox="0 0 24 24"><path d="M4 17h16m-13-9 5 5 5-5"/></symbol>
 </defs></svg>
 <header><div class="bar">
-  <div class="brand" title="星衡 · 衡潮｜流亡黯道查價器"><img src="mark.svg" width="30" height="30" alt="" draggable="false"><strong>星衡</strong><span>衡潮</span>
+  <div class="brand" title="星衡 · 琢玉｜流亡黯道查價器"><img src="mark.svg" width="30" height="30" alt="" draggable="false"><strong>星衡</strong><span>琢玉</span>
     <div id="overlayGrip"><svg viewBox="0 0 12 20" aria-hidden="true"><circle cx="3" cy="4" r="1.55"/><circle cx="9" cy="4" r="1.55"/><circle cx="3" cy="10" r="1.55"/><circle cx="9" cy="10" r="1.55"/><circle cx="3" cy="16" r="1.55"/><circle cx="9" cy="16" r="1.55"/></svg>拖曳</div>
   </div>
   <div class="tools">
@@ -50,6 +52,7 @@
   </div>
   <div class="barActions">
     <button type="button" id="language" class="miniBtn" data-language="EN" translate="no" lang="en" title="Switch to English">EN</button>
+    <button type="button" id="forgeDesk" class="miniBtn" aria-label="天工" aria-haspopup="dialog" aria-controls="forge" title="天工" hidden><svg><use href="#hammerIcon"/></svg><span>天工</span></button>
     <button id="compareGear" class="miniBtn" aria-label="換裝驗算" title="換裝驗算"><svg><use href="#balance"/></svg><span>換裝</span></button>
     <button id="watchlist" class="miniBtn" title="裝備追價" aria-label="裝備追價"><svg><use href="#bell"/></svg><span>追價</span><small id="watchCount" aria-live="polite">0</small></button>
     <div id="overlayBar" hidden>
@@ -101,8 +104,7 @@
 </section>
 <main>
 <section class="card entry">
-  <div class="heading" id="pasteHeading"><h2><svg><use href="#paste"/></svg>物品資料</h2><div id="entryCommands" class="flex"><button class="chip" id="openFinder" aria-controls="finder" title="不用貼物品，直接選裝備和條件" disabled><svg><use href="#lens"/></svg>找裝備</button><button class="link" id="clear">清除</button></div></div>
-  <div id="finderBar" hidden><h2><svg><use href="#lens"/></svg>找裝備</h2><div class="flex"><button class="chip" id="closeFinder">回物品查價</button><button class="link" id="clearFinder">重設</button></div></div>
+  <div class="heading" id="pasteHeading"><h2><svg><use href="#lens"/></svg>裝備查詢</h2><div id="entryCommands" class="flex"><button class="chip" id="togglePaste" aria-controls="editor">貼上物品</button><button class="link" id="clear">清除</button></div></div>
   <div id="editor">
     <textarea id="input" maxlength="16000" spellcheck="false" aria-label="物品文字或名稱" placeholder="貼上物品文字，或輸入名稱&#10;例如「獵首」或「神聖石」"></textarea>
     <div id="suggest"></div>
@@ -110,9 +112,12 @@
   </div>
   <div class="entryFields">
   <div id="error" role="alert" hidden></div>
-  <section id="finder" aria-label="直接搜尋裝備" hidden>
+  <section id="finder" aria-label="裝備查詢" hidden>
+   <div id="equipmentControls">
+    <div id="equipmentSource"></div>
     <details id="findBases" class="findGroup" open>
       <summary><span id="findBaseSlot"></span><span id="findBaseSummary"></span><small id="findPending" hidden>請從清單挑選一項符合的裝備。</small></summary>
+      <button id="findOriginal" class="chip" hidden>限定原底材</button>
       <div class="findTarget">
         <label>裝備類別<select id="findSlot"></select></label>
         <div class="baseField"><div><label for="findName">底材或傳奇</label><button id="pickBases" class="chip" aria-haspopup="dialog">多選底材</button></div><input id="findName" type="search" placeholder="輸入名稱、部位或關鍵字" autocomplete="off" maxlength="100" aria-controls="findChoices" aria-autocomplete="list" aria-expanded="false" role="combobox"></div>
@@ -126,13 +131,19 @@
         <summary>常用部位</summary>
         <div id="findShortcuts"></div>
       </details>
-      <details id="findDemos" class="findGroup" open>
+      <details id="findDemos" class="findGroup">
         <summary>試用搭配 <small>選好後可再調整</small></summary>
         <button class="findDemo" id="findBoots"><strong>跑速能盾鞋</strong><small>跑速 30% · 能盾 170 · 總元素抗 45%</small></button>
         <button class="findDemo" id="findRing"><strong>混抗戒指</strong><small>總混抗 20% · 至少 1 個空前綴</small></button>
       </details>
     </div>
-    <div id="findSettings">
+      <div id="sockets" hidden>
+        <span>符文插槽</span>
+        <input type="number" min="0" max="12" step="1" id="socketMin" aria-label="符文插槽下限" placeholder="下限">
+        <span>至</span>
+        <input type="number" min="0" max="12" step="1" id="socketMax" aria-label="符文插槽上限" placeholder="上限">
+        <button id="socketClear" class="link" type="button">不限</button>
+      </div>
       <details id="findTradeGroup" class="findGroup" open>
         <summary>交易條件<span id="findTradeBrief"></span></summary>
         <div class="findTrade">
@@ -143,14 +154,18 @@
         <details id="findOptions">
           <summary><span id="findSummary"></span><span>調整</span></summary>
           <div class="findTrade"><label>掛單狀態<select id="findStatus"></select></label><label>上架時間<select id="findListed"></select></label><label>汙染狀態<select id="findCorrupt"></select></label></div>
+          <div id="equipmentExtra"></div>
         </details>
         <label class="findFracture">破裂狀態<select id="findFracture"><option value="">不限破裂</option><option value="true">有破裂</option><option value="false">沒有破裂</option></select></label>
       </details>
+   </div>
+    <div id="findSettings">
       <div class="heading line">
         <h2><button id="findConditionsToggle" aria-expanded="true" aria-controls="findConditions"><svg><use href="#sliders"/></svg>指定條件<small id="findConditionsCount"></small></button></h2>
         <button id="findAdd" class="chip" aria-haspopup="dialog">＋ 自選詞綴</button>
       </div>
       <div id="findConditions">
+        <div id="equipmentStats"></div>
         <details id="findSuggested" class="findGroup">
           <summary><span>推薦條件</span><span id="findQuickCount"></span></summary>
           <div id="findQuick" role="group" aria-label="快速加條件"></div>
@@ -201,7 +216,7 @@
   <div id="hint"></div>
 </section>
 <section class="card result">
-  <div class="heading"><h2><svg><use href="#chart"/></svg><span id="resultTitle">掛單行情</span></h2><div class="resultTools"><small id="stamp"></small><button id="follow" class="chip" hidden>＋ 追價</button></div></div>
+  <div class="heading"><h2><svg><use href="#chart"/></svg><span id="resultTitle">掛單行情</span></h2><div class="resultTools"><small id="stamp"></small><button id="follow" class="chip" hidden>＋ 追價</button><button type="button" id="uniqueScan" class="chip" aria-haspopup="dialog" aria-controls="uniqueLens" hidden><svg aria-hidden="true"><use href="#boardIcon"/></svg>辨識傳奇</button></div></div>
   <aside id="crossPrice" aria-live="polite" aria-atomic="true" translate="no" hidden></aside>
   <details id="livePrices" hidden>
     <summary><span>即時追價</span><strong id="liveBrief"></strong></summary>
@@ -237,8 +252,9 @@
   <p>已套用相同的詞綴和預算。點選底材，分別開啟交易站。</p>
   <div id="baseUrls"></div>
 </dialog>
+<dialog id="uniqueLens" translate="no" aria-labelledby="lensTitle"></dialog>
 <dialog id="forge" translate="no" aria-labelledby="forgeTitle">
- <div class="fgHeader"><b id="forgeTitle">天工</b><span id="forgeLeague"></span><button id="forgeClose" class="link">關閉</button></div>
+ <div class="fgHeader"><svg aria-hidden="true"><use href="#hammerIcon"/></svg><b id="forgeTitle">天工</b><span id="forgeLeague"></span><button id="forgeClose" class="link">關閉</button></div>
  <div id="forgeTabs" aria-label="打造流程"></div>
  <div id="forgeMsg" role="status"></div>
  <div id="forgeInner"></div>
@@ -291,7 +307,7 @@
   <h3>查價與外觀</h3>
   <div class="pair">
     <label>預設詞綴容差<select id="optTolerance"></select></label>
-    <label>配色<select id="optTheme"><option value="gilded">黯金</option><option value="night">星夜</option><option value="jade">碧淵</option><option value="iris">暮紫</option><option value="amber">暖砂</option></select></label>
+    <label>配色<select id="optTheme"><option value="gilded">黯金</option><option value="night">星夜</option><option value="jade">碧淵</option><option value="iris">暮紫</option><option value="amber">暖砂</option><option value="artisan">琢玉</option></select></label>
     <label>文字大小<select id="optFont"><option value="normal">標準</option><option value="large">大字</option><option value="xlarge">特大</option></select></label>
     <label class="desktopOnly">關閉主視窗時<select id="closeMode" disabled><option value="ask">下次關閉時詢問</option><option value="background">縮小至後台</option><option value="exit">完全退出</option></select></label>
     <label class="desktopOnly">懸浮面板透明度<select id="optOpacity"><option value="100">不透明</option><option value="95">95% 不透明</option><option value="90">90% 不透明</option><option value="80">80% 不透明</option></select></label>
@@ -343,7 +359,7 @@
   <div id="networkReport" role="status" translate="no"></div>
   <div class="flex"><button id="networkRun" class="chip">檢查連線</button><button id="networkStop" class="link" hidden>取消檢查</button></div>
 </details>
-<div class="prefGroup" id="maintenance"><h3>星衡 · 衡潮</h3>
+<div class="prefGroup" id="maintenance"><h3>星衡 · 琢玉</h3>
   <div class="flex desktopOnly"><button class="chip" id="directUpdate">直接更新</button><button class="link" id="uninstall">解除安裝</button></div>
   <p class="desktopOnly">直接更新會檢查並安裝新版，由你決定何時重啟。解除安裝會先確認，保留設定與追價資料。</p>
   <div class="flex"><button class="chip" id="updates">查看新版</button><button class="chip" id="report">回報問題</button><button class="chip" id="restore">還原預設設定</button></div>
@@ -432,21 +448,23 @@
 <dialog id="utility"><div class="heading"><h2><svg><use href="#stars"/></svg>星衡工具</h2><button class="link" data-close>關閉</button></div>
 <div id="utilityTabs" class="tabs"></div><div id="utilityBody"></div></dialog>
 <dialog id="guide"><div class="heading"><h2>使用星衡</h2><button class="link" id="close">關閉</button></div>
-<p class="manualLink"><a href="./manual/" target="_blank" rel="noopener">開啟圖解使用手冊 ↗</a>　<a href="https://github.com/henryaa/poe-tw-price/releases/download/v2.1.0/XingHeng-Manual-v2.1.0.pdf">下載 PDF（v2.1.0）</a></p>
+<p class="manualLink"><a href="./manual/" target="_blank" rel="noopener">開啟圖解使用手冊 ↗</a>　<a href="https://github.com/henryaa/poe-tw-price/releases/download/v2.2.0/XingHeng-Manual-v2.2.0.pdf">下載 PDF（v2.2.0）</a></p>
 <ol><li>先選遊戲、伺服器和聯盟。國際服可貼上英文或繁中物品，會在官方網站查價及追蹤。星衡不會代為登入。內建掛單、整頁掃價與編年史登入限台服。</li>
 <li>Windows 版查已鑑定的傳奇裝備，右側會顯示另一服同名同底材的價格。台服顯示最低掛價，國際服顯示換算參考價。這格不套用詞綴和預算，讀取時間不代表上架時間。</li>
 <li>新聯盟可自訂完整名稱。右上「更多」（⋯）可開啟工具箱、設定與使用說明。</li>
+<li>Windows 版在 PoE 2 按 Ctrl + Shift + U，框選一件傳奇的名稱和底材。也能在主窗貼上截圖。只有底材時請核對候選，台服掛價可手動更新。網頁版支援文字比對。</li>
+<li>台服 PoE 2 在「天工」可貼上裝備或套用起步範例。先選詞再選 T 級，右側核對本手成本與失詞風險。帳本、模擬、賽季工藝與半成品搜尋收在「進階工具」。</li>
 <li>二代商店和祭祀可按「更多 → 整頁掃價」。Windows 在遊戲內按 Ctrl + Shift + G，只擷取一次，會換算 D、C、Ex、Ch（機會石），列出最低與最高掛價。手動框選可修正格線。底材報價不含隨機詞綴，請核對原件。網頁版可選截圖辨識，單件前往交易站查價。</li>
-<li>沒裝備可貼時，按「找裝備」。選部位，或輸入底材、傳奇名稱後從清單挑選。可選「跑速能盾鞋」試用，點常用條件或「＋ 自選詞綴」指定數值。填最高單價時也要選通貨，按「＋ 追價」可沿用這些條件。</li>
+<li>「裝備查詢」可貼上物品，或直接選擇部位、底材與傳奇。先手選再貼同部位裝備時，保留相容的手動條件。按「清除」重新開始。</li>
 <li>在遊戲裡把游標移到物品上，按 Ctrl + C，再到這裡按 Ctrl + V。二代可用 Ctrl + Alt + C 複製進階詞綴。</li>
 <li>Windows 版預設按 Ctrl + D 快查，按住 Ctrl 或移入浮窗可繼續操作。按住左上角「拖曳」或頂端空白處即可移動，拉四邊或四角可調整大小。按 Ctrl + Alt + D 或點「鎖定」，移出浮窗後仍保持顯示。整頁掃價及裝備明細也能拖標題。主視窗同步顯示，按「回主窗」接手操作。按 Esc 或收起浮窗，查價仍會繼續。</li>
 <li>按「再看 10 筆」後會在目前通貨分頁自動補足 10 位符合條件的賣家。最多檢查交易站提供的前 100 筆，可停止續讀。金色標記表示這次新增。</li>
 <li>二代當季普通聯盟查通貨可對照交換成交。「通貨成交優先」會依成交參考排出通貨順序。請留意時段、成交量，以及另列的最低與最高掛價。</li>
 <li>整頁掃價收起後按「回到掃價」可接續原頁。同版面再截圖會先核對格線，吻合時沿用框選。按「清除此頁」會停止查價並釋放本頁畫面。</li>
-<li>在「查價條件」按「調整」可切換同類或底材，設定容差、通貨、上架時間與物等。收合後仍會套用，詞綴勾選和上下限可直接修改。</li>
-<li>在「查價條件」按「＋ 自選詞綴」，搜尋原裝沒有的詞綴，可一次選多條。例如選一般混沌抗性、合計空前綴，加入後下限分別填 20 和 1。留白只要求有這條詞綴。追價會沿用勾選條件，換物品或重設會清除自選項目。</li>
-<li>在「找裝備」按「多選底材」，選同一部位的底材後按「套用」。Windows 依序查詢並合併結果，網頁版可逐一開啟各底材的交易站。儲存追價時每種底材各一張卡。</li>
-<li>二代查價和找裝備時，勾選有階級資料的詞綴，按數值下方的「選 T」。下限取該階最低值，上限取最高值，也可以直接改數字。合計條件的「單條參考」只借用一般詞綴數值，查詢仍比對合計值。</li>
+<li>展開裝備部位可限定原底材或改查同類。展開「交易條件」設定稀有度、最高單價和通貨，按「調整」可改容差、上架時間與物等。</li>
+<li>在「指定條件」按「＋ 自選詞綴」補上原裝沒有的條件。二代武器和防具可直接設定符文插槽，下限 2 表示至少兩洞，上下限都填 2 表示剛好兩洞，填 0 和 0 表示無洞。</li>
+<li>在「裝備查詢」按「多選底材」，選同一部位的底材後按「套用」。Windows 依序查詢並合併結果，網頁版可逐一開啟各底材的交易站。儲存追價時每種底材各一張卡。</li>
+<li>二代查詢裝備時，勾選有階級資料的詞綴，按數值下方的「選 T」。下限取該階最低值，上限取最高值，也可以直接改數字。合計條件的「單條參考」只借用一般詞綴數值，查詢仍比對合計值。</li>
 <li>展開「詞綴階級」可看每條前後綴的 T 級。「推定」依本機資料估計，請核對遊戲進階說明。缺少資料時顯示「階級未知」。</li>
 <li>桌面版點擊掛單可看裝備。雙幣模式只篩選讀到的掛單，樣本有限。網頁版前往官方交易站查價，必要時需登入。</li>
 <li>Windows 版在掛單、換裝候選或追價清單按「定位購買」，會核對原掛單與價格，前往台服交易站。若同一賣家有多件符合，請核對原件的詞綴。購買由你在官網確認。</li>

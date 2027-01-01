@@ -17,7 +17,7 @@ export const keysets={
 export const booleans={autoGame:'依前景遊戲切換版本，保留編輯中的物品',overlay:'使用遊戲內懸浮面板',
   instant:'已鑑定傳奇、寶石、通貨、換界石與碑牌直接查價',tray:'顯示系統匣圖示',reuseRegion:'本次執行記住二代辨識框，視窗尺寸改變後重新框選',
   releaseNotice:'啟動時向 GitHub 檢查新版（每天至多一次，不會自動安裝）'}
-export const themeOptions=[['gilded','黯金'],['night','星夜'],['jade','碧淵'],['iris','暮紫'],['amber','暖砂']]
+export const themeOptions=[['gilded','黯金'],['night','星夜'],['jade','碧淵'],['iris','暮紫'],['amber','暖砂'],['artisan','琢玉']]
 export const fontOptions=[['normal','標準'],['large','大字'],['xlarge','特大']]
 export const buffers=[0,1,2,3]
 export const tolerances=[0,5,10,15,20,25,30,40,50]

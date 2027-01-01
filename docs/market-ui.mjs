@@ -84,7 +84,8 @@ export class MarketPanel{
     }else if(sheet.bulk||sheet.unique){
       const {db}=this.state()
       const show=key=>{
-        if(!key||this.state().sheet!==sheet||$('labShortcut'))return
+        const active=this.state().sheet
+        if(!key||(active?.source||active)!==sheet||$('labShortcut'))return
         this.activeKey=key
         add('關聯比價',()=>this.hunt(key,sheet),$('notice'))
       }

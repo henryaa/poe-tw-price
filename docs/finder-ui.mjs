@@ -6,7 +6,34 @@ import {affixKinds,extraRow,sameTradeIds} from './affixes.mjs'
 import {ages} from './analysis.mjs'
 import {coinChoices,corruptions,finderIndex,finderStats,findQuery,findTargets,listings,quickStats,rarities,targetName} from './finder.mjs'
 
-const common=['armour.boots','accessory.ring','accessory.amulet','armour.gloves','armour.helmet','armour.chest','accessory.belt','armour.shield','weapon.bow','weapon.crossbow','weapon.wand','weapon.spear','weapon.sceptre','weapon.twosword']
+// 依部位代碼選圖，兩代各取前十二個可用部位。文字仍由原按鈕負責翻譯與朗讀。
+const slotIcons={
+  'armour.boots':'M4 3h10l-1 9 3 2 4 1q2 1 1 5H10l-2-1v1H3v-5l2-4zM5 7h8M4 16l7 1h10M10 10h3',
+  'accessory.ring':'M7 5l2-3h6l2 3-5 5zM7 5h10M8 8a7.5 7.5 0 1 0 8 0M7.5 12q-1 3 1 5',
+  'accessory.amulet':'M2 3q2 7 8.5 8M22 3q-2 7-8.5 8M6 3q1 4 6 6 5-2 6-6M12 9l5 6-5 7-5-7zM12 14v2.5',
+  'armour.gloves':'M8 21v-4l-5-7q0-3 3-1l2 2V5a1.5 1.5 0 0 1 3 0v4-6a1.5 1.5 0 0 1 3 0v6-5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v6l-3 4v4zM8 17h9',
+  'armour.helmet':'M4 11V9a8 7 0 0 1 16 0v2l1 9-6 2v-9l5-2M4 11l5 2v9l-6-2zM4 8l8 2 8-2M12 3v13',
+  'armour.chest':'M8 2q4 5 8 0l5 2q-4 5 0 8l-4 8-5 2-5-2-4-8q4-3 0-8zM5 10l7 3 7-3M12 8v5M7 16l5 2 5-2',
+  'accessory.belt':'M8 8 2 6v9l6 2m8-9 6-2v9l-6 2M8 7h8v11H8zM12 12.5h5M5 11v.5',
+  'armour.shield':'M12 2q4 3 9 3 0 12-9 17Q3 17 3 5q5 0 9-3zM12 6l4 5-4 6-4-6z',
+  'weapon.bow':'M3 2c0 4 6 1 9 5s3 9 0 12-9 0-9 3V2M4 12h18l-4-4m4 4-4 4',
+  'weapon.crossbow':'M2 12Q5 5 12 7q7-2 10 5L12 16zM10 16v6h4v-6M12 13V2m-3 3 3-3 3 3',
+  'weapon.wand':'m3 19 10-9 2 2-10 9zM17 2l1 4 4 1-4 1-1 4-1-4-4-1 4-1zM7 3v4M5 5h4m10 10v4m-2-2h4',
+  'weapon.spear':'M3 21 16 8m-5 3 3-6 8-3-3 8-6 3zM8 12l4 4',
+  'weapon.sceptre':'M3 19l9-10 3 3-10 9zM9 9l6 6M12 7l1-5 3 3 5-2-2 5 3 3-5 1z',
+  'weapon.twosword':'M8 12 17 3l5-1-1 5-9 9M6 10l8 8M9 15l-5 5M2 18l4 4'
+}
+function slotButton(slot,select){
+  const b=button(slot.label,select,'chip')
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
+  const path=document.createElementNS(svg.namespaceURI,'path')
+  svg.setAttribute('viewBox','0 0 24 24')
+  svg.setAttribute('aria-hidden','true')
+  path.setAttribute('d',slotIcons[slot.code])
+  svg.append(path)
+  b.prepend(svg)
+  return b
+}
 const current=id=>$(id).selectedOptions[0]?.textContent
 const recentLimit=5
 const describe=t=>t.kind==='category'?'所有底材':t.kind==='unique'?'傳奇 · '+(t.base||'所有底材'):'底材 · '+t.slot.label
@@ -50,14 +77,14 @@ export class Finder extends StatRows {
     $('removeTarget').onclick=()=>this.select(this.target.slot.target)
     $('pickBases').onclick=()=>this.openBases()
     $('findBases').ontoggle=()=>{if(!$('findBases').open)this.closeList()}
-    $('clearFinder').onclick=()=>this.reset()
     $('findConditionsToggle').onclick=()=>this.showConditions($('findConditions').hidden)
     $('findRows').addEventListener('change',e=>{
       if(e.target.type==='checkbox'&&e.target.checked)this.remember([e.target.value])
     },{capture:true})
-    $('findAdd').onclick=()=>this.picker.open(null,this.index.game,this.rowMap.keys(),{
+    $('findAdd').onclick=()=>this.picker.open(null,this.index.game,this.allRows(),{
       index:this.stats,commit:entries=>this.add(entries),ranges:this.ranges,
-      target:this.target.slot.label+' · '+(this.bases.length?this.bases.map(b=>b.base).join('、'):this.target.base||'所有底材'),
+      target:this.target.slot.label+' · '+(this.bases.length?this.bases.map(b=>b.base).join('、'):this.target.base||'所有底材')+
+        (this.source?.base&&!this.target.base?' · 原裝 '+this.source.base:''),
       canTier:entry=>!!this.ranges?.(extraRow(entry))
     })
     $('findBudget').oninput=()=>this.changed()
@@ -88,10 +115,11 @@ export class Finder extends StatRows {
     this.recent=Array.isArray(saved)?saved.filter(id=>typeof id==='string').slice(0,recentLimit):[]
     const slots=[...index.slots.values()]
     choices($('findSlot'),[['','全部類別'],...slots.map(s=>[s.code,s.label])],'')
-    const chips=common.map(code=>index.slots.get(code)).filter(Boolean).slice(0,12)
-    $('findShortcuts').replaceChildren(...chips.map(slot=>button(slot.label,()=>this.select(slot.target),'chip')))
+    const chips=Object.keys(slotIcons).map(code=>index.slots.get(code)).filter(Boolean).slice(0,12)
+    $('findShortcuts').replaceChildren(...chips.map(slot=>slotButton(slot,()=>this.select(slot.target))))
     this.reset()
   }
+  allRows(){return [...this.rowMap.keys()]}
   reset(){
     this.target=null;this.lastRarity=''
     this.rowMap.clear();this.custom=[];this.scroll=0
@@ -242,7 +270,7 @@ export class Finder extends StatRows {
       if(t.name)label.append(' · ',node('span',t.base||'所有底材'))
     }
     $('findStart').hidden=!!t
-    $('findSettings').hidden=!t
+    $('findSettings').hidden=$('findTradeGroup').hidden=!t
     $('findSelected').hidden=!t||t.kind==='category'
     $('findName').placeholder=t?'指定底材或傳奇':'部位、底材、傳奇'
     this.target=t
@@ -279,7 +307,7 @@ export class Finder extends StatRows {
   statButton(entry){
     const title=this.quick.get(entry.id)
     const b=button(title||'',()=>{
-      const stat=this.custom.find(s=>sameTradeIds(s.tradeId,entry.ids))
+      const stat=this.allRows().find(s=>sameTradeIds(s.tradeId,entry.ids))
       if(stat&&!stat.disabled){stat.disabled=true;this.changed()}
       else this.add([entry])
     },'chip')
@@ -391,10 +419,10 @@ export class Finder extends StatRows {
     // 尚未套用的搜尋文字不能沿用舊底材摘要。
     $('findPending').hidden=!this.waiting
     $('findBaseSummary').hidden=this.waiting
-    const active=this.custom.filter(s=>!s.disabled)
+    const active=this.allRows().filter(s=>!s.disabled)
     $('findPicked').hidden=!this.custom.length
     $('findConditionsCount').textContent=this.custom.length?String(active.length):''
-    $('findCount').textContent='已選 '+active.length+' 條'
+    $('findCount').textContent='自選條件 · '+this.custom.filter(s=>!s.disabled).length
     const needsCheck=active.some(s=>s.tag==='property'&&!['property.ilvl','property.quality','property.links','property.rune_sockets','property.lvl'].includes(s.tradeId[0]))
     $('findHelp').hidden=!!this.custom.length&&!needsCheck
     $('findHelp').textContent=needsCheck?(native&&!international?'官網數值可能含品質加成，這裡會再核對掛單的實際面板。':'官網數值可能含品質加成，請打開掛單核對裝備目前的數值。'):'點選常用條件，再填下限或上限。沒有指定詞綴也能搜尋。'
@@ -433,26 +461,30 @@ export class Finder extends StatRows {
     return {game:this.index.game,finder:true,category:t.slot.label,item:{category:t.slot.type},name:multi?t.slot.label+' · '+this.bases.length+' 種底材':targetName(t),multi,
       base:t.base,ref:t.ref,unique:!!t.name,simple:true,mods:[],summary:this.summary,info}
   }
+  searchOptions(){
+    return {currency:$('findCoin').value,budget:$('findBudget').value,
+      rarity:$('findRarity').value,listed:$('findListed').value,status:$('findStatus').value,
+      corrupted:$('findCorrupt').value,fracture:$('findFracture').value,rows:this.custom}
+  }
   query(league){
     if(this.waiting)throw Error('請從清單挑選一項符合的裝備。')
     for(const input of $('finder').querySelectorAll('input:enabled')){
+      if(input.closest('[hidden]'))continue
       if(!input.checkValidity()){
-        if(input.id==='findBudget')$('findTradeGroup').open=true
-        else this.showRows()
+        this.showRows()
+        for(let d=input.closest('details');d;d=d.parentElement.closest('details'))d.open=true
         input.reportValidity()
         throw Error(input.id==='findBudget'?'請填正數預算，或留白不限。':'請檢查指定條件的數值。')
       }
     }
-    const build=t=>inMarket(findQuery(this.index,league,t,{currency:$('findCoin').value,budget:$('findBudget').value,
-      rarity:$('findRarity').value,listed:$('findListed').value,status:$('findStatus').value,
-      corrupted:$('findCorrupt').value,fracture:$('findFracture').value,rows:this.custom}),this.market.global,t.ref)
+    const build=t=>inMarket(findQuery(this.index,league,t,this.searchOptions()),this.market.global,t.ref)
     try{
       if(this.bases.length<2)return build(this.target)
       const parts=this.bases.map(build)
       return {...parts[0],parts}
     }catch(error){
       // 驗證失敗時展開需要修正的欄位，不改寫條件。
-      if($('findBudget').value&&!$('findCoin').value)$('findTradeGroup').open=true
+      if($('findBudget').value)$('findTradeGroup').open=true
       else this.showRows()
       throw error
     }

@@ -26,7 +26,7 @@ function input(label,type='search'){
   return el
 }
 let pending,dropFiles
-const supplement=()=>dropFiles??=Promise.all(['codex-unique','codex-tw-prices'].map(async name=>{
+export const supplement=()=>dropFiles??=Promise.all(['codex-unique','codex-tw-prices'].map(async name=>{
  const r=await fetch(new URL('./data/'+name+'.json',import.meta.url))
  if(!r.ok)throw Error('codex')
  return r.json()

@@ -500,9 +500,10 @@ export class FilterPanel extends StatRows {
       focus.focus({preventScroll:true})
     }
   }
-  query(league){
+  query(league,shared={}){
     if(!this.sheet)throw Error('請先貼上物品。')
     for(const el of document.querySelectorAll('#mods input:enabled,#extra input:enabled,#precisionBox input:enabled')){
+      if(el.closest('[hidden]'))continue
       if(!el.checkValidity()){
         for(let d=el.closest('details');d;d=d.parentElement.closest('details'))d.open=true
         el.reportValidity();throw Error('請檢查篩選數值。')
@@ -512,6 +513,6 @@ export class FilterPanel extends StatRows {
     const custom=[...this.custom,...this.added.filter(m=>m.tradeId.length>1)]
     const o={...this.edits,rarity:$('priceRarity').value,fracture:this.fracture,mods,custom,status:$('status').value,currency:$('currency').value,listed:this.sheet.bulk?'':$('listed').value}
     if(this.sheet.simple)for(const id of ['ilvl','quality','level','corrupted'])if($(id))o[id]=$(id).value
-    return plan(this.sheet,league,o)
+    return plan(this.sheet,league,{...o,...shared})
   }
 }

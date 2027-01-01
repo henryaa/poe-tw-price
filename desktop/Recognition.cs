@@ -59,6 +59,17 @@ namespace XingHeng {
             public string text;
             public double x,y,w,h;
         }
+        // 標題和底材必須保持原圖座標，不能套用符文清單的右半邊裁切。
+        internal static async Task<List<Line>> ReadUnique(Bitmap image){
+            if(image==null||image.Width<32||image.Height<24)
+                throw new InvalidOperationException("請選取包含傳奇名稱與底材的清晰圖片。");
+            if(image.Width>9600||image.Height>9600||(long)image.Width*image.Height>36000000)
+                throw new InvalidOperationException("圖片尺寸過大，請先裁切成傳奇名稱與底材。");
+            var lines=await Pass(image,2);
+            if(lines.Count==0)lines=await Pass(image,1);
+            if(lines.Count==0)throw new InvalidOperationException("未讀到文字，請重新框選傳奇名稱與底材。");
+            return lines;
+        }
         internal static async Task<List<Line>> Read(Bitmap image){
             var lines=await Pass(image,1.9);
             // 缺數字的行只用同一張圖片原尺寸交叉核對。兩邊文字與位置皆須相符。
@@ -131,11 +142,13 @@ namespace XingHeng {
     // 在截取的靜態畫面上框選。取消或框選太小時不執行辨識。
     sealed class RegionPicker : Form {
         readonly Bitmap source;
+        readonly string prompt;
         Point anchor;
         bool dragging;
         public Rectangle Selected;
-        public RegionPicker(Bitmap source,Rectangle area){
+        public RegionPicker(Bitmap source,Rectangle area,string prompt=null){
             this.source=source;
+            this.prompt=prompt??"星衡　拖曳框選三組詞綴或獎勵清單　·　Esc 取消";
             StartPosition=FormStartPosition.Manual;
             FormBorderStyle=FormBorderStyle.None;
             Bounds=area;ShowInTaskbar=false;TopMost=true;DoubleBuffered=true;
@@ -170,7 +183,7 @@ namespace XingHeng {
                 using(var pen=new Pen(Color.FromArgb(110,230,196),2))g.DrawRectangle(pen,Selected);
             }
             using(var font=new Font("Microsoft JhengHei UI",14))
-                g.DrawString("星衡　拖曳框選三組詞綴或獎勵清單　·　Esc 取消",font,Brushes.Wheat,18,16);
+                g.DrawString(prompt,font,Brushes.Wheat,18,16);
         }
     }
 }

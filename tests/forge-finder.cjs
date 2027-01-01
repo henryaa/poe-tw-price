@@ -2,6 +2,15 @@
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path')
 const root=path.resolve(__dirname,'../docs'),out=path.resolve(__dirname,'../build/forge-link')
+fs.mkdirSync(out,{recursive:true})
+async function bootsDemo(p){
+ await p.locator('#finder').waitFor()
+ await p.locator('#input:enabled').waitFor()
+ if(!await p.locator('#findDemos').evaluate(el=>el.open))await p.locator('#findDemos > summary').click()
+ assert.ok(await p.locator('#findBoots').isVisible())
+ await p.locator('#findBoots').click()
+ assert.equal(await p.locator('#findSlot').inputValue(),'armour.boots')
+}
 const types={html:'text/html',svg:'image/svg+xml',mjs:'text/javascript',css:'text/css',json:'application/json'}
 async function run(browser){
  const p=await browser.newPage({viewport:{width:1110,height:815},locale:'zh-TW'})
@@ -20,7 +29,7 @@ async function run(browser){
   assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('.fgBridge,.fgQuick,.fgFinderTools,#findRows,#finder,#forge')].filter(x=>x.clientWidth&&x.scrollWidth>x.clientWidth+2).map(x=>x.id||x.className)),[])
  }
  await p.goto('https://xingheng.test/#finder',{waitUntil:'networkidle'})
- await $('#findBoots').click()
+ await bootsDemo(p)
  await $('#findBudget').fill('30')
  await $('#findToForge').click()
  await p.getByLabel('打造底材',{exact:true}).selectOption('沙誓便鞋')
@@ -49,9 +58,10 @@ async function run(browser){
  await $('#findRestore').click()
  assert.equal(await $('#findBudget').inputValue(),'30')
  assert.equal(await $('#findRows .mod.selected').count(),3)
- await $('#closeFinder').click()
- await $('#poe1').click();await $('#openFinder').click()
- await $('#findBoots').click()
+ await $('#clear').click()
+ await $('#poe1').click()
+ await p.waitForFunction(()=>!document.querySelector('#findSlot option[value="weapon.crossbow"]'))
+ await bootsDemo(p)
  assert.ok(await $('#findToForge').isHidden())
  assert.deepEqual(errors,[])
  console.log('PASS Finder ↔ Forge and undo')
@@ -77,7 +87,7 @@ async function desktop(browser){
  const $=s=>p.locator(s),hit=name=>p.getByRole('button',{name,exact:true}).click()
  const last=()=>p.evaluate(()=>window.jobs.filter(x=>x.action==='price').at(-1))
  const reply=async rows=>p.evaluate(data=>window.receive(data),{type:'result',id:(await last()).id,sample:rows.length,total:rows.length,remaining:0,rows})
- await $('#openFinder').click();await $('#findBoots').click();await $('#price').click()
+ await bootsDemo(p);await $('#price').click()
  const item={name:'試穿靴',baseType:'沙誓便鞋',base:'沙誓便鞋',rarity:'Rare',ilvl:'82',flags:[],properties:['能量護盾　195'],mods:[
   {tier:'P2',text:'增加30%移動速度',label:'一般'},{tier:'S1',text:'+42%火焰抗性',label:'一般'}
  ]}
