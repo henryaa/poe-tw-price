@@ -1,4 +1,11 @@
 /* 尋星 · 在物品欄切換搜尋，不增加主工具列高度。 */
+.fgFinderTools{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-left:auto}
+.fgFinderTools[hidden]{display:none}
+#findToForge{color:var(--gold);padding:5px 9px}
+#finder .heading:has(.fgFinderTools){flex-wrap:wrap;gap:5px}
+#forgeInner .fgBridge{grid-column:1/-1;width:min(100%,610px);justify-self:center}
+#forge .fgBridge .fgMethod{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:center}
+@media(max-width:520px){#forge .fgBridge .fgMethod{grid-template-columns:minmax(0,1fr)}}
 #entryCommands{gap:12px;flex:none}
 #openFinder,#findAdd{display:inline-flex;align-items:center;justify-content:center;gap:5px;color:var(--gold);font-weight:600;padding:4px 10px;min-height:30px}
 #openFinder svg{width:15px;height:15px}

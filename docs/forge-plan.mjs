@@ -42,7 +42,7 @@ function certain(s,x,prices,mode){
 }
 
 // 僅在玩家主動選擇時借用普通權重，先套用標記部位與重鑄清單，再取條件分布。
-function markRoutes(s,pool,prices,modelMarks){
+export function markRoutes(s,pool,prices,modelMarks){
  const out=[]
  for(const a of seasonActions(s,pool)){
   if(!a.id.startsWith('season:mark:')||!a.next)continue
@@ -59,12 +59,12 @@ function markRoutes(s,pool,prices,modelMarks){
    continue
   }
   const rows=reveal.choices?.map(x=>x.next.mods[index])
-  if(!rows?.length||rows.some(m=>!(m.weight>0)||!m.fracture))continue
+  if(!rows?.length||rows.some(m=>!Number.isFinite(m.weight)||!(m.weight>0)||!m.fracture))continue
   let sum=0,hit=0
   const cdf=rows.map(m=>{sum+=m.weight;if(s.goals.some(g=>fits(m,g)))hit+=m.weight;return sum})
   if(!hit)continue
   const opening={label,needs:a.needs,to:s.rarity,branches:[{remove,draw:{rows,cdf,sum}}]}
-  out.push({id:a.id,label,needs:a.needs,opening,cost:expense(a.needs,prices),risk:0,
+  out.push({id:a.id,label,needs:a.needs,opening,cost:expense(a.needs,prices),risk:0,markHit:hit,markTotal:sum,
    reason:'單標記重鑄情境，假設沿用普通權重。命中目標 '+(hit/sum*100).toFixed(2)+'%。',
    warning:'非已證實的重鑄分布。結果會破裂，每輪只重鑄一次。'})
  }

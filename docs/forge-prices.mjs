@@ -24,7 +24,7 @@ const field=id=>globalThis.document?.getElementById(id)
 // app.mjs 已將 8 億段導入 MarketPanel，借用頂端的獨立序號，不打擾主查詢及追價。
 // Windows 的掛單回覆不附聯盟，須依請求 ID、送出及接收時的市場快照三者核對。
 let serial=890000000
-function ask(bridge,league,params,signal){
+export function ask(bridge,league,params,signal){
   return new Promise((resolve,reject)=>{
     const id=++serial
     const type=params.action==='exchangeValue'?'exchangeValue':'result'
@@ -65,7 +65,7 @@ function delay(ms,signal){
   })
 }
 
-function valid(ctx,league,market){
+export function valid(ctx,league,market){
   if(international||ctx.game!==2||ctx.market!==market||market?.game!==2||!market.db||
     market.global||market.db.trade?.international||ctx.db!==market.db||
     [ctx.realm,market.realm].some(r=>r!=null&&r!=='tw'))return false
@@ -130,7 +130,8 @@ export async function fetchForgePrices(context,names,onProgress){
   try{
     onProgress?.(stamp+'讀取材料成交資料…')
     check()
-    const msg=await ask(bridge,league,{action:'exchangeValue',includeChance:queue.has('chance')},signal)
+    const msg=await ask(bridge,league,{action:'exchangeValue',includeChance:queue.has('chance'),
+      ...(queue.size===1?{currencyTag:queue.keys().next().value}:{})},signal)
     check()
     const book=exchangeBook(msg)
     for(const item of queue.values()){

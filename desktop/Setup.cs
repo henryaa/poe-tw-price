@@ -7,7 +7,7 @@ using System.Reflection;
 using System.Windows.Forms;
 
 [assembly: AssemblyTitle("星衡 · 安裝")]
-[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyVersion("2.1.0.0")]
 [assembly: AssemblyProduct("XingHeng Setup")]
 [assembly: AssemblyCompany("henryaa")]
 
@@ -16,7 +16,7 @@ namespace XingHengSetup {
         internal static string L(string tw,string en){
             return System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName=="zh"?tw:en;
         }
-        internal const string Revision="2.0.0";
+        internal const string Revision="2.1.0";
         internal static string VersionPath(string root){
             return Path.GetFullPath(Path.Combine(root,"XingHeng","v"+Revision));
         }
@@ -72,7 +72,7 @@ namespace XingHengSetup {
             AutoScaleDimensions=new SizeF(96,96);
             FormBorderStyle=FormBorderStyle.FixedDialog;MinimizeBox=true;MaximizeBox=false;
             ClientSize=new Size(550,380);
-            var title=Line(new Label(),Package.L("星衡   ｜   天工  v","XingHeng  ·  Artifice  v")+Package.Revision,26,22,500,40,Gold);
+            var title=Line(new Label(),Package.L("星衡   ｜   衡潮  v","XingHeng  ·  Tides  v")+Package.Revision,26,22,500,40,Gold);
             title.Font=new Font(Font.FontFamily,18f,FontStyle.Bold);
             Line(new Label(),Package.L("流亡黯道一代、二代台服與國際服查價器。","Path of Exile 1 and 2 · TW and Global Trade"),28,75,492,28,ForeColor);
             Line(new Label(),Package.L("安裝位置","Install location"),28,120,440,25,Gold);

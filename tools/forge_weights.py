@@ -48,6 +48,43 @@ def compare_tw(folder, cls, table, families):
     return dict(counts=counts, differences=diffs, sha256=hashlib.sha256(src.read_bytes()).hexdigest())
 
 
+def resolve_bases(data, items):
+    """Resolve a renamed base or a split name by the pinned PoB metadata ID only."""
+    classes = defaultdict(set)
+    by_key = defaultdict(list)
+    for item in items:
+        classes[item['wiki']].add(item['class'])
+        by_key[item['key']].append(item)
+
+    # PoB 0.26.0 Data/Bases/{sword,body}.lua. CoE calls both swords
+    # "Energy Blade". Never combine the two sword classes by display name.
+    # https://poe2db.tw/tw/Energy_Blade
+    # https://poe2db.tw/tw/Runemastered_Reckoner_Jacket
+    matches = [
+        ('Energy Blade One Handed', 'Weapons/OneHandWeapons/OneHandSwords/StormBladeOneHand',
+         'Energy Blade', 54, 'One Hand Sword'),
+        ('Energy Blade Two Handed', 'Weapons/TwoHandWeapons/TwoHandSwords/StormBladeTwoHand',
+         'Energy Blade', 67, 'Two Hand Sword'),
+        ('Runemastered Torment Jacket', 'Armours/BodyArmours/FourBodyDexInt11VerisiumUnique1',
+         'Runemastered Reckoner Jacket', 2, 'Body Armour'),
+    ]
+    for name, suffix, wiki, cls, kind in matches:
+        found = by_key['Metadata/Items/' + suffix]
+        if (len(found) != 1 or found[0]['wiki'] != wiki or found[0]['class'] != cls
+                or found[0]['unmodifiable'] is not False or found[0]['domain'] != 1):
+            raise ValueError(('base metadata changed', name))
+        _, idx, actual = data['bases'][name]
+        if actual != kind:
+            raise ValueError(('base type changed', name))
+        if kind == 'Body Armour':
+            # Keep legacy trade spelling separate. Only the new display name
+            # has a current CoE match. Do not change old saved item names.
+            data['bases'][wiki] = ['符煉制裁者外衣', idx, kind]
+        else:
+            classes[name].add(cls)
+    return classes
+
+
 def apply_weights(data, folder, labels):
     src = (folder / ('coe-' + PATCH + '.json')).read_bytes()
     if hashlib.sha256(src).hexdigest() != DIGEST:
@@ -56,9 +93,7 @@ def apply_weights(data, folder, labels):
     def index(name):
         return {row['id']:row for row in d[name]['entries']}
     mods,groups,families = map(index, ('mods','modgroups','families'))
-    classes = defaultdict(set)
-    for item in d['items']['entries']:
-        classes[item['wiki']].add(item['class'])
+    classes = resolve_bases(data, d['items']['entries'])
     classes_by_pool = defaultdict(set)
     unknown = []
     for name,(_,idx,_) in data['bases'].items():

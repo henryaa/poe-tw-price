@@ -19,6 +19,7 @@ import {$,button,choices,error,go,native,node,record,repo,send,setText,showDialo
 
 import {connection} from './connection.mjs'
 import {Forge} from './forge-ui.mjs'
+import {connectForge} from './forge-finder.mjs'
 import {MarketPanel} from './market-ui.mjs'
 import {installCodex} from './codex-ui.mjs'
 
@@ -91,6 +92,10 @@ results.gear=gear
 sellerControls(results)
 const panel=new FilterPanel({changed:()=>results.idle(),reparse:opts=>parse(currentText,true,opts)})
 finder=new Finder(panel.picker,refreshTarget,()=>gear.db)
+connectForge(finder,forge,results,state,()=>{
+  showMode(true);refreshTarget();finder.showRows()
+  $('findPicked').scrollIntoView({block:'nearest'})
+})
 const currentQuery=()=>finder.visible?finder.query(league()):panel.query(league())
 results.currentQuery=currentQuery
 const watch=new WatchPanel(state,currentQuery,results)

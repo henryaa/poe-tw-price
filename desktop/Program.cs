@@ -13,8 +13,8 @@ using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using Map = System.Collections.Generic.Dictionary<string, object>;
 
-[assembly: AssemblyTitle("星衡 · 天工")]
-[assembly: AssemblyVersion("2.0.0.0")]
+[assembly: AssemblyTitle("星衡 · 衡潮")]
+[assembly: AssemblyVersion("2.1.0.0")]
 [assembly: AssemblyProduct("XingHeng")]
 [assembly: AssemblyCompany("henryaa")]
 
@@ -82,7 +82,7 @@ namespace XingHeng {
             closeMode=ReadCloseMode();
             // 既有隔離驗收以 Close() 清理測試視窗，不彈出對話框。
             exitRequested=isolated;
-            Text="星衡　·　天工";
+            Text="星衡　·　衡潮";
             Icon=Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
             BackColor=Color.FromArgb(16,15,13);
             StartPosition=FormStartPosition.CenterScreen;
@@ -98,7 +98,7 @@ namespace XingHeng {
                 hotkeys=new GameKeys(Triggered,s=>Reply(new {type="hotkeys",warning=s}),n=>{
                     if(n!=selectedGame)Reply(new {type="frontGame",game=n});
                 });
-                tray.Text="星衡 · 天工";
+                tray.Text="星衡 · 衡潮";
                 tray.Icon=Icon;
                 tray.ContextMenuStrip=new ContextMenuStrip();
                 tray.ContextMenuStrip.Items.Add("開啟星衡",null,delegate{ShowMain();});
@@ -159,7 +159,7 @@ namespace XingHeng {
                 core.WebMessageReceived+=Message;
 #if TIANGONG_PREVIEW
                 await core.AddScriptToExecuteOnDocumentCreatedAsync("window.forgeReview=true");
-                Text="星衡　·　天工　v2.0.0　｜　衡準 · 隔離驗收";
+                Text="星衡　·　衡潮　v2.1.0　｜　隔離驗收";
 #endif
                 core.Navigate(Home);
             }catch(Exception ex){
@@ -226,9 +226,9 @@ namespace XingHeng {
         void DisplayLanguage(Map m){
             bool en=m.ContainsKey("english")&&true.Equals(m["english"]);
             closeEnglish=en;
-            Text=en?"XingHeng · Artifice | "+(international?"Global":"TW"):"星衡　·　天工　｜　"+(international?"國際服":"台服");
+            Text=en?"XingHeng · Tides | "+(international?"Global":"TW"):"星衡　·　衡潮　｜　"+(international?"國際服":"台服");
             if(tray.ContextMenuStrip==null)return;
-            tray.Text=en?"XingHeng · Artifice":"星衡 · 天工";
+            tray.Text=en?"XingHeng · Tides":"星衡 · 衡潮";
             string[] names=en?new[]{"Open XingHeng","Tools","Price alerts","Exit"}:new[]{"開啟星衡","查價工具","裝備追價","結束星衡"};
             for(int i=0;i<names.Length;i++)tray.ContextMenuStrip.Items[i].Text=names[i];
         }
@@ -385,7 +385,8 @@ namespace XingHeng {
                         id=Convert.ToInt32(m["id"]);
                         if(selectedGame==2&&Convert.ToInt32(m["game"])==2)
                             Reply(m.ContainsKey("includeChance")&&true.Equals(m["includeChance"])?
-                                await trade.ExchangeWithChance(id,(string)m["league"]):await trade.ExchangeValue(id,(string)m["league"]));
+                                await trade.ExchangeWithChance(id,(string)m["league"]):await trade.ExchangeCurrencyValue(id,(string)m["league"],
+                                    m.ContainsKey("currencyTag")?m["currencyTag"] as string:null));
                         break;
                     case "boardRates":
                         id=Convert.ToInt32(m["id"]);
