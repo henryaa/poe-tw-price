@@ -6,6 +6,7 @@ import {currentUnique,expandDrops,dropKey,priceIndex,priceState,priceJob} from '
 import {publicLink} from './analysis.mjs'
 import {buildIconIndex,identifyIcon} from './unique-vision.mjs'
 import {refreshUnique} from './codex-prices-ui.mjs'
+import {detailedOrigins} from './codex-drops.mjs'
 
 const tr=(tw,en)=>english?en:tw
 const when=t=>new Date(t).toLocaleString('zh-TW',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'})
@@ -22,7 +23,7 @@ export function uniqueLens(state){
   return r.json()
  }
  const data=()=>loaded??=Promise.all([loadCodex(),supplement(),pack('board'),pack('unique-icons')]).then(([base,[patch,snapshot],board,extra])=>{
-  const expanded=expandDrops(base,patch),items=expanded.items.filter(currentUnique)
+  const expanded=detailedOrigins(expandDrops(base,patch)),items=expanded.items.filter(currentUnique)
   const index=buildIconIndex({...board,rows:board.rows.concat(extra.rows),columns:extra.columns},items)
   return {index,groups:new Map(expanded.groups.map(g=>[g.key,g])),snapshot}
  }).catch(e=>{loaded=null;throw e})
@@ -122,7 +123,7 @@ export function uniqueLens(state){
   const match=box('uniqueMatch',node('strong',(candidate?tr('候選 · ','Possible · '):'')+tr(item.tw,item.en)+' · '+tr(item.base,item.baseEn)),
    node('small',tr(item.en,item.tw)+' · '+tr(item.baseEn,item.base)))
   match.append(node('div',item.group==='world'?tr('世界掉落','World drop'):tr(g?.tw,g?.en)||tr('掉落來源待核','Drop source unknown')))
-  if(item.source)match.append(node('small',item.source))
+  if(item.source)match.append(node('small',tr(item.source,item.sourceEn||item.source)))
   if(!league)return match
   const q=prices.get(dropKey(item)),kind=priceState(q)
   if(kind==='high'||kind==='below'){

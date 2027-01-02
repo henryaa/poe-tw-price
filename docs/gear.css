@@ -135,6 +135,32 @@ body[data-theme=gilded] #nextGear{background:linear-gradient(140deg,#30261b,#121
 .watchHistory .watchSnapshot{padding:6px 0;border-bottom:1px solid var(--border)}
 .watchTip{justify-content:space-between}.watchTip button{flex:none}
 .followRow{display:block;width:100%;margin-top:9px}
+.watchLocks{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:8px}
+.watchLocksHead{display:flex;gap:6px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.watchLocksHead strong,.watchLockFrom,#watchHost .watchLockBadge{color:var(--gold)}
+.watchLockFrom{display:block;margin:14px 0 5px;font-size:13px}
+.watchLockRow{display:grid;grid-template-columns:minmax(0,1fr) repeat(2,minmax(72px,17%));gap:7px;align-items:center;
+  padding:8px 10px;border:1px solid var(--border);border-radius:5px;margin-top:5px;background:var(--field)}
+.watchLockRow.locked{border-left:3px solid var(--jade);padding-left:8px}
+#watchHost .watchLockRow label{display:flex;gap:9px;align-items:center;min-width:0;cursor:pointer;line-height:1.45;margin:0}
+#watchHost .watchLockRow label span{color:var(--paper);font-size:14px}
+#watchHost .watchLockRow small{display:block;color:var(--muted);font-size:12px}
+#watchHost .watchLockRow input[type=checkbox]{width:17px;height:17px;accent-color:var(--jade);margin:0;flex:none}
+#watchHost .watchLockRow input[type=number],#watchHost .watchLockRow select{width:100%;min-width:0;margin:0}
+.watchLockRow select,.watchLockRow>small{grid-column:2/-1}
+#watches{scroll-padding-block:60px 72px}
+#watchHost .watchSave{position:sticky;bottom:-26px;background:var(--panel);padding:8px 0;z-index:1;border-top:1px solid var(--border)}
+#watchHost .watchBound{min-width:0}
+#watchHost .watchBound small{font-size:11px;margin-bottom:2px}
+#watchHost .watchLocks{scroll-margin-bottom:58px}
+#watchHost .watchLockRow{scroll-margin-block:62px}
+#watchHost .watchLockRow input:disabled{opacity:.55}
+#watchHost .watchLockRow input:focus-visible{outline:2px solid var(--gold)}
+@media(max-width:520px){
+ #watchHost .watchSave{bottom:-17px}
+ .watchLockRow{grid-template-columns:1fr 1fr}
+ .watchLockRow label,.watchLockRow select,.watchLockRow>small{grid-column:1/-1}
+}
 @media(max-width:520px){
  .resultTools{gap:7px}.resultTools .chip{font-size:12px}
  #watchHost .pair{grid-template-columns:repeat(2,minmax(0,1fr))}

@@ -1,6 +1,10 @@
 import {currentUnique,dropKey} from './codex-valuables.mjs'
 import {exchangeQuote} from './exchange.mjs'
 import {priced} from './market-tools.mjs'
+import {refineOrigins} from './codex-origins.mjs'
+import {specialOrigins} from './codex-special.mjs'
+
+export const detailedOrigins=data=>refineOrigins(specialOrigins(data))
 
 export const kinds={
  unique:['傳奇','Uniques'],gems:['全部寶石','All gems'],support:['輔助寶石','Support gems'],
@@ -51,8 +55,8 @@ export function withDrops(data,gems,db,market=[]){
   items.push({tw,en:tw,matched:true,category:tw.startsWith('未切割的')?'uncut':'other',
    base:'',baseEn:'',group:'unverified',source:'',rate:null,mode:'unknown'})
  }
- return {...data,items,groups:[...data.groups,{key:'cut',tw:'切割取得',en:'Gemcutting'},
-  {key:'lineage',tw:'族裔輔助來源',en:'Lineage sources'}]}
+ return detailedOrigins({...data,items,groups:[...data.groups,{key:'cut',tw:'切割取得',en:'Gemcutting'},
+  {key:'lineage',tw:'族裔輔助來源',en:'Lineage sources'}]})
 }
 // 圖鑑保留多個來源。查價時同一物品只列一次，避免重複發出相同的搜尋。
 export function priceCatalog(data,db){

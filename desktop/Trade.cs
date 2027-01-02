@@ -43,7 +43,7 @@ namespace XingHeng {
                 AllowAutoRedirect = false, UseCookies = false,
                 AutomaticDecompression = DecompressionMethods.Deflate | DecompressionMethods.GZip
             }) { Timeout = TimeSpan.FromSeconds(18), MaxResponseContentBufferSize = 8000000 };
-            http.DefaultRequestHeaders.UserAgent.ParseAdd("PoETWPrice/2.2.5 (contact: https://github.com/henryaa/poe-tw-price)");
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("PoETWPrice/2.2.6 (contact: https://github.com/henryaa/poe-tw-price)");
             http.DefaultRequestHeaders.Accept.ParseAdd("application/json");
         }
 
@@ -332,7 +332,12 @@ namespace XingHeng {
                     var tiers=List(record,"mods").OfType<Map>().Select(m=>Text(m,"tier"))
                         .Where(t=>Regex.IsMatch(t,@"^[A-Za-z]{0,3}[0-9]{1,3}$")).Take(5).ToArray();
                     if(!includeTiers){
-                        mods.Add(new {label=type,text=Clean(line),tier=string.Join("/",tiers)});
+                        // 追價只需要交易詞綴代號與來源。舊字串或不可信欄位保留顯示文字，不猜代號。
+                        string domain=Text(record,"domain"),code=Text(record,"hash");
+                        if(!kinds.ContainsKey(domain+"Mods"))domain="";
+                        if(domain==""||code.Length>100||!Regex.IsMatch(code,@"\A(?:stat\.)?"+domain+
+                            @"\.(?:(?:stat_|mod_|lake_|indexable_support_)[0-9]{1,12}(?:\|[0-9]{1,12})?|forgemarked\|[0-9]{1,12}|(?:pseudo_|delirium_reward_)[a-z0-9_]+)\z"))code="";
+                        mods.Add(new {label=type,text=Clean(line),tier=string.Join("/",tiers),source=domain,hash=code});
                         continue;
                     }
                     // 拾璞比對合併詞時只取來源、詞等與區間，略過交易帳號與原始聯絡資訊。

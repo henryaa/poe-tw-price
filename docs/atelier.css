@@ -19,7 +19,7 @@ body[data-theme=artisan] :is(.switch,.switch button,.tabs button,.examples butto
  background:var(--field,var(--ground));color:var(--paper);border-color:var(--border);border-radius:6px;box-shadow:none
 }
 body[data-theme=artisan] :is(.tabs button,#poe2,#poe1)[aria-pressed=true],
-body[data-theme=artisan] :is(.chip,.secondary,.examples button,.findDemo,#suggest button):hover:enabled{
+body[data-theme=artisan] :is(.chip,.secondary,.examples button,#suggest button):hover:enabled{
  color:var(--jade);background:var(--accent);border-color:#4f887b
 }
 body[data-theme=artisan] :is(.chip,.examples button,.secondary,#suggest button){background:#212a2d}
@@ -28,7 +28,7 @@ body[data-theme=artisan] :is(.primary,#price):enabled{
 }
 body[data-theme=artisan] #price:disabled{background:#21282b;border-color:#384244;color:#9ca9aa;text-shadow:none;opacity:1}
 body[data-theme=artisan] :is(select,input,textarea):focus{border-color:#74b9a9;box-shadow:0 0 0 2px #74b9a922}
-body[data-theme=artisan] :is(.itembar,.metrics>div,.grid .row,.findDemo,.filterSummary,.mod,#morePanel,.bookCard,.prefGroup){
+body[data-theme=artisan] :is(.itembar,.metrics>div,.grid .row,.filterSummary,.mod,#morePanel,.bookCard,.prefGroup){
  background:#12191c;border-color:var(--border);border-radius:6px;box-shadow:none
 }
 body[data-theme=artisan] :is(.navGrid .miniBtn,.navGrid #download){background:#1c2529;border-color:var(--border);color:var(--paper)}
@@ -39,11 +39,6 @@ body[data-theme=artisan] .result:has(.empty){background:radial-gradient(ellipse 
 body[data-theme=artisan] .empty strong{color:var(--gold)}
 body:not(.overlay) .entry #input{height:90px;min-height:66px;padding:12px 14px;line-height:1.65}
 body:not(.overlay) .entry .examples{margin-top:8px}
-#findDemos[open]::details-content{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-#findDemos summary{grid-column:1/-1}
-#findDemos .findDemo{margin-top:0;align-self:stretch;min-width:0}
-#findDemos .findDemo small{line-height:1.45}
-@media(max-width:400px){#findDemos[open]::details-content{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:1020px){#forgeDesk span{display:none}#forgeDesk{padding-inline:8px}}
 body.overlay #forgeDesk{display:none}
 @media(max-width:525px){.barActions #forgeDesk{display:none}}

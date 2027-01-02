@@ -6,9 +6,7 @@ fs.mkdirSync(out,{recursive:true})
 async function bootsDemo(p){
  await p.locator('#finder').waitFor()
  await p.locator('#input:enabled').waitFor()
- if(!await p.locator('#findDemos').evaluate(el=>el.open))await p.locator('#findDemos > summary').click()
- assert.ok(await p.locator('#findBoots').isVisible())
- await p.locator('#findBoots').click()
+  await require('./select-gear.cjs')(p)
  assert.equal(await p.locator('#findSlot').inputValue(),'armour.boots')
 }
 const types={html:'text/html',svg:'image/svg+xml',mjs:'text/javascript',css:'text/css',json:'application/json'}
@@ -105,6 +103,7 @@ async function desktop(browser){
  await $('#codex .cxTabs button').nth(3).click()
  const first=$('.cxUnique').first()
  await $('.cxUnique').filter({hasText:'魔血'}).first().getByText('查價',{exact:true}).click()
+ await p.waitForFunction(()=>window.jobs.some(j=>j.action==='price'&&j.sampleOnly))
  assert.ok((await last()).sampleOnly)
  const q=JSON.parse((await last()).body).query
  assert.equal(q.name,'魔血');assert.equal(q.type,'實用腰帶')
@@ -113,7 +112,8 @@ async function desktop(browser){
  assert.doesNotMatch(await $('#codex .cxPage:visible .cxList').innerText(),/魔血/)
  await first.getByText('查價',{exact:true}).click()
  await p.evaluate(id=>window.receive({id,type:'result',retry:15,error:'交易站限流'}),(await last()).id)
- await p.getByText('交易站限流 請等 15 秒再試。',{exact:true}).waitFor()
+ await p.locator('#codex .cxQueue').getByText(/交易站限流.*預計/).waitFor()
+ await p.locator('#codex .cxQueue').getByText('停止',{exact:true}).click()
  assert.deepEqual(errors,[])
  console.log('PASS desktop listing trial, undo, exact threshold, rate limit')
 }

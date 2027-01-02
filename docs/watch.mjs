@@ -45,7 +45,7 @@ export function repairWatchName(w,catalog){
     history:w.history.map(shot=>({...shot,baseOnly:true}))}
 }
 
-export function makeWatch(query,{title,coin,limit,summary=[],category='',prior,exactBase=''}){
+export function makeWatch(query,{title,coin,limit,summary=[],category='',prior,exactBase='',unlocked=[]}){
   const rules=rulesFor(query)
   const max=Number(limit)
   if(!title?.trim()||title.length>64)throw Error('請填寫 64 字內的追價名稱。')
@@ -57,12 +57,14 @@ export function makeWatch(query,{title,coin,limit,summary=[],category='',prior,e
   group.filters.price={option:coin}
   const same=prior&&prior.coin===coin&&prior.game===rules.game&&prior.league===rules.league&&!!prior.finder===!!rules.finder&&JSON.stringify(prior.body)===JSON.stringify(rules.body)
   return {...rules,identity:1,key:prior?.key||crypto.randomUUID(),title:title.trim(),coin,limit:max,
+    ...(Array.isArray(unlocked)&&unlocked.length?{unlocked:unlocked.map(r=>({ids:r?.ids,value:r?.value}))}:{}),
     summary:summary.filter(s=>typeof s==='string').slice(0,65).map(s=>s.slice(0,160)),category,history:same?prior.history.slice(0,32):[],paused:prior?.paused||false}
 }
 export function restoreWatch(raw){
   if(!raw||!raw.key||!/^[a-f0-9-]{36}$/i.test(raw.key)||!Array.isArray(raw.history)||!Array.isArray(raw.summary))throw Error('無效紀錄。')
   const history=raw.history.filter(p=>p&&Number.isFinite(p.at)&&(p.min===null||p.min>0&&Number.isFinite(p.min))&&p.count>=0)
   const restored=makeWatch({...raw,op:'search'},{...raw,prior:{...raw,history}})
+  if(Number.isSafeInteger(raw.lockCount)&&raw.lockCount>=0)restored.lockCount=raw.lockCount
   if(needsWatchName(raw))delete restored.identity
   return restored
 }

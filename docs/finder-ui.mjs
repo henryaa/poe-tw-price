@@ -106,7 +106,7 @@ export class Finder extends StatRows {
     this.market=market
     this.index=index
     this.recentKey='finder.recent.v1.'+index.game
-    for(const [id,section] of [['findSuggested','suggested'],['findRecent','recent'],['findTradeGroup','trade'],['findSlots','slots'],['findDemos','demos']]){
+    for(const [id,section] of [['findSuggested','suggested'],['findRecent','recent'],['findTradeGroup','trade'],['findSlots','slots']]){
       const panel=$(id),key='finder.'+section+'.v1.'+index.game
       panel.open=readSetting(key+'.open',true)!==false
       panel.ontoggle=()=>store(key+'.open',JSON.stringify(panel.open))
@@ -374,7 +374,7 @@ export class Finder extends StatRows {
     const bases=this.bases.length?this.bases.map(b=>b.ref):this.index.targets.filter(x=>x.slot===t.slot&&x.kind==='base').map(x=>x.ref)
     this.ranges=tierRanges(this.equipment(),this.market.db.trade,bases)
   }
-  add(entries,{example=false}={}){
+  add(entries){
     let first
     for(const entry of entries){
       let stat=this.custom.find(s=>sameTradeIds(s.tradeId,entry.ids))
@@ -387,9 +387,9 @@ export class Finder extends StatRows {
       first??=this.rowMap.get(stat)
     }
     if(first)this.showRows()
-    if(!example)this.remember(entries.map(entry=>entry.id))
+    this.remember(entries.map(entry=>entry.id))
     this.changed()
-    if(!example&&first){
+    if(first){
       first.row.scrollIntoView({block:'nearest'})
       const ctl=matchMedia('(max-width:810px)').matches?first.ck:first.fields[0]||first.ck
       ctl.focus({preventScroll:true})
@@ -400,20 +400,6 @@ export class Finder extends StatRows {
     this.rowMap.delete(stat)
     this.custom=this.custom.filter(s=>s!==stat)
     if(update)this.changed()
-  }
-  example(code){
-    this.reset()
-    this.select(this.index.slots.get(code).target)
-    const pairs=code==='armour.boots'?[['pseudo.pseudo_increased_movement_speed',30],['property.es',170],['pseudo.pseudo_total_elemental_resistance',45]]:
-      [['pseudo.pseudo_total_chaos_resistance',20],['pseudo.pseudo_number_of_empty_prefix_mods',1]]
-    this.add(pairs.map(([key])=>this.stats.byId.get(key)),{example:true})
-    for(const [index,[,n]] of pairs.entries()){
-      const stat=this.custom[index]
-      stat.roll.min=n
-      this.rowMap.get(stat).fields[0].value=n
-    }
-    $('findRarity').value='rare'
-    this.changed()
   }
   changed(){
     this.sync()

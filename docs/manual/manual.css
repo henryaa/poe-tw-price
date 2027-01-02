@@ -295,3 +295,10 @@ body:has(#viewer[open]){overflow:hidden}
  #cooldown .stack{gap:4.5mm}
  #valuables figure{max-width:172mm}
 }
+
+#codex .zoom img{aspect-ratio:3.18;object-fit:cover;object-position:top}
+@media print{
+ #watch-lock,#tutorial,#codex{--gap:3.6mm}
+ #watch-lock figure,#tutorial figure{max-width:161mm}
+ #watch .budget .zoom{max-width:68mm;margin-inline:auto}
+}

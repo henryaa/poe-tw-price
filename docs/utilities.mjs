@@ -84,6 +84,7 @@ export class Utilities{
       ['流派計畫','選擇寶石與角色等級',leave(()=>this.journey.open('plan'))],
       ['換裝驗算','現裝 · 靈鑑 · PoB 2',leave(()=>$('compareGear').click())],
       ['裝備追價',international?'儲存條件與官網搜尋':'查目前行情與定位購買',leave(()=>this.watch.show())],
+      ...(!international?[['做裝教學','天工 · 選詞、保詞、成本與補救',leave(()=>this.craftingLesson())]]:[]),
       ['整頁掃價','商店 · 祭祀 · 價格排序',leave(()=>$('openBoard').click()),prefs.board],
       ['畫面辨識','靈魂之井 · 符文塑形',()=>this.open('ocr'),prefs.scan],
       ['倉庫搜尋','產生正則與儲存關鍵字',()=>this.open('search')],

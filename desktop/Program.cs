@@ -14,7 +14,7 @@ using Microsoft.Web.WebView2.WinForms;
 using Map = System.Collections.Generic.Dictionary<string, object>;
 
 [assembly: AssemblyTitle("星衡 · 琢玉")]
-[assembly: AssemblyVersion("2.2.5.0")]
+[assembly: AssemblyVersion("2.2.6.0")]
 [assembly: AssemblyProduct("XingHeng")]
 [assembly: AssemblyCompany("henryaa")]
 
@@ -176,7 +176,7 @@ namespace XingHeng {
                 Text="星衡　·　琢玉　｜　工作台試用版";
 #elif TIANGONG_PREVIEW
                 await core.AddScriptToExecuteOnDocumentCreatedAsync("window.forgeReview=true");
-                Text="星衡　·　琢玉　v2.2.5　｜　隔離驗收";
+                Text="星衡　·　琢玉　v2.2.6　｜　隔離驗收";
 #endif
                 core.Navigate(Home);
             }catch(Exception ex){

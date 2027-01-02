@@ -6,7 +6,7 @@ export function searchDrops(data,{query='',group='',category='',mode=''}={}){
     if(group&&i.group!==group||category&&category!==i.category)return false
     if(mode==='numeric'?i.rate==null:mode&&i.mode!==mode)return false
     const g=groups.get(i.group)
-    return !key||[i.en,i.tw,i.base,i.baseEn,i.source,g?.tw,g?.en].some(t=>norm(t).includes(key))
+    return !key||[i.en,i.tw,i.base,i.baseEn,i.source,i.sourceEn,g?.tw,g?.en].some(t=>norm(t).includes(key))
   })
 }
 export function findAffinity(rows,id,text=''){
