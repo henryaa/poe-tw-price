@@ -79,6 +79,12 @@ async function run(browser,desktop=false){
   await page.locator('input[type=search]').fill('')
   await page.locator('.cxUnique').first().waitFor()
   if(desktop){
+   // 說明展開時對話框可能上移，原位置的第二下不可選到說明內文。
+   const help=page.locator('details>summary')
+   const bounds=await help.boundingBox()
+   await help.dblclick({position:{x:bounds.width-10,y:bounds.height/2}})
+   assert.equal(await p.evaluate(()=>getSelection().toString()),'')
+   if(await help.evaluate(el=>el.parentElement.open))await help.press('Enter')
    const last=action=>p.evaluate(a=>window.jobs.filter(j=>j.action===a).at(-1),action)
    const send=data=>p.evaluate(d=>window.reply(d),data)
    const category=page.locator('select').first()

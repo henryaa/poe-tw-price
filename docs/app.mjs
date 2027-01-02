@@ -82,6 +82,17 @@ function leaveNav(e){
 }
 document.addEventListener('pointerdown',leaveNav)
 document.addEventListener('focusin',leaveNav)
+// 收合會讓對話框重新置中、天工詞階換列。只攔下同一串連點中落到其他元素的後續點擊。
+let firstFold
+function guardFold(e){
+  if(e.type==='mousedown'&&e.detail===1)firstFold=e.target.closest('summary,button[aria-expanded]')
+  if(e.detail>1&&firstFold&&!firstFold.contains(e.target)){
+    e.preventDefault()
+    e.stopPropagation()
+  }
+}
+document.addEventListener('mousedown',guardFold,true)
+document.addEventListener('click',guardFold,true)
 let game=store('game')==='1'?1:2,market,sheet,loading=0,currentText='',editing=false
 const pending={},live={},userLeagues={}
 let finder
