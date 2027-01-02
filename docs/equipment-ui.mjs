@@ -4,13 +4,22 @@ import {equipmentQuery} from './equipment-query.mjs'
 import {sameTradeIds} from './affixes.mjs'
 import {coinChoices,listings} from './finder.mjs'
 import {plan} from './analysis.mjs'
-import {$,choices,conditionText,toast,readSetting,store} from './ui.mjs'
+import {english} from './locale.mjs'
+import {$,button,choices,conditionText,toast,readSetting,store} from './ui.mjs'
 
 const properties={es:'energy_shield',ar:'armour',ev:'evasion_rating',block:'block',dps:'total_dps',
  pdps:'physical_dps',edps:'elemental_dps',crit:'crit',aps:'aps',reload_time:'reload_time',spirit:'spirit',ward:'ward'}
 const matching=(s,entry)=>sameTradeIds(s.tradeId,entry.ids)||
  (entry.kind==='property'&&properties[entry.key]&&s.tradeId?.[0]==='item.'+properties[entry.key])
 const sockets=()=>[$('socketMin'),$('socketMax')]
+function socketRange(){
+ const [lo,hi]=sockets()
+ const a=lo.value,b=hi.value
+ const reversed=a!==''&&b!==''&&lo.valueAsNumber>hi.valueAsNumber
+ const invalid=reversed||!lo.validity.valid||!hi.validity.valid
+ const label=a===b?a:a&&b?a+' – '+b:a?'≥ '+a:'≤ '+b
+ return {invalid,label}
+}
 const socketId='property.rune_sockets'
 const values=id=>Array.from($(id).options,x=>[x.value,x.textContent])
 const dual=v=>v.includes('_')
@@ -23,6 +32,17 @@ export class EquipmentSearch extends Finder {
   super(panel.picker,notify,equipment)
   this.panel=panel
   this.origins=new Map()
+  const clear=button('取消全選',()=>{
+   for(const row of this.allRows())row.disabled=true
+   this.changed()
+  },'link')
+  clear.id='uncheckEquipment'
+  clear.hidden=true
+  $('findConditionsToggle').parentElement.after(clear)
+  // 窄窗先排底材及詞綴，再放交易條件，讓階級選單緊鄰新增操作。
+  this.narrow=matchMedia('(max-width:810px)')
+  this.narrow.addEventListener('change',()=>this.placeTrade())
+  this.placeTrade()
   for(const id of ['item','gearHint','mapNote','choice','advanced','mods','reset','pasteHeading']){
    const anchor=document.createComment(id)
    $(id).before(anchor);this.origins.set(id,anchor)
@@ -42,17 +62,21 @@ export class EquipmentSearch extends Finder {
   }
  }
  clearSockets(){for(const el of sockets())el.value=''}
+ placeTrade(){
+  const trade=$('findTradeGroup')
+  const host=this.narrow.matches&&!this.source?$('finder'):$('equipmentControls')
+  if(trade.parentElement===host)return
+  if(host.moveBefore)host.moveBefore(trade,null)
+  else host.append(trade)
+ }
  restoreLayout(){
-  if($('uncheckEquipment')){
-   $('mods').querySelector('.statSummary')?.append($('uncheckEquipment'))
-   $('uncheckEquipment')?.removeAttribute('id')
-  }
   if(this.source)this.tradeLayout(false)
   for(const [id,mark] of this.origins)mark.after($(id))
   if($('precisionBox'))$('item').after($('precisionBox'))
   for(const id of extraIds)if($(id)?.closest('label'))$(id).closest('label').hidden=false
   $('addAffix').onclick=this.pickerButton
   this.source=this.original=null
+  this.placeTrade()
   $('findOriginal').hidden=true
  }
  tradeLayout(parsed){
@@ -100,7 +124,7 @@ export class EquipmentSearch extends Finder {
     controls.fields[0].value=String(row.option)
    }
   }
-  if(draft.values.length||draft.custom.length)toast('已保留同部位的手動查詢條件。')
+  if(draft.values.length||draft.custom.length)toast(english?'Compatible filters kept for this slot.':'已保留同部位的手動查詢條件。')
  }
  load(sheet,keep=false,draft){
   const original=sheet&&equipmentTarget(this.index,sheet)
@@ -110,11 +134,12 @@ export class EquipmentSearch extends Finder {
    this.reset()
   }
   if(!original)return !sheet
-  const previous=this.target,bases=this.bases
+  const previous=this.target,bases=this.bases,baseOpen=$('findBases').open
   this.attach(sheet)
   const wide=sheet.preset?.filters?.searchRelaxed
   this.select(same?previous:wide?.category&&!wide.disabled?original.slot.target:original,same?bases:undefined)
   if(same){
+   $('findBases').open=baseOpen
    for(const [key,v] of this.retained)$(key).value=v
    this.refreshTiers()
    this.changed()
@@ -140,6 +165,7 @@ export class EquipmentSearch extends Finder {
   if(!this.source)this.tradeLayout(true)
   this.retained=['findCoin','findStatus','findRarity'].map(id=>[id,$(id).value])
   this.source=sheet
+  this.placeTrade()
   this.original=equipmentTarget(this.index,sheet)
   $('equipmentSource').append($('item'),$('gearHint'),$('mapNote'))
   if($('precisionBox'))$('item').after($('precisionBox'))
@@ -147,22 +173,12 @@ export class EquipmentSearch extends Finder {
   $('equipmentStats').append($('mods'))
   $('clear').before($('reset'))
   $('itemButtons').append($('pasteHeading'))
-  const clear=$('mods').querySelector('.statSummary button')
-  $('uncheckEquipment')?.remove()
-  if(clear){
-   clear.id='uncheckEquipment'
-   clear.onclick=()=>{
-    for(const row of this.panel.rowMap.keys())row.disabled=true
-    for(const row of this.custom)row.disabled=true
-    this.changed()
-   }
-   $('findConditionsToggle').parentElement.after(clear)
-  }
   for(const id of ['augmentSockets','corrupted','scope','fracture']){
    const el=$(id)
    if(el)el.closest('label').hidden=true
   }
   $('advanced').hidden=!$('extra').querySelector('label:not([hidden])')
+  if(!$('advanced').hidden)$('advanced').open=true
   $('addAffix').onclick=()=>$('findAdd').click()
   const opts=values('currency')
   choices($('findCoin'),[...opts,...coinChoices(this.index.game).filter(([id])=>!opts.some(([k])=>k===id))],$('currency').value)
@@ -188,13 +204,18 @@ export class EquipmentSearch extends Finder {
   super.select(t,bases)
  }
  allRows(){return this.source?[...this.panel.rowMap.keys(),...this.custom]:this.custom}
+ findRow(entry){
+  if(!entry)return
+  if(!this.source)return super.findRow(entry)
+  return this.allRows().find(s=>matching(s,entry))
+ }
  add(entries,opts={}){
   const rest=[]
   let focus
   for(const e of entries){
-   if(e.id===socketId){focus=$('socketMin');continue}
-   const row=this.source&&[...this.panel.rowMap.keys()].find(s=>matching(s,e))
-   if(!row){rest.push(e);continue}
+   if(e.id===socketId){$('sockets').open=true;focus=$('socketMin');continue}
+   const row=this.findRow(e)
+   if(!row||this.custom.includes(row)){rest.push(e);continue}
    row.disabled=false
    this.panel.enforceUnique(row)
    const c=this.panel.rowMap.get(row)
@@ -209,6 +230,8 @@ export class EquipmentSearch extends Finder {
   }
  }
  changed(){
+  const range=socketRange()
+  $('socketBrief').textContent=range.invalid?'請檢查指定條件的數值。':range.label||'不限'
   if(this.source){
    this.panel.sync()
    for(const k of ['quality','ilvl']){
@@ -228,13 +251,15 @@ export class EquipmentSearch extends Finder {
   }else{
    $('sockets').removeAttribute('title')
   }
-  $('findConditionsCount').textContent=this.allRows().filter(s=>!s.disabled).length||''
+  const count=this.allRows().filter(s=>!s.disabled).length
+  $('findConditionsCount').textContent=count||''
+  $('uncheckEquipment').hidden=!count
  }
  get summary(){
   const rows=super.summary
   if(!$('sockets').hidden){
-   const [a,b]=sockets().map(i=>i.value)
-   if(a||b)rows.unshift('符文插槽 '+(a===b?a:(a?'≥ '+a:'')+(b?' ≤ '+b:'')))
+   const {label}=socketRange()
+   if(label)rows.unshift('符文插槽 '+label)
   }
   if(this.source){
    rows.push(...Array.from($('mods').querySelectorAll('.mod.selected'),conditionText))
@@ -262,6 +287,7 @@ export class EquipmentSearch extends Finder {
   return o
  }
  query(league){
+  if(!$('sockets').hidden&&socketRange().invalid)$('sockets').open=true
   const search=super.query(league)
   if(!this.source)return search
   const o=super.searchOptions()

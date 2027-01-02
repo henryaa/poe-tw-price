@@ -203,7 +203,7 @@ async function run(browser,native){
   }
   const before=await $('.entry').boundingBox()
   await $('#navToggle').press('ArrowDown')
-  assert.equal(await p.evaluate(()=>document.activeElement.id),'toolbox')
+  assert.equal(await p.evaluate(()=>document.activeElement.id),'findTool')
   assert.equal(await $('#navToggle').getAttribute('aria-expanded'),'true')
   assert.deepEqual(await $('.entry').boundingBox(),before)
   assert.equal(await $('#download').isVisible(),!native)
@@ -271,7 +271,8 @@ async function run(browser,native){
   await $('.entryFields').evaluate(el=>{el.scrollTop=el.scrollHeight})
   await paste(boots+'\n')
   assert.equal(await $('#findRarity').inputValue(),initialRarity)
-  assert.ok(await $('#choice').isHidden())
+  assert.equal(await $('#tolerance').isVisible(),await $('#findTradeGroup').evaluate(el=>el.open))
+  assert.equal(await $('#findOptions').evaluate(el=>el.open),false)
   assert.equal(await $('.entryFields').evaluate(el=>el.scrollTop),0)
   await p.evaluate(()=>window.scrollTo(0,0))
   await click('#navToggle');await click('#prefs')

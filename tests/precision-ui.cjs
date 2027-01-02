@@ -63,7 +63,12 @@ async function run(browser){
     await answer(failure)
     assert.ok((await $('#output').innerText()).includes(failure.error?.slice(0,8)||'解析失敗'))
     assert.equal((await last()).id,previous.id)
-    await query()
+    if(failure.retry){
+      assert.ok(await $('#price').isDisabled())
+      assert.ok(await $('#progress button').isVisible())
+      await p.waitForFunction(id=>window.jobs.some(j=>j.action==='price'&&j.id>id),previous.id,{timeout:10000})
+      assert.equal((await last()).body,previous.body,'限流後只續查原畫面條件')
+    }else await query()
   }
   await answer(f.zero)
   assert.equal((await where()).filters.map_filters.filters.map_rare_monsters.min,15)

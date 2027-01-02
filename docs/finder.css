@@ -8,8 +8,16 @@
 @media(max-width:520px){#forge .fgBridge .fgMethod{grid-template-columns:minmax(0,1fr)}}
 #entryCommands{gap:12px;flex:none}
 #pasteHeading{flex:none}
-#sockets{display:grid;grid-template-columns:auto minmax(50px,1fr) auto minmax(50px,1fr) auto;align-items:center;gap:9px;padding:9px 0;border-bottom:1px solid var(--border);font-size:14px}
-#sockets span:first-child{color:var(--gold);font-weight:600}
+#sockets{padding:3px 0;border-bottom:1px solid var(--border);font-size:14px}
+#sockets>summary{cursor:pointer}
+#sockets>summary span:first-child{font-weight:600}
+#sockets[open] #socketBrief{display:none}
+#sockets #socketBrief{overflow-wrap:anywhere}
+#sockets .socketRange{display:grid;grid-template-columns:minmax(50px,1fr) auto minmax(50px,1fr) auto;align-items:center;gap:8px}
+@supports selector(details::details-content){
+ #sockets[open]{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px}
+ #sockets[open]::details-content{min-width:0}
+}
 #finder #sockets input{margin:0;width:100%;min-width:0}
 #finder #sockets button{font-size:13px}
 #findOriginal{margin:5px 0}
@@ -21,6 +29,10 @@
 #equipmentStats #mods .statSummary{margin-top:0}
 #finder #equipmentSource .itembar{flex-wrap:wrap}
 #finder #equipmentSource #itemButtons{margin-left:auto;max-width:100%;flex-wrap:wrap}
+@media(max-width:540px),(min-width:811px) and (max-width:1040px){
+ #finder #equipmentSource:lang(en) #itemButtons{flex-basis:100%;justify-content:flex-end}
+ #finder #equipmentSource:lang(en) .itembar>div:first-child{width:100%}
+}
 #finder #equipmentSource #itemButtons .link{min-height:23px}
 .entry:has(#equipmentSource #item) #pasteHeading{margin-bottom:5px;padding-bottom:4px;min-height:27px}
 .entry:has(#equipmentSource #item) #pasteHeading h2{font-size:16px}
@@ -74,7 +86,9 @@
  #finder #findSettings .heading{margin:0;padding-block:0}
 }
 @media(max-width:440px){
- #sockets{font-size:13px;gap:5px}
+ #sockets{font-size:13px}
+ #sockets .socketRange{gap:5px}
+ #sockets[open]:lang(en),body:not([data-font=normal]) #sockets[open]{display:block}
  #sockets .link{padding:3px}
  #finder #sockets input{padding-inline:4px}
 }
@@ -110,8 +124,9 @@
 #finder .mod label{display:flex}
 .findTarget,.findTrade,#findShortcuts{display:grid;align-items:end;gap:9px}
 .findTarget{grid-template-columns:minmax(0,1fr) minmax(0,1.85fr)}
-.findTrade{grid-template-columns:1.1fr .96fr 1fr;margin-top:10px}
-.findTrade select{font-size:13px}
+.findTrade{grid-template-columns:1fr .87fr 1fr 1.18fr;gap:7px 8px}
+#findTradeGroup .findTrade :is(input,select){width:100%;min-width:0;padding:4px 3px;height:32px;font-size:13px}
+#findTradeGroup .findTrade select{padding-right:0}
 #findStart .findGroup{margin-top:10px}
 #findStart summary{font-size:14px;font-weight:600}
 #findStart details[open]>summary{margin-bottom:5px}
@@ -145,27 +160,42 @@ html:lang(en) #findShortcuts .chip{padding-inline:2px;line-height:1.25;text-wrap
 .findPick small{text-align:right}
 .findPick:hover,.findPick[aria-selected=true]{background:var(--accent);color:var(--gold)}
 .findMore{text-align:center;color:var(--gold)}
-#findOptions{margin:10px 0 2px}
-#findTradeGroup{margin-top:5px}
+#findOptions{margin:4px 0 0}
+#findTradeGroup{margin-top:5px;container-type:inline-size}
+#findTradeGroup[open]{padding-bottom:3px;border-bottom:1px solid var(--border)}
 #findTradeGroup>summary{font-size:14px;white-space:nowrap}
 #findTradeGroup>.findTrade{margin-top:4px}
 #findTradeGroup[open]>summary #findTradeBrief,#findTradeBrief:empty{display:none}
 #findTradeGroup>summary #findTradeBrief{min-width:0;overflow-wrap:anywhere;white-space:normal;border:0;padding:0}
 #findTradeBrief span{display:inline-block;max-width:100%}
 #findTradeBrief span:not(:last-child){margin-right:8px}
-#findSettings .heading{margin:6px 0 4px;padding-top:6px;gap:6px}
+#findSettings .heading{margin:6px 0 4px;padding-top:6px;gap:6px;flex-wrap:wrap}
 #findSettings .heading h2{flex:1}
 #findConditionsToggle{display:flex;align-items:center;gap:7px;font:inherit;letter-spacing:inherit;color:inherit;min-height:34px;width:100%;white-space:nowrap}
 #findConditionsToggle[aria-expanded=true] small,#findConditionsCount:empty{display:none}
 #findConditionsCount{font-size:12px;font-weight:400;color:var(--muted);letter-spacing:normal;padding:0 6px;border:1px solid var(--border);border-radius:10px}
 #findConditionsToggle:hover{color:var(--gold)}
-#findPicked:not([open]):not([hidden])+#findHelp{display:none}
-#findOptions summary{border:1px solid var(--border);background:var(--field);padding:7px 9px;font-size:13px;min-height:36px;border-radius:4px}
-#findOptions summary:hover,#findOptions[open] summary{border-color:var(--gold)}
+#findPicked:not([open]):not([hidden])~#findHelp{display:none}
+#findOptions summary{list-style:none;min-height:30px;color:var(--muted);font-size:12px;line-height:1.4}
 #findOptions summary::-webkit-details-marker{display:none}
-#findOptions summary>span:last-child{color:var(--gold);white-space:nowrap}
-#findOptions summary>span:last-child::after{content:"⌄";margin-left:5px}
-#findOptions[open] summary>span:last-child::after{content:"⌃"}
+#findOptions summary>span:last-child{color:var(--gold);flex:none}
+#findOptions summary:hover>span:last-child,#findOptions[open] summary>span:last-child{text-decoration:underline}
+#findSummary{min-width:0;overflow-wrap:anywhere}
+.findReview{display:flex;flex-wrap:wrap;gap:4px 6px;padding:4px 0 7px;font-size:13px}
+.findReview span{max-width:100%;overflow-wrap:anywhere;padding:2px 6px;background:var(--field);border-radius:4px}
+#finder #equipmentExtra #choice{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:6px 0}
+#finder #equipmentExtra :is(#choice,#extra):not(:has(label:not([hidden])~label:not([hidden]))){grid-template-columns:minmax(0,1fr)}
+@container (min-width:340px){
+ #equipmentExtra:lang(zh):has(#choice>label:not([hidden])):has(#advanced:not([hidden])):not(:has(label:not([hidden])~label:not([hidden]))){
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:end;gap:8px
+ }
+ #finder #equipmentExtra #choice{margin-bottom:0}
+}
+#equipmentExtra #choice:not(:has(label:not([hidden]))),#equipmentExtra #advanced:not(:has(label:not([hidden]))){display:none}
+#equipmentExtra #advanced{margin-top:6px;min-width:0}
+#equipmentExtra #extra{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#findConditions #findPicked{margin-bottom:5px}
+#findSettings #findPicked #findRowsHead{margin-top:0;border-top:0}
 #findQuick,#findRecentPicks{display:flex;flex-wrap:wrap;gap:5px 6px}
 #findQuick .chip,#findRecentPicks .chip{min-height:27px;padding:3px 8px;font-size:13px;line-height:1.4}
 .findGroup[open]+.findGroup{margin-top:6px}
@@ -208,7 +238,7 @@ html:lang(en) #findShortcuts .chip{padding-inline:2px;line-height:1.25;text-wrap
  #findQuick .chip,#findRecentPicks .chip{min-height:34px}
  #findName{font-size:16px}
  #findRows .modSub{margin-left:22px}
- #findOptions summary,#finder .findTrade select,#finder .findTrade input,#finder .findTarget select,#finder .findTarget input{min-height:40px}
+ #finder .findTrade select,#finder .findTrade input,#finder .findTarget select,#finder .findTarget input{min-height:38px}
 }
 @media(max-width:520px){
  #finderBar h2{font-size:16px}
@@ -216,7 +246,6 @@ html:lang(en) #findShortcuts .chip{padding-inline:2px;line-height:1.25;text-wrap
  #finder input:not([type=checkbox]),#finder select{padding-inline:5px}
  #finder .findTrade,#finder .findTarget{gap:6px}
  #finder .findTarget{grid-template-columns:1fr 1.65fr}
- #finder .findTrade{grid-template-columns:1.1fr .92fr 1fr}
  #finder .findTrade select{padding-inline:3px 0}
  #itemButtons #openFinder svg{display:none}
  #itemButtons #openFinder{font-weight:400}
@@ -240,7 +269,6 @@ html:lang(en) #findShortcuts .chip{padding-inline:2px;line-height:1.25;text-wrap
 }
 @media(max-width:470px){
  body:not([data-font=normal]) #finder .findTrade{grid-template-columns:repeat(2,minmax(0,1fr))}
- body:not([data-font=normal]) #finder .findTrade>label:first-child{grid-column:1/-1}
  body:not([data-font=normal]) #finder .findTrade select{font-size:16px}
  body:not([data-font=normal]) #finder .findTarget{grid-template-columns:minmax(0,1fr)}
  body:not([data-font=normal]) #item .itembar{flex-wrap:wrap;gap:4px}
@@ -275,5 +303,19 @@ html:lang(en) #findShortcuts .chip{padding-inline:2px;line-height:1.25;text-wrap
  .baseChoice{padding:8px 6px;gap:5px}
  #baseHint{font-size:12px}
 }
-#finder .findStates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin-top:6px;color:var(--muted)}
-#finder .findStates select{width:100%;min-width:0}
+@container (max-width:405px){
+ #findTradeGroup .findTrade{grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}
+ #findTradeGroup .findTrade>label{grid-column:span 2}
+ #findTradeGroup .findTrade>label:nth-last-child(-n+2){grid-column:span 3}
+}
+@container (max-width:540px){
+ #findTradeGroup .findTrade:lang(en),body:not([data-font=normal]) #findTradeGroup .findTrade{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #findTradeGroup .findTrade:lang(en)>label,body:not([data-font=normal]) #findTradeGroup .findTrade>label{grid-column:auto}
+}
+@container (max-width:300px){
+ #findTradeGroup .findTrade{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #findTradeGroup .findTrade>label,#findTradeGroup .findTrade>label:nth-last-child(-n+2){grid-column:auto}
+ #findTradeGroup .findTrade :is(input,select){font-size:12px}
+ #findTradeGroup .findTrade>label{font-size:12px}
+ #findOptions:lang(en) summary{flex-wrap:wrap;gap:2px}
+}

@@ -190,6 +190,30 @@ async function run(browser,native){
     }
     const body=JSON.parse(native?req.body:new URL(req.url).searchParams.get('q'))
     checkQuery(body.query,expected,{option:'divine',max:4.5})
+    // 早期追價只有查詢本體，可能缺少鎖詞摘要及候選清單。
+    const legacy=structuredClone(updated[0])
+    delete legacy.lockCount
+    delete legacy.unlocked
+    legacy.summary=[]
+    legacy.body.query.filters.equipment_filters.filters.rune_sockets={min:0,max:0}
+    legacy.history=[{at:100,count:1,min:2,median:2}]
+    await p.evaluate(c=>localStorage.setItem('xingheng.tw.watches.v1',JSON.stringify([c])),legacy)
+    await p.reload()
+    await $('#input:enabled').waitFor()
+    await $('#watchlist').click()
+    await button('調整')
+    const socket=rows.filter({hasText:'符文插槽'})
+    await checkRow(socket,'0','0')
+    assert.match(await host.locator('.watchPreview').innerText(),/符文插槽/)
+    await button('返回清單')
+    assert.deepEqual(await saved(),[legacy])
+    await button('調整')
+    await button('儲存變更')
+    const [renewed]=await saved()
+    assert.deepEqual(renewed.history,legacy.history)
+    assert.deepEqual(renewed.body,legacy.body)
+    assert.equal(renewed.lockCount,4)
+    assert.ok(renewed.summary.some(s=>s.includes('符文插槽')))
     assert.deepEqual(errors,[])
     console.log(mode,'跑速能盾鞋、鎖定與範圍、重開、取消、儲存、送出條件及窄螢幕通過')
   }catch(e){

@@ -1,0 +1,226 @@
+/* 星序：共用工具列與分組功能表，不占用遊戲浮窗。 */
+#workDeck,.workLinks,.skinBar,#workDeck button,.navLookup{display:flex;align-items:center}
+#workDeck{width:min(100% - 56px,1100px);margin:10px auto 0;justify-content:space-between;gap:8px}
+body.overlay #workDeck{display:none}
+.workLinks,.skinBar{gap:3px;min-width:0}
+#workDeck button span{font-size:inherit}
+.workLinks{flex-wrap:wrap;scrollbar-width:thin}
+#workDeck button{gap:6px;color:var(--muted);padding:6px 10px;min-height:34px;white-space:nowrap;border-radius:5px;font-size:14px;flex:none}
+#workDeck button:hover,#morePanel .navGroup .miniBtn:hover{background:var(--accent);color:var(--paper)}
+#workDeck button svg{width:17px;height:17px;color:var(--gold);stroke-width:1.6}
+#workDeck .skinBar{padding:2px;border:1px solid var(--border);background:var(--field,var(--ground));border-radius:7px;flex:none}
+#workDeck .skinBar button{font-size:13px;min-height:30px;padding:4px 8px}
+#workDeck .skinBar button[aria-pressed=true]{color:var(--paper);background:var(--accent,#34302a);box-shadow:0 0 0 1px var(--border)}
+#workDeck [data-skin=orbit] svg{color:#89caff}
+#workDeck [data-skin=tide] svg{color:#7de4c4}
+#workDeck [data-skin=ember] svg{color:#ff926a}
+#workDeck :focus-visible{outline-offset:-2px}
+#morePanel{width:min(644px,100vw - 28px);padding:14px}
+#morePanel .navGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px 18px;border:0;padding-top:12px}
+#morePanel .navGroup{min-width:0;align-content:start;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px}
+#morePanel .navGroup h3{grid-column:1/-1;font-weight:600;line-height:1.6;font-size:13px;color:var(--gold);margin:0 0 4px;padding:3px;border-bottom:1px solid var(--border)}
+#morePanel .navGroup :is(button,#download){min-width:0;height:auto;min-height:36px;gap:6px;padding:5px 6px;line-height:1.35;overflow-wrap:anywhere;font-size:13px}
+#morePanel .navGroup svg{width:16px;height:16px}
+#morePanel .unmatched{display:none!important}
+#morePanel.searching #menuLanguage:not(.unmatched){display:inline-flex}
+#morePanel.searching :is(#itemBooks,#keys){display:none}
+#morePanel .navGroup :is(a,button):focus-visible{outline-offset:-2px}
+#morePanel .navLookup:focus-within{border-color:var(--jade)}
+#morePanel #toolbox{order:0}
+#morePanel .navLookup{background:var(--field,var(--ground));border:1px solid var(--border);border-radius:6px;color:var(--muted);padding:0 10px}
+#morePanel #findTool{width:0;flex:1;height:37px;border:0;background:none;color:var(--paper);outline:none}
+.navLookup:focus-within{box-shadow:0 0 0 1px var(--jade)}
+.navNone{display:block;padding:8px}
+.navSaved:not(:empty){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:6px;border-top:1px solid var(--border);padding:10px 0 0;margin-top:8px}
+.navSaved button.chip{display:grid;text-align:left;white-space:normal;overflow-wrap:anywhere;gap:3px}
+#preferences>.heading{margin:0;display:flex;flex-wrap:wrap}
+#preferences .prefJumps{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:5px}
+#preferences .prefJumps button{padding:5px 9px;min-height:32px}
+#preferences .prefGroup{scroll-margin-top:115px}
+#preferences .prefGroup:focus-visible{outline:1px solid var(--jade);outline-offset:3px}
+@media(max-width:550px){#preferences .prefGroup{scroll-margin-top:160px}}
+@media(max-width:1030px){
+ #workDeck{width:calc(100% - 34px)}
+ #workDeck button{padding-inline:7px}
+}
+@media(max-width:900px){
+ #workDeck{width:calc(100% - 28px)}
+ #workDeck .workLinks svg{display:none}
+}
+@media(min-width:736px) and (max-width:1060px){
+ #workDeck .skinBar span{display:none}
+ #workDeck .skinBar button{padding-inline:8px}
+ #workDeck .workLinks button{font-size:13px}
+}
+@media(max-width:810px),(max-height:700px){
+ body:not(.overlay):has(#editor[hidden]) #workDeck{display:none}
+ body:not(.overlay):has(#editor[hidden]) .wrap{--panelHeight:max(190px,calc(100dvh - var(--top) - var(--gapTop) - 16px - var(--extraTop,0px)))}
+}
+@media(max-width:735px){
+ #workDeck{flex-direction:column-reverse;align-items:stretch;gap:6px;margin-top:7px}
+ #workDeck .skinBar{justify-content:space-evenly}
+ #workDeck .skinBar button{flex:1;justify-content:center;padding-inline:3px;min-height:34px;gap:4px}
+ #workDeck .workLinks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}
+ #workDeck .workLinks button{justify-content:center;border:1px solid var(--border);font-size:13px;padding:6px 1px;white-space:normal;line-height:1.25}
+ #workDeck .workLinks button span{font-size:inherit}
+ #workDeck .workLinks:has([data-open=topDrops][hidden]){display:flex;flex-wrap:wrap}
+ #workDeck .workLinks:has([data-open=topDrops][hidden]) button{flex:auto;padding-inline:4px}
+ #workDeck .skinBar span{font-size:13px}
+}
+@media(max-width:620px){
+ #morePanel .navGrid{grid-template-columns:1fr}
+ #morePanel{padding:10px}
+ #morePanel .navGroup :is(button,#download){min-height:39px}
+}
+@media(min-width:811px){
+ body:not(.overlay) .wrap{--panelHeight:max(190px,calc(100dvh - var(--top) - var(--gapTop) - 65px - var(--extraTop,0px)))}
+}
+body[data-theme=orbit]{
+ --ground:#070f20;--field:#09162c;--bar:#0c1930;--panel:#101f3a;--border:#2c486b;
+ --paper:#e6f3ff;--muted:#a2bad6;--jade:#83e6ff;--gold:#adc5ff;--accent:#1a385d;
+ --cta:linear-gradient(120deg,#75efff,#95abff);--corner:8px;
+ background:radial-gradient(ellipse at 81% 16%,#302a6c88,transparent 55%),linear-gradient(#6083e309 1px,transparent 1px) center/36px 36px,linear-gradient(90deg,#6083e309 1px,transparent 1px) center/36px 36px,var(--ground)
+}
+body[data-theme=tide]{
+ --ground:#041b22;--field:#06262c;--bar:#0d3036;--panel:#0d363b;--border:#286065;
+ --paper:#e1f6ef;--muted:#a0c9c2;--jade:#77eed2;--gold:#ffdb9c;--accent:#16494a;
+ --cta:linear-gradient(125deg,#ffe2a6,#ffac83);--corner:20px;
+ background:radial-gradient(ellipse 80% 70% at 17% 18%,#11636269,transparent),radial-gradient(ellipse at 85% 98%,#0f575080,transparent 64%),var(--ground)
+}
+body[data-theme=ember]{
+ --ground:#190e13;--field:#1d1015;--bar:#2a161d;--panel:#301922;--border:#66383b;
+ --paper:#ffeeda;--muted:#d6afa7;--jade:#ff986b;--gold:#ffcf86;--accent:#53272b;
+ --cta:linear-gradient(115deg,#fc805c,#ffd487);--corner:2px;
+ background:repeating-linear-gradient(116deg,#ffac7703 0 1px,transparent 1px 16px),radial-gradient(ellipse at 15% 0,#6a272a77,transparent 50%),var(--ground)
+}
+body:is([data-theme=orbit],[data-theme=tide],[data-theme=ember]){
+ color:var(--paper);--edge:color-mix(in srgb,var(--jade) 33%,var(--border));--shade:color-mix(in srgb,var(--ground) 60%,var(--bar));--glint:color-mix(in srgb,var(--jade) 11%,transparent)
+}
+body:has(#workDeck):is([data-theme=orbit],[data-theme=tide],[data-theme=ember]) :is(.card,dialog,#morePanel,#peek){
+ border:1px solid var(--border);border-radius:var(--corner);background:linear-gradient(135deg,var(--panel),var(--bar) 54%,var(--shade));box-shadow:0 16px 44px #0003,inset 0 1px #ffffff09
+}
+body:is([data-theme=orbit],[data-theme=tide],[data-theme=ember]) :is(h2,.brand strong,.empty strong){color:var(--gold);text-shadow:none}
+body:is([data-theme=orbit],[data-theme=tide],[data-theme=ember]) :is(.brand span,.secondary,.miniBtn){color:var(--muted);border-color:var(--border)}
+body:is([data-theme=orbit],[data-theme=tide],[data-theme=ember]) :is(.heading svg,.brand strong,.barActions svg,#findShortcuts svg,.findGroup summary){color:var(--jade)}
+body:is([data-theme=orbit],[data-theme=tide],[data-theme=ember]) :is(button.chip,.secondary,kbd,.examples button,#findShortcuts button,.navGroup .miniBtn){
+ border-color:var(--border);color:var(--paper);background:var(--field);border-radius:clamp(3px,var(--corner),12px)
+}
+body:is([data-theme=orbit],[data-theme=tide],[data-theme=ember]) :is(button.chip,.secondary,.examples button,#findShortcuts button,.miniBtn):enabled:hover{
+ background:var(--accent);border-color:var(--jade);color:var(--jade)
+}
+body:is([data-theme=orbit],[data-theme=tide],[data-theme=ember]) button.primary{background:var(--cta);color:var(--ground);border:1px solid transparent;text-shadow:none}
+body:is([data-theme=orbit],[data-theme=tide],[data-theme=ember]) button.primary:disabled{background:var(--accent);border-color:var(--edge);color:var(--paper);opacity:.66}
+body:is([data-theme=orbit],[data-theme=tide],[data-theme=ember]) :is(input,select,textarea,button.primary){border-radius:clamp(3px,var(--corner),12px)}
+body:is([data-theme=orbit],[data-theme=tide],[data-theme=ember]) #forgeDesk{background:var(--accent);color:var(--jade);border:1px solid var(--edge)}
+body:is([data-theme=orbit],[data-theme=tide],[data-theme=ember]) .result:has(.scene){background:radial-gradient(ellipse at 50% 42%,var(--glint),transparent 72%),linear-gradient(170deg,var(--bar),var(--shade))}
+#output .empty .scene{width:min(100%,460px);height:auto;display:block;margin:0 auto 14px;stroke:none;stroke-width:1;overflow:visible}
+#output .empty:has(.scene){width:100%;padding:12px 0}
+#output .empty:has(.scene) img{display:none}
+#output .empty:has(.scene) strong{font-size:20px;letter-spacing:.07em}
+#output:has(.filterSummary) .empty .scene{max-height:150px}
+body:has(dialog[open]) .scene *{animation-play-state:paused!important}
+@media(prefers-reduced-motion:no-preference){
+ body[data-motion=auto] .scene .dial{animation:revolve 65s linear infinite}
+ body[data-motion=auto] .scene .comet{animation:circuit 5s linear infinite}
+ body[data-motion=auto] .scene .prism{animation:hoverGem 4.5s ease-in-out infinite alternate}
+ body[data-motion=auto] .scene .ripples{animation:drift 5s ease-in-out infinite alternate}
+ body[data-motion=auto] .scene .gulls{animation:glide 8s ease-in-out infinite alternate}
+ body[data-motion=auto] .scene .sun{animation:shine 4s ease-in-out infinite alternate}
+ body[data-motion=auto] .scene .sparks{animation:embers 5s ease-out infinite}
+ body[data-motion=auto] .scene .sparks1{animation-delay:-1.6s}
+ body[data-motion=auto] .scene .sparks2{animation-delay:-3.3s}
+ body[data-motion=auto]:not(.overlay) #workDeck button:hover svg{filter:drop-shadow(0 0 4px currentColor)}
+}
+@keyframes revolve{to{transform:rotate(360deg)}}
+@keyframes circuit{to{stroke-dashoffset:-812}}
+@keyframes hoverGem{from{transform:translateY(-5px)}to{transform:translateY(5px)}}
+@keyframes drift{from{transform:translateX(-9px);opacity:.7}to{transform:translateX(7px);opacity:1}}
+@keyframes glide{from{transform:translate(-17px,6px)}to{transform:translate(19px,-9px)}}
+@keyframes shine{from{opacity:.8}to{opacity:1}}
+@keyframes embers{0%{opacity:0;transform:translateY(10px)}20%{opacity:.8}100%{opacity:0;transform:translate(18px,-64px)}}
+@media(min-width:1010px) and (min-height:701px){
+ body[data-theme=orbit]:not(.overlay){--rail:138px;--outer:min(100% - 34px,1290px)}
+ body[data-theme=orbit]:not(.overlay) .bar{width:var(--outer)}
+ body[data-theme=orbit]:not(.overlay) #workDeck{
+  float:left;width:var(--rail);margin-left:max(17px,50% - 645px);margin-top:var(--gapTop);display:grid;
+  align-content:space-between;position:sticky;top:10px;padding:8px;height:min(630px,100dvh - 88px);
+  gap:16px;background:linear-gradient(165deg,#12294a,#0c172d);border:1px solid var(--border);border-radius:10px;overflow:auto
+ }
+ body[data-theme=orbit]:not(.overlay) .wrap{margin-left:calc(max(17px,50% - 645px) + var(--rail) + 12px);margin-right:0;width:calc(var(--outer) - var(--rail) - 12px);--panelHeight:max(190px,calc(100dvh - var(--top) - var(--gapTop) - 16px - var(--extraTop,0px)))}
+ body[data-theme=orbit]:not(.overlay) #workDeck .workLinks{display:grid;gap:5px;overflow:visible}
+ body[data-theme=orbit]:not(.overlay) #workDeck .workLinks button{padding:10px 8px;gap:9px;border-left:2px solid transparent}
+ body[data-theme=orbit]:not(.overlay) #workDeck .workLinks button:hover{border-color:var(--jade)}
+ body[data-theme=orbit]:not(.overlay) #workDeck .skinBar{display:grid;grid-template-columns:1fr 1fr}
+ body[data-theme=orbit]:not(.overlay) #workDeck .skinBar button{flex-direction:column;gap:3px}
+ body[data-theme=orbit]:not(.overlay) main{gap:12px}
+}
+body[data-theme=tide] :is(.workLinks button,#workDeck .skinBar,#workDeck .skinBar button,#findShortcuts button){border-radius:30px}
+body[data-theme=tide] .workLinks button{background:var(--bar);border:1px solid var(--border)}
+body[data-theme=tide] .empty strong{font-family:Georgia,"PMingLiU",serif}
+@media(min-width:811px){
+ body[data-theme=tide]:not(.overlay) main{grid-template-columns:minmax(0,1.13fr) minmax(0,1fr)}
+ body[data-theme=tide]:not(.overlay) .result{grid-column:1;grid-row:1}
+ body[data-theme=tide]:not(.overlay) .entry{grid-column:2;grid-row:1}
+}
+body[data-theme=ember] #workDeck .workLinks button{border-radius:0;border-bottom:2px solid var(--edge);background:linear-gradient(115deg,var(--accent),transparent)}
+body[data-theme=ember] #workDeck .workLinks button:hover{border-color:var(--jade)}
+body[data-theme=ember] main .card{border-block-start:2px solid var(--edge)}
+body[data-theme=ember] :is(.card .heading h2,.empty strong){font-family:Georgia,"PMingLiU",serif;letter-spacing:.12em}
+@media(min-width:900px){
+ body[data-theme=ember]:not(.overlay) main{grid-template-columns:minmax(0,1fr);gap:12px}
+ body[data-theme=ember]:not(.overlay) main .card{padding:16px 21px}
+ body[data-theme=ember]:not(.overlay) main .result{position:relative;top:auto;min-height:245px;max-height:none}
+ body[data-theme=ember]:not(.overlay) main .entry{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.65fr);grid-template-rows:auto 1fr auto auto;gap:6px 24px;max-height:none}
+ body[data-theme=ember]:not(.overlay) main #pasteHeading{grid-column:1;grid-row:1}
+ body[data-theme=ember]:not(.overlay) main #editor{grid-column:1;grid-row:2}
+ body[data-theme=ember]:not(.overlay) main .entryFields{grid-area:1/2/5/3;max-height:max(325px,52dvh);padding:0 8px 0 18px;overflow:auto;border-left:1px solid var(--border);min-width:0}
+ body[data-theme=ember]:not(.overlay) main .entry .actions{grid-column:1;grid-row:3;margin:5px 0 0}
+ body[data-theme=ember]:not(.overlay) main .entry #hint{grid-column:1;grid-row:4}
+ body[data-theme=ember]:not(.overlay) main .entry:has(#editor[hidden]){grid-template-columns:minmax(0,1fr) minmax(0,2.15fr)}
+ body[data-theme=ember]:not(.overlay) main .entry:has(#editor[hidden]) .actions{grid-row:2;align-self:end;flex-wrap:wrap}
+ body[data-theme=ember]:not(.overlay) main .entry:has(#editor[hidden]) #hint{grid-row:3}
+ body[data-theme=ember]:not(.overlay) #output .empty:has(.scene){display:grid;grid-template-columns:44% 1fr;grid-template-rows:1fr 1fr auto;text-align:left;align-items:center;gap:8px 22px;padding:0}
+ body[data-theme=ember]:not(.overlay) #output .empty .scene{grid-area:1/1/4/2;height:190px;margin:0}
+ body[data-theme=ember]:not(.overlay) #output .empty strong{align-self:end}
+ body[data-theme=ember]:not(.overlay) #output .empty p{align-self:start;margin:0}
+ body[data-theme=ember]:not(.overlay) #output .startHints{display:flex;justify-content:space-evenly;margin-top:2px;padding-top:6px}
+}
+@media(max-height:560px){#output .empty .scene{max-height:104px}}
+@media(max-width:810px){#output .empty .scene{max-height:178px}}
+
+
+/* 教學沿用天工本身的對話框，保留背後的計畫與捲動位置。 */
+#forge[open]:has(>#forgeLesson){width:min(680px,96vw);max-height:94dvh;height:auto}
+#forge:has(>#forgeLesson)>:not(#forgeLesson){display:none!important}
+#forge #forgeLesson{width:100%;max-height:91dvh;min-height:0;border:0;border-radius:inherit}
+#forgeLesson .fgLessonTop h2{margin-right:auto}
+#forgeLesson .fgLessonTop button{flex:none}
+@media(max-width:380px){
+ #forge #forgeLesson .fgLessonTop{gap:4px;padding:7px 9px}
+ #forge #forgeLesson .fgLessonTop button{font-size:13px;padding:6px}
+}
+
+/* 同一套版面在查詢中仍保有各自的動態提示。 */
+@media(prefers-reduced-motion:no-preference){
+ body[data-motion=auto]:not(.overlay)[data-theme=orbit] :is(#price:enabled,.cxTabs button[aria-pressed=true],#forgeTabs button[aria-pressed=true]){animation:signalRing 2.8s ease-out 2}
+ body[data-motion=auto]:not(.overlay)[data-theme=tide] :is(#price:enabled,.row:hover,.workLinks button:hover){background-size:180% 100%;animation:ebb 2s ease-in-out alternate 2}
+ body[data-motion=auto]:not(.overlay)[data-theme=ember] :is(#price:enabled,#findShortcuts button:hover,.workLinks button:hover){position:relative;overflow:hidden}
+ body[data-motion=auto]:not(.overlay)[data-theme=ember] :is(#price:enabled,#findShortcuts button:hover,.workLinks button:hover)::after{
+  content:"";pointer-events:none;position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,#fff2c568 50%,transparent 65%);animation:blade .85s ease-out both
+ }
+ body[data-motion=auto][data-theme=orbit] dialog[open]:not(#forge:has(#forgeLesson)){animation:arrive .17s ease-out}
+ body[data-motion=auto][data-theme=tide] dialog[open]{animation:floatUp .23s ease-out}
+ body[data-motion=auto][data-theme=ember] dialog[open]{animation:kindle .21s ease-out}
+}
+@keyframes signalRing{0%{box-shadow:0 0 0 0 #62cfff91}80%,100%{box-shadow:0 0 0 8px #62cfff00}}
+@keyframes ebb{to{background-position:100% 50%}}
+@keyframes blade{from{transform:translateX(-110%)}to{transform:translateX(110%)}}
+@keyframes arrive{from{opacity:.6;transform:scale(.985)}}
+@keyframes floatUp{from{opacity:.6;transform:translateY(10px)}}
+@keyframes kindle{from{opacity:.7;box-shadow:0 0 30px #f8625077}}
+@media(max-width:735px){
+ body[data-theme=orbit] #workDeck .workLinks button{border-left:2px solid var(--jade)}
+ body[data-theme=tide] #workDeck .workLinks{gap:5px}
+ body[data-theme=ember] #workDeck .workLinks{gap:2px}
+ body[data-theme=ember] #workDeck .workLinks button{border-width:0 0 2px;padding-block:8px}
+}

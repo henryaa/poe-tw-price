@@ -1009,7 +1009,7 @@ export class Forge{
   if(!this.trail?.length)host.append(btn('拾璞 · 比較台服半成品',()=>this.jump(6)))
   if(!s.goals.length){
    host.append(head('第一次打造'),txt('1　選擇底材與物等，或在遊戲按 Ctrl + Alt + C 複製現有裝備，回到天工貼上。'),
-    txt('2　搜尋詞綴並選最低可接受的階級。已有的好詞可在實物頁勾選保詞。'),
+    txt('2　搜尋詞綴並選最低可接受的階級。已有的好詞可在「實物與保詞」勾選保詞。'),
     txt('3　比較起點，填入材料價格、預算和成品買價，再比較路線。'),
     txt('4　每次只做一手，按實際消耗記帳，重新貼裝後再決定下一步。'),move('我有現成裝備',0))
    return

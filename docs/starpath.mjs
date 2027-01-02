@@ -3,6 +3,12 @@ import {plots} from './starpath-data.mjs'
 
 if(window.self!==window.top){
   document.body.classList.add('embedded')
+  try{
+    const host=window.parent.document.body
+    const update=()=>{document.body.dataset.theme=host.dataset.theme}
+    new MutationObserver(update).observe(host,{attributes:true,attributeFilter:['data-theme']})
+    update()
+  }catch{} // 其他來源嵌入時使用獨立配色。
   // 內嵌頁僅供查閱，資料連結保留在獨立網頁。
   for(const a of document.querySelectorAll('footer a'))a.replaceWith(a.textContent)
 }

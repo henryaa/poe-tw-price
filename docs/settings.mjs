@@ -1,7 +1,7 @@
 import {$,choices,check,clearLog,copyText,go,native,readSetting,record,repo,send,showDialog,store,toast,version} from './ui.mjs'
-import {defaults,booleans,keysets,keyLabels,tolerances,buffers,sanitizeOptions,conflict} from './prefs-base.mjs'
+import {defaults,booleans,keysets,keyLabels,tolerances,buffers,sanitizeOptions,conflict,themeOptions,motionOptions} from './prefs-base.mjs'
 export {defaults}
-const control=key=>$('opt'+key[0].toUpperCase()+key.slice(1))
+const control=key=>key==='motion'?$('motionMode'):$('opt'+key[0].toUpperCase()+key.slice(1))
 let receivePreference
 export function localPreference(msg){
   if(msg.type==='closeMode'){
@@ -16,7 +16,9 @@ export function localPreference(msg){
   }else receivePreference?.(msg)
 }
 export function preferences(){
-  const values=sanitizeOptions(readSetting('settings',{}))
+  const values=sanitizeOptions({motion:store('motion'),...readSetting('settings',{})})
+  choices($('optTheme'),themeOptions,values.theme)
+  choices($('motionMode'),motionOptions,values.motion)
   document.body.classList.toggle('browser',!native)
   for(const [key,opts] of Object.entries(keysets))choices(control(key),[...opts.map(v=>[v,v]),['','停用']],values[key])
   choices($('optTolerance'),tolerances.map(n=>[String(n),n+'%']),String(values.tolerance))
@@ -41,6 +43,7 @@ export function preferences(){
     }
     $('keys').textContent='快查 '+(values.quick||'停用')+'　鎖定 '+(values.locked||'停用')+'　Esc 收起'
     document.body.dataset.theme=values.theme
+    document.body.dataset.motion=values.motion
     document.documentElement.dataset.skin=values.theme
     document.body.dataset.font=values.font
     if(save){
@@ -51,7 +54,7 @@ export function preferences(){
   receivePreference=({field,choice})=>{
     if(typeof choice!=='string'||!Object.hasOwn(defaults,field)||['reuseRegion','releaseNotice'].includes(field))return
     const value=typeof defaults[field]==='number'?Number(choice):typeof defaults[field]==='boolean'?
-      (choice==='true'?true:choice==='false'?false:null):choice==='off'?'':choice
+      (choice==='true'?true:choice==='false'?false:null):keysets[field]&&choice==='off'?'':choice
     if(keysets[field]&&conflict(values,field,value))return
     if(sanitizeOptions({...values,[field]:value})[field]!==value)return
     values[field]=value;apply()
@@ -60,7 +63,7 @@ export function preferences(){
   $('stopSync').onclick=()=>send({action:'bridgeStop'})
   $('closeMode').onchange=()=>{if(native)send({action:'closeMode',mode:$('closeMode').value})}
   $('prefs').onclick=()=>showDialog('preferences')
-  $('restore').onclick=()=>{Object.assign(values,defaults);apply();toast('外觀與熱鍵已還原。')}
+  $('restore').onclick=()=>{Object.assign(values,defaults);store('motion',null);apply();toast('外觀與熱鍵已還原。')}
   $('report').onclick=()=>go(repo+'/issues/new')
   $('copyLog').onclick=()=>copyText($('logText').textContent)
   $('clearLog').onclick=clearLog

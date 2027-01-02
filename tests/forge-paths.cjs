@@ -1,0 +1,100 @@
+// 隔離工作台導覽驗收。node tests/forge-paths.cjs [截圖目錄]
+const {chromium}=require('playwright')
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
+const root=path.resolve(__dirname,'../docs'),out=process.argv[2],base='https://xingheng.local/'
+const types={html:'text/html',svg:'image/svg+xml',mjs:'text/javascript',css:'text/css',pack:'application/octet-stream',json:'application/json'}
+async function run(browser){
+ const ctx=await browser.newContext({offline:true,serviceWorkers:'block',locale:'zh-TW',viewport:{width:1280,height:900}})
+ const errors=[]
+ await ctx.route('**/*',r=>{
+  const u=new URL(r.request().url()),file=path.resolve(root,u.pathname.slice(1)||'index.html')
+  if(u.origin+'/'!==base||r.request().method()!=='GET'||!file.startsWith(root+path.sep)||!fs.existsSync(file)){
+   errors.push(u.href);return r.abort()
+  }
+  return r.fulfill({path:file,contentType:types[path.extname(file).slice(1)]})
+ })
+ const p=await ctx.newPage()
+ p.setDefaultTimeout(6000)
+ p.on('pageerror',e=>errors.push(e.message))
+ await p.addInitScript(()=>{
+  window.gearReview=true;window.jobs=[]
+  const api=new EventTarget()
+  api.postMessage=s=>jobs.push(JSON.parse(s).action)
+  Object.defineProperty(window.chrome,'webview',{value:api})
+ })
+ const $=s=>p.locator(s),click=s=>$(s).click()
+ const tab=i=>$('#forgeTabs [data-page="'+i+'"]')
+ const current=async i=>assert.equal(await $('#forgeTabs [aria-pressed=true]').getAttribute('data-page'),String(i))
+ const plan=()=>p.evaluate(()=>Object.entries(localStorage).filter(([k])=>k.includes('.forge.')))
+ const shot=async name=>{
+  if(!out)return
+  await p.mouse.move(0,0)
+  await p.screenshot({path:path.join(out,name+'.png'),animations:'disabled'})
+ }
+ await p.goto(base,{waitUntil:'networkidle'})
+ assert.deepEqual(errors,[])
+ await click('#navToggle');await click('#makeLesson')
+ await $('#forgeLesson[open]').waitFor()
+ await $('#forgeLesson').getByRole('button',{name:'回工作台'}).click()
+ await click('#forgeClose')
+ await click('#forgeDesk');await $('.fgStarters').waitFor()
+ const original=await plan()
+ const contents=['設定目標','設定目標','材料單價','比較路線','萬象 · 特殊工藝','貼裝後回到引導','拾璞 · 找半成品','衡策 · 花費預測']
+ for(const [width,height] of [[1280,900],[390,844],[320,660],[844,390]]){
+  await p.setViewportSize({width,height})
+  for(const n of [0,5,6,7,2,3,4,1,0]){
+   await tab(n).click()
+   await current(n)
+   const nav=$('#forgeTabs')
+   assert.equal(await nav.locator('button:visible').count(),8)
+   assert.equal(await nav.locator('.fgPath').count(),2)
+   assert.ok((await nav.boundingBox()).height<=90)
+   assert.ok((await $('#forgeTitle').boundingBox()).height<40)
+   assert.deepEqual(await p.evaluate(()=>[...document.querySelectorAll('#forge,.fgHeader,#forgeTabs,.fgPath,.fgPath button,#forgeInner,.fgWork,.fgCard')].filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+2).map(e=>[e.className||e.id,e.clientWidth,e.scrollWidth])),[],width+' / '+n)
+   assert.ok((await $('.fgWork').textContent()).includes(contents[n]),'頁面未載入 '+n)
+   if(n>=1&&n<=5)assert.equal(await $('#forgeInner').getByRole('button',{name:/^重新貼(裝|上實物)$/}).count(),1)
+   if(n===7)assert.ok(await $('#forgeInner').getByRole('button',{name:'重新貼上實物'}).isVisible())
+   if([0,2,5].includes(n))await shot('page-'+n+'-'+width)
+  }
+  assert.deepEqual(await plan(),original)
+ }
+ await p.setViewportSize({width:1280,height:900})
+ await $('.fgStarters button').first().click()
+ assert.equal(await $('.fgPending').count(),2)
+ const saved=await plan()
+ assert.ok(saved.length)
+ await shot('goals')
+ await tab(1).click()
+ assert.ok(await $('.fgCard').getByRole('button',{name:'用目標找裝備'}).isVisible())
+ await tab(6).click()
+ assert.equal(await $('.fgCard .fgMod').count(),2)
+ await click('#forgeTools');await current(4)
+ await p.keyboard.press('Tab');await p.keyboard.press('Enter');await current(5)
+ await click('#forgeTutorial')
+ await $('#forgeLesson[open]').waitFor()
+ await $('#forgeLesson').getByRole('button',{name:'3 算成本'}).click()
+ await $('#forgeLesson').getByRole('button',{name:'前往材料與帳本'}).click()
+ await current(2)
+ await $('#forgeInner').getByRole('button',{name:'重新貼裝',exact:true}).click()
+ await current(0)
+ assert.ok(await $('#forgePaste').evaluate(e=>e===document.activeElement))
+ assert.deepEqual(await plan(),saved)
+ await click('#forgeClose');await click('#forgeDesk')
+ await $('.fgPending').first().waitFor()
+ assert.equal(await $('.fgPending').count(),2)
+ assert.deepEqual(await plan(),saved)
+ await click('#forgeClose')
+ await click('[data-open="makeLesson"]')
+ await $('#forgeLesson[open]').waitFor()
+ assert.match(await $('.fgLessonStatus').textContent(),/沙誓便鞋.*0 \/ 2/)
+ await p.keyboard.press('Escape')
+ await $('#forgeLesson').waitFor({state:'hidden'})
+ assert.ok(await $('#forge').isVisible())
+ assert.deepEqual(await plan(),saved)
+ assert.deepEqual(await p.evaluate(()=>jobs.filter(a=>['price','more','watchPage','boardRates','exchangeValue'].includes(a))),[])
+ assert.deepEqual(errors,[])
+ await ctx.close()
+ console.log('PASS 8 pages in 2 groups, 4 viewports, keyboard, tutorial, paste, saved plan, offline')
+}
+;(async()=>{const b=await chromium.launch({channel:'msedge',headless:true,args:['--mute-audio']})
+ try{await run(b)}finally{await b.close()}})().catch(e=>{console.error(e);process.exitCode=1})

@@ -66,6 +66,11 @@ svg g[data-step="0"]{cursor:default}
 
 body.embedded{padding:12px 2.5vw 24px}
 .embedded h1,.embedded>small{display:none}
+.embedded[data-theme=orbit]{--a:#83e6ff;--base:#0c1930;--island:#132846;--rim:#2c486b}
+.embedded[data-theme=tide]{--a:#77eed2;--base:#06262c;--island:#0d363b;--rim:#286065}
+.embedded[data-theme=ember]{--a:#ffb379;--base:#1d1015;--island:#301922;--rim:#66383b}
+.embedded:is([data-theme=orbit],[data-theme=tide],[data-theme=ember]){background:var(--base)}
+.embedded:is([data-theme=orbit],[data-theme=tide],[data-theme=ember]) :is(nav button:not([aria-pressed=true]),#bar button,#chart,#here,#list .on){background:var(--island);border-color:var(--rim)}
 .embedded main{margin-top:10px}
 .embedded #list{max-height:calc(100dvh - 96px)}
 @media(max-width:810px){

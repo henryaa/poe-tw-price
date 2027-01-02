@@ -4,6 +4,10 @@ body[data-theme=night]{--gold:#a1c7e6;--edge:#38546e;--panel:#111d2d;background:
 body[data-theme=jade]{--gold:#98d4c2;--edge:#3e6865;--panel:#102220;background:#0b1515}
 body[data-theme=iris]{--gold:#ccb2e4;--edge:#5b4866;--panel:#211825;background:#16101b}
 body[data-theme=amber]{--gold:#f1bb87;--edge:#755943;--panel:#281d18;background:#1c1410}
+body[data-theme=artisan]{--gold:#85ddc7;--edge:#394346;--panel:#191f22;background:#0d1114}
+body[data-theme=orbit]{--gold:#83e6ff;--edge:#2c486b;--panel:#101f3a;background:#070f20}
+body[data-theme=tide]{--gold:#77eed2;--edge:#286065;--panel:#0d363b;background:#041b22}
+body[data-theme=ember]{--gold:#ffcf86;--edge:#66383b;--panel:#301922;background:#190e13}
 main{width:min(94vw,868px);margin:38px auto}
 header,.notice{display:flex;align-items:center;justify-content:space-between;gap:14px}
 h1{font-family:PMingLiU,serif;color:var(--gold);margin:4px 0;letter-spacing:.12em;font-size:34px}

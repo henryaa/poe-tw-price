@@ -1,7 +1,7 @@
 // 直接驗收台服 UI，僅載入本機資產，不向交易站送出查詢。
 const {chromium}=require('playwright'),assert=require('node:assert/strict')
 const fs=require('node:fs'),path=require('node:path')
-const root=path.resolve(__dirname,'../docs'),out=path.resolve(__dirname,'../build/forge-link')
+const root=path.resolve(__dirname,'../docs'),out=process.argv[2]||path.resolve(__dirname,'../build/forge-link')
 fs.mkdirSync(out,{recursive:true})
 async function bootsDemo(p){
  await p.locator('#finder').waitFor()
@@ -11,7 +11,7 @@ async function bootsDemo(p){
 }
 const types={html:'text/html',svg:'image/svg+xml',mjs:'text/javascript',css:'text/css',json:'application/json'}
 async function run(browser){
- const p=await browser.newPage({viewport:{width:1110,height:815},locale:'zh-TW'})
+ const p=await browser.newPage({viewport:{width:1110,height:815},locale:'zh-TW',offline:true,serviceWorkers:'block'})
  const errors=[]
  p.on('pageerror',e=>{console.log(e);errors.push(e)})
  p.setDefaultTimeout(4500)
@@ -29,6 +29,15 @@ async function run(browser){
  await p.goto('https://xingheng.test/#finder',{waitUntil:'networkidle'})
  await bootsDemo(p)
  await $('#findBudget').fill('30')
+ if(!await $('#sockets').evaluate(el=>el.open))await $('#sockets summary').click()
+ await $('#socketMin').fill('1')
+ await $('#socketMax').fill('2')
+ await $('#sockets summary').click()
+ await $('#findToForge').click()
+ await $('.fgBridge').waitFor()
+ await $('#forgeTabs [data-page="0"]').click()
+ assert.ok(await $('#forgePaste').isVisible(),'底材與目標應能離開尚未套用的匯入畫面')
+ await $('#forgeClose').click()
  await $('#findToForge').click()
  await p.getByLabel('打造底材',{exact:true}).selectOption('沙誓便鞋')
  await p.getByLabel('試算物等',{exact:true}).fill('82')
@@ -37,8 +46,13 @@ async function run(browser){
  await hit('套用打造目標')
  assert.match(await $('.fgCard').innerText(),/30%移動速度/)
  await hit('用目標找裝備')
+ await $('.fgBridge').waitFor()
+ await $('#forgeTutorial').click()
+ await hit('前往底材與目標')
+ assert.ok(await $('#forgePaste').isVisible(),'教學可返回底材與目標')
+ await hit('用目標找裝備')
  await shot('02-打造轉搜尋')
- await hit('套用至找裝備')
+ await hit('套用至裝備查詢')
  const row=$('#findRows [data-stat="explicit.stat_2250533757"]')
  assert.equal(await row.locator('input[type=number]').first().inputValue(),'30')
  assert.equal(await row.locator('select[data-edge=min]').inputValue(),'P2')
@@ -55,6 +69,8 @@ async function run(browser){
  await $('#forgeClose').click()
  await $('#findRestore').click()
  assert.equal(await $('#findBudget').inputValue(),'30')
+ assert.equal(await $('#socketMin').inputValue(),'1')
+ assert.equal(await $('#socketMax').inputValue(),'2')
  assert.equal(await $('#findRows .mod.selected').count(),3)
  await $('#clear').click()
  await $('#poe1').click()
@@ -65,7 +81,7 @@ async function run(browser){
  console.log('PASS Finder ↔ Forge and undo')
 }
 async function desktop(browser){
- const p=await browser.newPage({viewport:{width:1100,height:820},locale:'zh-TW'})
+ const p=await browser.newPage({viewport:{width:1100,height:820},locale:'zh-TW',offline:true,serviceWorkers:'block'})
  const errors=[]
  p.on('pageerror',e=>{console.log(e);errors.push(e)})
  p.setDefaultTimeout(6500)
