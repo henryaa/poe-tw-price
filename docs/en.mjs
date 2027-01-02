@@ -1749,7 +1749,7 @@ export default {
   "已核對 · 按「繼續查價」取得報價。": "Verified · Resume pricing for quotes.",
   "請先框選整個物品格。": "Select the complete grid.",
   "星衡 · 琢玉": "XingHeng · Jadecraft",
-  "下載 PDF（v2.3.0）": "Download PDF (中文, v2.3.0)",
+  "下載 PDF（v2.3.1）": "Download PDF (中文, v2.3.1)",
   "頭盔": "Helmets",
   "權杖": "Sceptres",
   "長杖": "Staves",

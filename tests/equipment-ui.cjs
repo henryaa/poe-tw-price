@@ -61,7 +61,23 @@ async function run(browser,native){
   }
   assert.ok(await $('#input').isVisible()&&await $('#findSlot').isVisible())
   assert.equal(await $('#openFinder,#closeFinder').count(),0)
+  // Chromium 在第二次點擊箭頭時，可能把兩個 summary 之間的欄位整片選取。
+  const checkFold=async id=>{
+    const header=$('#'+id+'>summary')
+    const {width,height}=await header.boundingBox()
+    await header.dblclick({position:{x:width-10,y:height/2}})
+    assert.equal(await p.evaluate(()=>window.getSelection().toString()),'',id+' 連點反白')
+    assert.ok(await $('#'+id).evaluate(el=>el.open))
+  }
+  await $('#findSlot').selectOption({label:'腰帶'})
+  await checkFold('findBases')
+  await checkFold('findTradeGroup')
+  await $('#findName').fill('測試底材')
+  await $('#findName').press('Control+a')
+  assert.equal(await $('#findName').evaluate(el=>el.value.slice(el.selectionStart,el.selectionEnd)),'測試底材')
+  await $('#findName').fill('')
   await slot('armour.boots')
+  await checkFold('sockets')
   const identification=$('#findIdentified')
   const idFilter=q=>q.filters.misc_filters?.filters?.identified?.option
   assert.deepEqual(await identification.locator('option').allTextContents(),['不限','已鑑定','未鑑定'])

@@ -172,7 +172,10 @@ a.manualLink,.manualLink a{white-space:nowrap;color:var(--gold);text-decoration:
 #choice select,#filtersLine select{padding-left:8px;padding-right:2px;font-size:13px}
 #choice>label:only-child{grid-column:1/-1}
 #filtersLine:not(.two){grid-template-columns:1.13fr 1fr .94fr;gap:8px}
+/* 避免雙擊收合箭頭時，瀏覽器連同剛展開的欄位一起選取。 */
 summary{cursor:pointer}
+summary,button[aria-expanded]{user-select:none}
+summary:focus-visible{outline:2px solid var(--jade);outline-offset:-2px}
 #advanced{margin-top:9px}
 #advanced summary,.unknown{font-size:13px;color:var(--muted)}
 #advanced[open] summary{color:var(--gold)}
