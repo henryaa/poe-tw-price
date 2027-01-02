@@ -1,4 +1,4 @@
-import {keysets,keyLabels,booleans,themeOptions,fontOptions,opacitySteps,tolerances,buffers,conflict} from './prefs-base.mjs'
+import {keysets,keyLabels,booleans,themeOptions,motionOptions,fontOptions,opacitySteps,tolerances,buffers,conflict} from './prefs-base.mjs'
 const secret=location.hash.slice(1)
 history.replaceState(null,'','/')
 const $=id=>document.getElementById(id)
@@ -79,7 +79,8 @@ function panel(title){
 }
 if(location.hostname==='127.0.0.1'&&/^[A-F0-9]{64}$/.test(secret)){
   const basic=panel('外觀和查價')
-  basic('theme','配色',themeOptions);basic('font','字級',fontOptions)
+  basic('theme','版面與配色',themeOptions);basic('font','字級',fontOptions)
+  basic('motion','版面動效',motionOptions)
   basic('tolerance','詞綴容差',tolerances.map(n=>[n,n+'%']))
   basic('buffer','台服查價間隔',buffers.map(n=>[n,n?'額外 '+n+' 秒':'依預設間隔']))
   basic('opacity','浮窗透明度',opacitySteps.map(n=>[n,n+'%']))

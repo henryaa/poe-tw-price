@@ -5,7 +5,13 @@ import {forgePool} from './forge-pool.mjs'
 
 // 延用工作台、引導、模擬與裝備查詢共用的頁面編號。
 const pages=['底材與目標','打造建議','材料與帳本','模擬與停損','賽季與工藝','巧匠引導','找半成品','花費預測']
-const primary=[0,1,7]
+const paths=[
+ ['打造',[0,1,4,5]],
+ ['估算',[6,7,3,2]]
+]
+function visit(f,page){
+ if(f.page!==page||$('forgeInner').querySelector('.fgBridge'))f.jump(page)
+}
 export function navigation(f){
  if(!$('forgeTutorial')){
   const help=btn('做裝教學',()=>tutorial(f))
@@ -14,22 +20,23 @@ export function navigation(f){
   $('forgeClose').before(help)
  }
  const bar=$('forgeTabs')
- const extra=btn('進階工具',()=>{toggle(!bar.classList.contains('expanded'))})
- extra.id='forgeTools'
- const toggle=open=>{
-  bar.classList.toggle('expanded',open)
-  extra.setAttribute('aria-expanded',open)
+ // 保留按鈕與鍵盤焦點。重算時只更新選取狀態，避免重建導覽。
+ if(!bar.childElementCount){
+  for(const [name,order] of paths){
+   const group=div('fgPath',node('span',name))
+   group.setAttribute('role','group')
+   group.setAttribute('aria-label',name)
+   for(const i of order){
+    const b=btn(pages[i],()=>visit(f,i))
+    b.dataset.page=i
+    b.setAttribute('aria-controls','forgeInner')
+    if(i===4)b.id='forgeTools'
+    group.append(b)
+   }
+   bar.append(group)
+  }
  }
- const tabs=pages.map((name,i)=>{
-  const b=btn(name,()=>f.jump(i))
-  b.setAttribute('aria-pressed',i===f.page)
-  b.dataset.page=i
-  if(!primary.includes(i))b.classList.add('fgAdvanced')
-  return b
- })
- bar.replaceChildren(...tabs,extra)
- toggle(!primary.includes(f.page))
- if(!primary.includes(f.page))extra.textContent=pages[f.page]
+ for(const b of bar.querySelectorAll('[data-page]'))b.setAttribute('aria-pressed',+b.dataset.page===f.page)
 }
 
 // 僅保留本次詞綴編輯，不回溯帳本、材料價格、預演物品或其他底材。
@@ -102,12 +109,24 @@ function lessonHint(f){
 }
 
 function tutorial(f){
- const dialog=node('dialog')
+ if($('forgeLesson'))return
+ const dialog=node('section')
  dialog.id='forgeLesson'
+ dialog.setAttribute('open','')
  dialog.setAttribute('aria-labelledby','fgLessonTitle')
  const title=node('h2','做裝教學')
  title.id='fgLessonTitle'
- const close=btn('回工作台',()=>dialog.close())
+ const hide=()=>{
+  f.dialog.removeEventListener('cancel',back)
+  f.dialog.removeEventListener('close',hide)
+  dialog.remove()
+  f.dialog.setAttribute('aria-labelledby','forgeTitle')
+  if(f.dialog.open)$('forgeTutorial')?.focus({preventScroll:true})
+ }
+ const back=e=>{e.preventDefault();hide()}
+ const close=btn('回工作台',hide)
+ close.id='forgeLessonBack'
+ const exit=btn('關閉',()=>f.dialog.close())
  const body=div('fgLessonBody'),steps=div('fgLessonSteps'),bottom=div('fgLessonNav')
  const note=txt(lessonHint(f))
  const s=f.s
@@ -117,8 +136,8 @@ function tutorial(f){
  let example=s.base==='憶念之戒'?1:0,step=0
  const captions=['選目標','保好詞','算成本','做一手','補救']
  const go=page=>{
-  dialog.close()
-  if(f.dialog.open&&f.page!==page)f.jump(page)
+  hide()
+  if(f.dialog.open)visit(f,page)
  }
  const draw=()=>{
   const [base,label,groups]=examples[example]
@@ -162,9 +181,12 @@ function tutorial(f){
   bottom.replaceChildren(prev,small('第 '+(step+1)+' 步，共 5 步'),step===4?btn('前往巧匠引導',()=>go(5),true):btn('下一步',()=>switchStep(step+1),true))
  }
  body.tabIndex=-1
- dialog.append(div('fgLessonTop',title,close),status,demo,steps,body,bottom)
- dialog.onclose=()=>dialog.remove()
- document.body.append(dialog)
+ dialog.append(div('fgLessonTop',title,close,exit),status,demo,steps,body,bottom)
+ f.dialog.setAttribute('aria-labelledby',title.id)
+ f.dialog.addEventListener('cancel',back)
+ f.dialog.addEventListener('close',hide)
+ dialog.addEventListener('paste',e=>e.stopPropagation())
+ f.dialog.append(dialog)
  draw()
- dialog.showModal()
+ close.focus({preventScroll:true})
 }

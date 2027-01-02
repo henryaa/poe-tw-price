@@ -15,7 +15,7 @@ namespace XingHeng {
     // 本機設定頁只交換白名單內的外觀、查價偏好與熱鍵，不提供檔案、角色、記錄或任意桌面操作。
     internal sealed class PreferenceBridge:IDisposable {
         static readonly HashSet<string> Shared=new HashSet<string>(Options.Fields){
-            "theme","font","tolerance","buffer","opacity","autoGame","overlay","instant","tray"
+            "theme","motion","font","tolerance","buffer","opacity","autoGame","overlay","instant","tray"
         };
         readonly HttpListener listener=new HttpListener();
         readonly string key;

@@ -110,6 +110,7 @@ function drops(box,data,state,affinity){
   }
   bar.oninput=draw
   draw()
+  return {query,source:group,category,draw}
 }
 function card(a){
   const body=div('cxCard'),steps=node('ol')
@@ -329,7 +330,8 @@ export function installCodex(state,gear){
   document.body.append(dialog)
   sync()
   hints(state)
-  async function start(){
+  return start
+  async function start(page=0){
     if(state().game!==2)return
     const heading=div('heading'),title=node('h2',tr('掉落與天賦','Drops & passives'))
     title.id='cxHeading'
@@ -349,12 +351,30 @@ export function installCodex(state,gear){
         labels.push(tr('高價掉落','Valuable drops'))
         views.push(b=>valuables(b,extended,state,snapshot,prices))
       }
+      const filtersByTab=[]
+      let current
       function choose(i){
         pages.forEach((p,n)=>{
           p.hidden=n!==i
           tabs.children[n].setAttribute('aria-pressed',String(n===i))
         })
-        if(!pages[i].childElementCount)views[i](pages[i])
+        if(!pages[i].childElementCount)filtersByTab[i]=views[i](pages[i])
+        // 兩頁只共用名稱、來源與類別。機率、價位門檻和更新工作獨立。
+        if(i===0||i===3){
+          const next=filtersByTab[i]
+          if(current&&current!==next){
+            let changed=false
+            for(const key of ['query','source','category']){
+              const field=next[key],value=current[key].value
+              if(field.value===value)continue
+              field.value=value
+              if(field.value!==value)field.value=''
+              changed=true
+            }
+            if(changed)next.draw()
+          }
+          current=next
+        }
       }
       for(const [i,t] of labels.entries()){
         const b=button(t,()=>choose(i))
@@ -362,7 +382,7 @@ export function installCodex(state,gear){
         pages.push(div('cxPage'))
       }
       dialog.replaceChildren(heading,tabs,...pages)
-      choose(0)
+      choose(Number.isInteger(page)&&pages[page]?page:0)
     }catch{
       dialog.replaceChildren(heading,note(tr('圖鑑資料載入失敗。','Could not open local data.')),button(tr('重試','Retry'),start))
     }

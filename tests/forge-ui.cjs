@@ -2,12 +2,12 @@
 const {chromium}=require('playwright')
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const root=path.resolve(__dirname,'../docs'),live=false
-const output=path.resolve(__dirname,'../build','forge-check')
+const output=process.argv[2]||path.resolve(__dirname,'../build','forge-check')
 const mime={html:'text/html',svg:'image/svg+xml',mjs:'text/javascript',css:'text/css',pack:'application/octet-stream',json:'application/json'}
 fs.mkdirSync(output,{recursive:true})
 async function run(browser,native){
   const base=live?'https://henryaa.github.io/poe-tw-price/':native?'https://xingheng.local/':'https://xingheng.test/'
-  const ctx=await browser.newContext({locale:'zh-TW',viewport:{width:1110,height:815},serviceWorkers:'block'})
+  const ctx=await browser.newContext({offline:!live,locale:'zh-TW',viewport:{width:1110,height:815},serviceWorkers:'block'})
   const errors=[]
   await ctx.route('**/*',route=>{
     const url=route.request().url()
@@ -49,7 +49,7 @@ async function run(browser,native){
   const hit=async t=>p.getByRole('button',{name:t,exact:true}).last().click()
   const tab=async i=>{
    const tab=$('#forgeTabs [data-page="'+i+'"]')
-   if(!await tab.isVisible())await click('#forgeTools')
+   assert.ok(await tab.isVisible(),'天工頁面應可直接開啟 '+i)
    await tab.click()
   }
   p.on('console',m=>{if(m.type()==='error')console.log(m.text())})

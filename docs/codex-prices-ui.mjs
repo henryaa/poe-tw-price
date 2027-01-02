@@ -119,7 +119,8 @@ export function valuables(box,data,state,snapshot,extra){
  const key='codex.prices.2.'+league
  const catalog=priceCatalog(data,ctx.db),groups=new Map(data.groups.map(g=>[g.key,g]))
  const index=priceIndex(league,snapshot,extra,readSetting(key,null))
- const category=choice(tr('物品類別','Category'),[['',tr('全部類別','All categories')],...filters(catalog,english)])
+ // 共用圖鑑類別。沒有報價管道的類別也須保留，避免切頁時退回全部並誤更新無關物品。
+ const category=choice(tr('物品類別','Category'),[['',tr('全部類別','All categories')],...filters(data.items,english)])
  const minimum=node('input')
  minimum.type='number';minimum.min='0';minimum.step='any';minimum.inputMode='decimal'
  minimum.setAttribute('aria-label',tr('高價門檻（D）','Threshold (D)'))
@@ -193,7 +194,9 @@ export function valuables(box,data,state,snapshot,extra){
   list.replaceChildren()
   if(pending)list.append(note(tr('沒有已確認的高價物品。以下掛價超過門檻，樣本或匯率不足，僅列待核。','No confirmed prices. These offers exceed the threshold but need more samples or exchange rates.')))
   if(!rows.length){
-   list.append(note(!matches.length?tr('沒有符合條件的物品。','No matching items.'):
+   const unsupported=category.value&&!catalog.some(i=>inKind(i,category.value))
+   list.append(note(unsupported?tr('此類別尚未支援查價，請回「掉落圖鑑」查看來源。','Prices are unavailable for this category. See Drops for sources.'):
+    !matches.length?tr('沒有符合條件的物品。','No matching items.'):
     !checked?tr('目前缺少足夠的報價。仍可查看來源與查價。','Insufficient prices. Sources are still available.'):
     tr('此分頁沒有符合的物品，請調整門檻或查看全部。','No matches in this tab. Adjust the threshold or see all.')))
    if(matches.length&&scope!=='all')list.append(button(tr('查看全部符合物品','Show all matches'),()=>buttons[3].click()))
@@ -240,4 +243,5 @@ export function valuables(box,data,state,snapshot,extra){
  minimum.onblur=()=>{minimum.value=threshold}
  query.oninput=source.onchange=category.onchange=()=>{limit=20;draw()}
  draw()
+ return {query,source,category,draw:query.oninput}
 }

@@ -25,6 +25,7 @@ import {MarketPanel} from './market-ui.mjs'
 import {installCodex,syncDropUpdates} from './codex-ui.mjs'
 import {noteTrade,manualActivity} from './trade-pace.mjs'
 import {uniqueLens} from './unique-ui.mjs'
+import {workspace} from './workspace.mjs'
 
 const prefs=preferences()
 if(window.gearReview){
@@ -54,6 +55,7 @@ new ResizeObserver(([entry])=>{
 const navButton=$('navToggle'),navPanel=$('morePanel')
 function setNav(open,restore=false){
   navPanel.hidden=!open
+  if(open)navPanel.dispatchEvent(new Event('reveal'))
   navButton.setAttribute('aria-expanded',String(open))
   if(restore)navButton.focus({preventScroll:true})
 }
@@ -68,7 +70,7 @@ navButton.onkeydown=e=>{
   if(e.key==='ArrowDown'){
     e.preventDefault()
     setNav(true)
-    navPanel.querySelector('button:enabled:not([hidden]),a:not([hidden])')?.focus()
+    $('findTool').focus()
   }
 }
 // 動作開啟對話框時，關閉後應回到「更多」，而非已隱藏的選單項目。
@@ -88,7 +90,7 @@ const state=()=>({sheet:finder?.visible?finder.sheet:sheet,game,market,currentTe
 const league=()=>$('league').value==='*'?$('custom').value.trim():$('league').value
 const gear=new GearPanel(state)
 const network=connection(state)
-installCodex(state,gear)
+const openCodex=installCodex(state,gear)
 const lens=uniqueLens(state)
 const lab=new MarketPanel(state,gear)
 const forge=new Forge(state,gear)
@@ -265,6 +267,7 @@ async function loadGame(num){
   game=num
   network()
   $('openBoard').hidden=$('dbLogin').hidden=international||game!==2
+  $('sellerControls').hidden=international||game!==2
   $('openStarpath').hidden=game!==2;store('game',num);market=null;sheet=null;currentText=''
   syncDropUpdates(state)
   if(native)send({action:'setGame',game:num,realm:region,english})
@@ -400,6 +403,7 @@ async function onDesktop(msg){
     (copyIssues[msg.issue]||'未複製到物品。請確認游標位置及遊戲權限，或手動貼上。'):''
   const serial=++eventSerial
   if(msg.type==='item'&&forge.dialog.open&&game===2&&msg.game!==1&&forge.s){
+    $('forgeLessonBack')?.click()
     if(copyFailure){forge.changedText=' ';forge.page=0;forge.change('本次未讀到裝備，仍為上次結果。'+copyFailure,true)}
     else forge.ingest(msg.text)
     return
@@ -471,6 +475,7 @@ $('returnMain').onclick=$('boardMain').onclick=()=>{
   if(Number.isInteger(overlaySession))send({action:'returnMain',session:overlaySession})
 }
 $('toolbox').onclick=()=>utility.open()
+workspace({state,utility,journey,openCodex,setNav})
 $('help').onclick=()=>showDialog('guide')
 $('close').onclick=()=>$('guide').close()
 $('price').onclick=()=>search()
@@ -504,6 +509,8 @@ for(const num of [1,2])$('poe'+num).onclick=async()=>{
   ++eventSerial
   await switchGame(num)
 }
+// 事件綁定後才讓玩家切代，避免重新載入伺服器時先點到靜態按鈕。
+for(const num of [1,2])$('poe'+num).disabled=false
 function leagueChanged(){
   syncDropUpdates(state)
   lab.close();forge.close()

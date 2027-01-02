@@ -70,7 +70,7 @@ async function run(browser,native){
     await shot('主畫面')
   }
   await click('#forgeDesk');await $('.fgStarters').waitFor()
-  assert.equal(await $('#forgeTabs button:visible').count(),4)
+  assert.equal(await $('#forgeTabs button:visible').count(),8)
   await screen('起步')
   await $('.fgStarters button').first().click()
   assert.equal(await $('.fgPending').count(),2)
@@ -90,7 +90,7 @@ async function run(browser,native){
   assert.equal(await $('.fgPending').count(),1)
   await hit('復原')
   assert.equal(await $('.fgPending').count(),2)
-  await click('#forgeTools');await click('#forgeTabs [data-page="2"]')
+  await click('#forgeTabs [data-page="2"]')
   await click('#forgeTabs [data-page="0"]')
   assert.ok(await p.getByRole('button',{name:'復原',exact:true}).isDisabled())
   const original=await $('.fgCard').innerText()

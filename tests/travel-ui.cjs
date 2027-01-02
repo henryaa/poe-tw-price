@@ -199,6 +199,9 @@ async function inspect(browser,width,desktop){
     await get('#utilityBody .check input').nth(1).click()
     const data=read('ocr')['runeshape-rewards-02']
     await send({type:'ocr',game:2,lines:data,manualCapture:true,frame:'mock'})
+    const bookRequest=await last('exchangeValue')
+    assert.ok(bookRequest.id>=700000000)
+    await send({type:'exchangeValue',id:bookRequest.id,league:bookRequest.league})
     const request=await last('price')
     assert.ok(request.id<0)
     assert.equal(await get('#markLabels').isDisabled(),true)

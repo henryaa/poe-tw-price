@@ -1,4 +1,5 @@
 import {international} from './realm.mjs'
+import {english} from './locale.mjs'
 import {sellerBadge} from './sellers.mjs'
 import {$,amount,button,choices,conditionText,drop,go,labeled,native,node,readSetting,send,showDialog,store,toast} from './ui.mjs'
 import {locator} from './locator.mjs'
@@ -476,7 +477,8 @@ export class WatchPanel{
     extra.open=this.opened.has(w.key)
     extra.ontoggle=()=>{if(!extra.isConnected)return;if(extra.open)this.opened.add(w.key);else this.opened.delete(w.key)}
     extra.append(node('summary','條件與歷史 · '+w.history.length+' 筆'))
-    tags(extra,w.summary)
+    if(!w.summary.length&&w.lockCount!==0)extra.append(node('small',english?'Open Edit to review the saved filters.':'請開啟「調整」核對原查詢條件。'))
+    else tags(extra,w.summary)
     if(!w.paused&&native&&!international)extra.append(button('開啟官網搜尋 ↗',()=>{
       const link=watchJob(w).url
       if(link.length>18500)toast('查詢網址太長，請減少詞綴。')

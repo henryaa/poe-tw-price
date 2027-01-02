@@ -35,7 +35,7 @@ export function lockEditor(seed,trade,picker,warning,preview){
   title.textContent=tr('鎖定詞綴','Required modifiers')+'　'+draft.rows.filter(r=>r.checked).length+' / '+draft.rows.length
  }
  function summary(){
-  if(!dirty)return seed.summary
+  if(!dirty&&seed.summary?.length)return seed.summary
   return [...extraTags(query.body.query),...draft.rows.filter(r=>r.checked).map(describeLock),...draft.fixed]
  }
  function change(){
@@ -87,8 +87,10 @@ export function lockEditor(seed,trade,picker,warning,preview){
   }
  }
  render()
+ // 舊卡可能只有查詢本體。先由實際條件補預覽，玩家儲存前不動原卡與歷史。
+ if(!seed.summary?.length)preview(summary())
  return {section,apply(part){
-  if(!dirty)return {query:part,summary:seed.summary,unlocked:prior?.unlocked||[],selected:draft.rows.filter(r=>r.checked)}
+  if(!dirty)return {query:part,summary:summary(),unlocked:prior?.unlocked||[],selected:draft.rows.filter(r=>r.checked)}
   const bad=list.querySelector('input:enabled:invalid')
   if(bad){bad.focus();throw Error(tr('請檢查詞綴數值。','Check modifier values.'))}
   return {...applyLocks(part,draft),summary:summary()}

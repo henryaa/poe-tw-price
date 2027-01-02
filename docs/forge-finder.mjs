@@ -1,4 +1,4 @@
-// 找裝備只記交易條件。轉入天工時依實際底材重建單詞，合計只能作參考。
+// 裝備查詢只記交易條件。轉入天工時依實際底材重建單詞，合計只能作參考。
 import {$,button,node,toast,choices} from './ui.mjs'
 import {international} from './realm.mjs'
 import {forgePool} from './forge-pool.mjs'
@@ -37,6 +37,12 @@ export function finderGoals(goals,stats){
   rows.push({entry,min:g.min,tier:code(g),name:g.text})
  }
  return {rows,omitted}
+}
+function showTransfer(panel){
+ // 匯入與回填只是暫時覆蓋原頁，尚未套用時不應顯示原頁已選取。
+ $('forgeTabs').querySelector('[aria-pressed=true]')?.setAttribute('aria-pressed','false')
+ $('forgeInner').replaceChildren(panel)
+ $('forgeInner').scrollTop=0
 }
 function snapshot(f){
  return {market:f.market,target:f.target,bases:f.bases,custom:f.custom.slice(),lastRarity:f.lastRarity,
@@ -106,15 +112,15 @@ export function connectForge(finder,forge,results,state,showFinder){
   level.type='number';level.min=1;level.max=100
   level.value=actual?.level??filter?.min??filter?.max??(base===existing.base&&(existing.mods.length||existing.goals.length)?existing.level:84)
   select.disabled=level.disabled=!!actual
-  const rows=div('fgRows'),editor=div('fgWork fgBridge',row(head(actual?'用這件掛單預演':'從找裝備帶入'),btn('取消',()=>forge.close())),
+  const rows=div('fgRows'),editor=div('fgWork fgBridge',row(head(actual?'用這件掛單預演':'從裝備查詢帶入'),btn('取消',()=>forge.close())),
    grid(div('',small('底材'),select),div('',small('物品等級'),level)),
-   small(actual?'依掛單實物預演，不會寫入計畫或帳本。':'可調整試算物等。合計以單條一般詞對照，上限、預算及交易限制只留在找裝備。'),rows)
+   small(actual?'依掛單實物預演，不會寫入計畫或帳本。':'可調整試算物等。合計以單條一般詞對照，上限、預算及交易限制只留在裝備查詢。'),rows)
   const price=listing?.price
   const exRate=listing?.currency==='exalted'?1:listing?.currency==='divine'?(existing.prices.神聖石||forge.live.神聖石?.price):null
   const cost=Number.isFinite(price)&&price>0&&Number.isFinite(exRate)&&exRate>0?price*exRate:null
   if(actual&&price>0)editor.insertBefore(txt('掛價 '+price+' '+(({exalted:'Ex',divine:'D',chaos:'C'})[listing.currency]||listing.currency)+
    (cost?' · 試算底價 '+cost.toLocaleString('zh-TW')+' Ex':' · 缺少換算，未填入底價。')),rows)
-  $('forgeInner').replaceChildren(editor);$('forgeInner').scrollTop=0
+  showTransfer(editor)
   const render=()=>{
    const b=select.value,l=level.valueAsNumber
    rows.replaceChildren()
@@ -131,7 +137,7 @@ export function connectForge(finder,forge,results,state,showFinder){
     rows.append(div('fgMethod',small(stat.text+range+(reference?' · 單條參考':'')+(!selected?' · 請選階級':'')),field))
     picks.push(()=>items.find(m=>m.id===field.value))
    }
-   if(skip.length)rows.append(txt('只留在找裝備 · '+skip.join('、'),'fgWarn'))
+   if(skip.length)rows.append(txt('只留在裝備查詢 · '+skip.join('、'),'fgWarn'))
    const keep=b===existing.base&&l===existing.level&&!forge.changedText&&!existing.unknown.length&&!actual
    if(!actual)rows.append(small(keep?'保留實物和帳本，替換原目標。':'另開試算計畫，原計畫可用「復原上次匯入／另開」取回。'))
    const commit=()=>{
@@ -173,12 +179,12 @@ export function connectForge(finder,forge,results,state,showFinder){
    const targets=finder.index.targets.filter(t=>t.kind==='base'&&t.base===s.base)
    if(targets.length!==1)return forge.message('無法唯一對應交易底材，保留原搜尋。')
    const target=targets[0],{rows,omitted}=finderGoals(s.goals,finder.index.stats)
-   const panel=div('fgWork fgBridge',row(head('把打造目標帶去找裝備'),btn('取消',()=>forge.draw(true))),
+   const panel=div('fgWork fgBridge',row(head('把打造目標帶回裝備查詢'),btn('取消',()=>forge.draw(true))),
     txt(s.base+' · 稀有 · 未汙染'),small('依選定階級下限搜尋，同碼數值合計。交易站只比數值，請核對實際階級、來源與空位。'))
    for(const r of rows)panel.append(div('fgLine',txt(r.name),node('strong','≥ '+r.min)))
    if(omitted.length)panel.append(txt('未帶入特殊或無法精確對應的詞 · '+omitted.join('、'),'fgWarn'))
-   if(finder.target)panel.append(small('套用後可復原原搜尋。預算與上架條件可在找裝備調整。'))
-   panel.append(btn(rows.length?'套用至找裝備':'只搜尋此底材',()=>{
+   if(finder.target)panel.append(small('套用後可復原原搜尋。預算與上架條件可在裝備查詢調整。'))
+   panel.append(btn(rows.length?'套用至裝備查詢':'只搜尋此底材',()=>{
     if(!contextOK(ctx)||forge.s!==s)return
     saved=finder.target?snapshot(finder):null
     const values=['rare','','','false','','available','']
@@ -192,7 +198,7 @@ export function connectForge(finder,forge,results,state,showFinder){
     }
     forge.close();showFinder();sync()
    },true))
-   $('forgeInner').replaceChildren(panel);$('forgeInner').scrollTop=0
+   showTransfer(panel)
   }catch(e){forge.message(e.message)}
  }
 }

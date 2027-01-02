@@ -55,6 +55,18 @@ async function run(browser,desktop=false){
   await shot('dannig')
   await page.locator('select').first().selectOption('')
   const gem=page.locator('select').nth(1)
+  for(const kind of ['relic','tablet']){
+   await gem.selectOption(kind)
+   const count=await page.locator('.cxSummary').innerText()
+   assert.ok(await page.locator('.cxLine').count()>0)
+   await $('#codex .cxTabs button').nth(3).click()
+   assert.equal(await page.locator('select').first().inputValue(),kind)
+   assert.match(await page.locator('.cxList').innerText(),/尚未支援查價/)
+   assert.equal(await page.locator('.cxUnique,.cxBar button:visible').count(),0)
+   await $('#codex .cxTabs button').first().click()
+   assert.equal(await gem.inputValue(),kind)
+   assert.equal(await page.locator('.cxSummary').innerText(),count)
+  }
   await gem.selectOption('lineage')
   assert.match(await page.locator('.cxSummary').innerText(),/^88 /)
   if(process.env.CHECK_DROP_ICONS==='1')await p.waitForFunction(()=>[...document.querySelectorAll('.cxLine img')].filter(img=>img.naturalWidth>0).length>=4)
@@ -63,6 +75,8 @@ async function run(browser,desktop=false){
   assert.match(await page.locator('.cxLine').innerText(),/墮落先知/)
   await gem.selectOption('')
   await $('#codex .cxTabs button').nth(3).click()
+  assert.equal(await page.locator('input[type=search]').inputValue(),'沃拉娜的圍攻')
+  await page.locator('input[type=search]').fill('')
   await page.locator('.cxUnique').first().waitFor()
   if(desktop){
    const last=action=>p.evaluate(a=>window.jobs.filter(j=>j.action===a).at(-1),action)

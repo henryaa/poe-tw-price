@@ -71,35 +71,23 @@ export class Utilities{
     showDialog('utility')
     $('utility').scrollTop=0
   }
+  savedShortcuts(leave){
+    return [
+      ...this.atlas.books.map(b=>[b.title,'複製書籤　'+(b.folder||'未分類'),()=>copyText(b.text)]),
+      ...this.watch.rows.filter(w=>w.game===this.state().game).map(w=>[w.title,'追價　'+w.league,leave(()=>{
+        this.watch.show()
+        const card=Array.from(document.querySelectorAll('.watchCard')).find(c=>c.dataset.key===w.key)
+        if(card){card.scrollIntoView({block:'center'});card.classList.add('fromQuick')}
+      })])
+    ]
+  }
   quick(){
     const find=field('quickFind','search','搜尋功能、書籤或追價名稱')
     find.setAttribute('aria-label','搜尋功能、書籤或追價名稱');find.maxLength=100
     find.autocomplete='off'
     const list=node('div','','quickItems')
-    const {prefs}=this.state()
     const leave=run=>()=>{$('utility').close();run()}
-    const options=[
-      ['章節助手','路線 · 頭目 · 傳送點',leave(()=>this.journey.open()),prefs.journey],
-      ['計時器','分段 · 碼表 · 倒數',leave(()=>this.journey.open('time')),prefs.split],
-      ['流派計畫','選擇寶石與角色等級',leave(()=>this.journey.open('plan'))],
-      ['換裝驗算','現裝 · 靈鑑 · PoB 2',leave(()=>$('compareGear').click())],
-      ['裝備追價',international?'儲存條件與官網搜尋':'查目前行情與定位購買',leave(()=>this.watch.show())],
-      ...(!international?[['做裝教學','天工 · 選詞、保詞、成本與補救',leave(()=>this.craftingLesson())]]:[]),
-      ['整頁掃價','商店 · 祭祀 · 價格排序',leave(()=>$('openBoard').click()),prefs.board],
-      ['畫面辨識','靈魂之井 · 符文塑形',()=>this.open('ocr'),prefs.scan],
-      ['倉庫搜尋','產生正則與儲存關鍵字',()=>this.open('search')],
-      ['管理書籤','地圖詞綴檢查',()=>this.open('bookmarks')],
-      ['速查圖','匯入及釘選圖片',()=>this.open('referenceTab')],
-      ['常用指令','複製聊天指令',()=>this.open('commands')],
-      ['編年史登入','更新公開角色',leave(()=>$('dbLogin').click())],
-      ['設定','快捷鍵 · 外觀 · 更新',leave(()=>$('prefs').click())],
-      ...this.atlas.books.map(b=>[b.title,'複製書籤　'+(b.folder||'未分類'),()=>copyText(b.text)]),
-      ...this.watch.rows.filter(w=>w.game===2).map(w=>[w.title,'追價　'+w.league,leave(()=>{
-        this.watch.show()
-        const card=Array.from(document.querySelectorAll('.watchCard')).find(c=>c.dataset.key===w.key)
-        if(card){card.scrollIntoView({block:'center'});card.classList.add('fromQuick')}
-      })])
-    ].filter(([name])=>!international||!['整頁掃價','編年史登入'].includes(name))
+    const options=[...this.shortcutRows(leave),...this.savedShortcuts(leave)]
     let selected=0
     const highlight=at=>{
       const buttons=[...list.querySelectorAll('button')]
@@ -111,8 +99,8 @@ export class Utilities{
     const draw=()=>{
       const q=find.value.toLowerCase().trim()
       list.replaceChildren()
-      for(const [title,hint,run,shortcut] of options){
-        if(q&&!(title+' '+hint+' '+(shortcut||'')).toLowerCase().includes(q))continue
+      for(const [title,hint,run,shortcut,keywords=''] of options){
+        if(q&&!(title+' '+hint+' '+(shortcut||'')+' '+keywords).toLowerCase().includes(q))continue
         const b=button('',run,'quickOption')
         b.append(node('strong',title),node('small',hint))
         if(shortcut&&native)b.append(node('kbd',shortcut))
