@@ -95,7 +95,7 @@ function drops(box,data,state,affinity){
         if(i.en==="Pale Sovereign's Demand")left.append(button(tr('查看親和','Affinities'),affinity))
         right.append(node('b',tr(...probability[i.mode])+(i.rate==null?'':' '+i.rate+'%'),i.mode==='unknown'?'cxNote':'cxRate'),
           node('div',g?tr(g.tw,g.en):tr('世界掉落','World drop')))
-        if(i.source)right.append(note(i.source))
+        if(i.source)right.append(note(tr(i.source,i.sourceEn||i.source)))
         line.append(left,right)
         list.append(line)
         shown++

@@ -3,6 +3,7 @@ import {sellerBadge} from './sellers.mjs'
 import {$,amount,button,choices,conditionText,drop,go,labeled,native,node,readSetting,send,showDialog,store,toast} from './ui.mjs'
 import {locator} from './locator.mjs'
 import {listingRanges} from './equipment.mjs'
+import {lockEditor} from './watch-lock-ui.mjs'
 import {liveBatch,makeWatch,matchingOffers,needsWatchName,pushSample,repairWatchName,restoreWatch,snapshot,watchCoins,watchJob,watchTarget,watchUnit} from './watch.mjs'
 
 const key='watches.v1'
@@ -33,7 +34,8 @@ function scope(w){
 }
 
 export class WatchPanel{
-  constructor(state,query,results){
+  constructor(state,query,results,picker,marketFor){
+    this.picker=picker;this.marketFor=marketFor
     this.state=state;this.query=query;this.results=results
     this.host=$('watchHost')
     const stored=readSetting(key,[])
@@ -81,7 +83,14 @@ export class WatchPanel{
     if(store(key)!==encoded){toast('追價清單儲存失敗，請檢查本機空間。');return false}
     this.rows=rows;this.badge();return true
   }
-  fromRow(row){
+  fromRow(row,watch){
+    if(watch)return button('從這筆掛單調整追價詞綴',()=>{
+      const w=this.rows.find(r=>r.key===watch.key)
+      if(!w)return
+      $('detail').close()
+      if(!$('watches').open)this.show()
+      this.edit({...w,prior:w,query:{...w,op:'search'},item:row.item})
+    },'secondary followRow')
     if(!row.item||this.results.query?.op!=='search')return null
     return button('追蹤這件裝備的行情',()=>{$('detail').close();this.start(row)},'secondary followRow')
   }
@@ -102,10 +111,17 @@ export class WatchPanel{
       const summary=source.trial?['試查 · '+source.trial.label]:sheet.finder?sheet.summary:keptConditions()
       const label=query.body.query.name||(row?candidate:parts?sheet.category:sheet.base||candidate)
       this.edit({query,parts,title:label,category:sheet.category,coin,limit:row?.price||(sheet.finder?price?.max:null)||'',summary,
-        base:base||(!query.body.query.type?sheet.base:''),preferBase:!!row})
+        base:base||(!query.body.query.type?sheet.base:''),preferBase:!!row,item:row?.item})
     }catch(e){toast(e.message)}
   }
-  edit(seed){
+  async edit(seed){
+    const request=this.editToken={}
+    let market=this.state().market
+    if(!market||market.game!==seed.query.game){
+      try{market=await this.marketFor(seed.query.game)}
+      catch{toast('無法載入此遊戲的詞綴資料。');return}
+      if(this.editToken!==request||!$('watches').open)return
+    }
     this.view='edit'
     const {query,prior}=seed
     const name=node('input');name.maxLength=64;name.id='watchName';name.value=seed.title.slice(0,64)
@@ -118,18 +134,27 @@ export class WatchPanel{
     const parts=seed.parts
     label.append(node('strong',parts?'分開儲存 '+parts.length+' 張追價卡':scope({...query,category:seed.category})))
     if(parts)tags(label,parts.map(p=>p.body.query.type))
-    tags(label,seed.summary)
+    const preview=rows=>{
+      label.querySelector('.watchPreview')?.remove()
+      const wrap=node('div','','watchPreview')
+      tags(wrap,rows);label.append(wrap)
+    }
+    preview(seed.summary)
     const selectBase=!international&&!!seed.base&&!query.body.query.type
     const pick=drop('watchBase',[['','沿用目前同類條件'],[seed.base||'','限定底材 · '+seed.base]],seed.preferBase?seed.base:'')
     const warning=node('small','','bad')
-    const buttons=node('div','','flex')
+    warning.setAttribute('role','alert')
+    const locks=lockEditor(seed,market.db.trade,this.picker,warning,preview)
+    const buttons=node('div','','flex watchSave')
     const save=()=>{
       try{
         const items=(parts||[query]).map(part=>{
           const base=part.body.query.type
           const title=parts?[name.value.trim(),base].filter(Boolean).join(' · '):name.value
-          const item=makeWatch(part,{title,category:seed.category,limit:limit.value,coin:coin.value,
-            summary:seed.summary,exactBase:selectBase?pick.value:'',prior})
+          const locked=locks.apply(part)
+          const item=makeWatch(locked.query,{title,category:seed.category,limit:limit.value,coin:coin.value,
+            summary:locked.summary,unlocked:locked.unlocked,exactBase:selectBase?pick.value:'',prior})
+          item.lockCount=locked.selected.length
           if(this.rows.some(r=>r.key!==item.key&&r.game===item.game&&r.league===item.league&&r.coin===item.coin&&r.limit===item.limit&&JSON.stringify(r.body)===JSON.stringify(item.body)))throw Error((parts?base+' · ':'')+'這組條件和預算已經在追價清單。')
           return item
         })
@@ -139,17 +164,18 @@ export class WatchPanel{
         if(!this.write(next))return
         if(prior)this.stop(item.key)
         this.show()
-      }catch(e){warning.textContent=e.message}
+      }catch(e){warning.textContent=e.message;warning.scrollIntoView({block:'nearest'})}
     }
     buttons.append(button(prior?'儲存變更':'儲存追價',save,'primary'),button('返回清單',()=>this.show(),'secondary'))
     this.host.replaceChildren(node('h3',prior?'調整追價':'新增追價'),labeled(parts?'追價名稱（自動加上各底材）':'追價名稱（只改標題）',name),group)
     if(selectBase)this.host.append(labeled('搜尋範圍',pick))
-    this.host.append(label,node('small','沿用查價頁已勾選的條件，固定單一通貨。稀有物品依條件追蹤，不綁定單一賣家。'),
-      node('small',prior?'調整後請重新啟動官網即時搜尋。更換通貨會另計紀錄。':'先儲存，再從清單啟動即時搜尋。條件與價格歷史只留在此裝置。'),warning,buttons)
+    this.host.append(label,locks.section,
+      node('small',prior?'變更詞綴條件或通貨會另計歷史。儲存後請重新啟動即時追價。':'先儲存，再從清單啟動即時搜尋。條件與價格歷史只留在此裝置。'),warning,buttons)
     if(listingRanges(query).length)buttons.before(node('small','官網即時提醒依交易站數值，可能含品質加成。Windows 行情會再核對裝備目前的面板。'))
     showDialog('watches');$('watches').scrollTop=0
   }
   show(){
+    this.editToken=null
     this.view='list'
     this.render()
     showDialog('watches')
@@ -392,6 +418,7 @@ export class WatchPanel{
     title.append(watchName,node('strong','≤ '+price(w.limit,w.coin),'watchPrice'))
     const head=node('small',scope(w))
     box.append(title,head)
+    if(w.lockCount)box.append(node('small','鎖定詞綴 · '+w.lockCount+' 條','watchLockBadge'))
     const page=this.pages.get(w.key),pending=this.job?.key===w.key
     const latest=w.history[0],notice=this.notices.get(w.key)
     if(w.paused)box.append(node('div','已暫停','wait'))

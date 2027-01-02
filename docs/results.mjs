@@ -525,7 +525,7 @@ export class Results {
     $('detailPrice').textContent=amount(row.price)+' '+coin(row.currency,this.getState().db)
     const locate=locator(row.locate)
     const action=this.gear?.listing(row.item,$('detailPrice').textContent,row.locate,watch)
-    const follow=watch?null:this.watch?.fromRow(row)
+    const follow=this.watch?.fromRow(row,watch)
     const where=watch?node('small','PoE '+watch.game+' · '+watch.league+' · '+watch.title,'watchedScope'):null
     const books=listingBooks(row.item,watch?.game||this.query?.game)
     const trial=!watch&&this.forgeButton?.(row,this.query)

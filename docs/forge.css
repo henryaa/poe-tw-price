@@ -246,3 +246,54 @@
  #forge .fgRanks b{min-width:1.7em}
  #forge .fgRanks button{font-size:13px;min-height:39px}
 }
+
+/* 教學獨立於工作台頁籤，保留底下的計畫與編輯位置。 */
+#forge #forgeTutorial{margin-left:auto;flex:none;padding:5px 12px;color:var(--gold);background:#cd9a3920;border-color:#caa46a80;font-weight:700}
+#forge #forgeClose{margin-left:4px}
+#forgeLesson{width:min(670px,96vw);max-width:96vw;max-height:94dvh;padding:0;border-radius:12px;background:var(--panel);color:var(--paper);border:1px solid var(--border);margin:auto;line-height:1.6}
+#forgeLesson[open]{display:flex;flex-direction:column;overflow:hidden}
+#forgeLesson::backdrop{background:#080904aa;backdrop-filter:blur(3px)}
+#forgeLesson :is(h2,h3,p){margin:0;line-height:1.65;overflow-wrap:anywhere}
+#forgeLesson h2{color:var(--gold);font-size:20px;letter-spacing:.07em}
+#forgeLesson h3{font-size:19px;color:var(--paper)}
+#forgeLesson p{font-size:15px;color:var(--paper)}
+#forgeLesson small{color:var(--muted);font-size:13px}
+#forgeLesson .fgLessonTop,#forgeLesson .fgLessonNav,#forgeLesson .fgLessonPick,#forgeLesson .fgLessonGo{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.fgLessonTop,.fgLessonNav{justify-content:space-between;padding:12px 22px;background:var(--field)}
+.fgLessonTop{border-bottom:1px solid var(--border)}
+.fgLessonNav{border-top:1px solid var(--border)}
+.fgLessonStatus{margin:16px 22px 0;padding:10px 14px;border-left:3px solid var(--jade,#90d5b5);background:#64d9ae0e;max-height:18dvh;overflow:auto}
+.fgLessonStatus b{color:var(--jade,#90d5b5)}
+#forgeLesson .fgLessonStatus p{font-size:14px;line-height:1.5;margin-top:3px}
+.fgLessonPick{padding:14px 22px}
+.fgLessonSteps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding-inline:22px;border-bottom:1px solid var(--border)}
+#forgeLesson .fgLessonSteps button{padding:9px 0;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:var(--muted)}
+#forgeLesson [aria-pressed=true]{background:#dbac5421;color:var(--gold);border-color:var(--gold);font-weight:700}
+#forgeLesson .fgLessonSteps button[aria-pressed=true]{background:linear-gradient(transparent,#dba85e22);border-color:var(--gold);color:var(--gold)}
+.fgLessonBody{display:grid;gap:13px;padding:16px 22px 20px;overflow:auto;overscroll-behavior:contain;outline:none}
+.fgLessonItem{display:flex;flex-wrap:wrap;align-items:center;gap:3px 18px;padding:11px 15px;border:1px solid var(--border);background:var(--field);border-radius:6px}
+.fgLessonItem b{width:100%;color:var(--gold)}
+#forgeLesson .fgLessonNav button:disabled{opacity:.45}
+@media(max-width:520px){
+ #forge #forgeTutorial{font-size:13px;padding:5px 8px}
+ #forgeLesson .fgLessonTop,#forgeLesson .fgLessonNav,#forgeLesson .fgLessonPick{padding:9px 12px;gap:6px}
+ .fgLessonStatus{margin:10px 12px 0;padding:8px 10px}
+ .fgLessonSteps{padding:0 5px}
+ .fgLessonBody{padding:12px;gap:10px}
+ #forgeLesson button{font-size:13px;padding:7px 9px}
+ #forgeLesson .fgLessonSteps button{font-size:12px}
+ #forgeLesson h3{font-size:17px}
+ #forgeLesson small{font-size:12px}
+}
+@media(max-width:520px) and (max-height:720px){
+ #forgeLesson{max-height:98dvh}
+ #forgeLesson .fgLessonTop,#forgeLesson .fgLessonNav,#forgeLesson .fgLessonPick{padding-block:6px}
+ #forgeLesson .fgLessonBody{padding-block:8px;gap:8px}
+ #forgeLesson p{font-size:14px;line-height:1.5}
+ #forgeLesson .fgLessonItem{padding:6px 10px;gap:2px 10px}
+ #forgeLesson .fgLessonGo{gap:5px}
+}
+@media(max-height:560px){
+ #forgeLesson[open]{display:block;overflow:auto}
+ .fgLessonStatus{max-height:none}
+}

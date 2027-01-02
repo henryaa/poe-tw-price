@@ -107,7 +107,7 @@ connectForge(finder,forge,results,state,()=>{
 })
 const currentQuery=()=>finder.visible?finder.query(league()):panel.query(league())
 results.currentQuery=currentQuery
-const watch=new WatchPanel(state,currentQuery,results)
+const watch=new WatchPanel(state,currentQuery,results,panel.picker,game=>pending[game]??=openMarket(game,undefined,region))
 results.watch=watch
 function changeRegion(){
   try{
@@ -129,6 +129,10 @@ $('changeConfirm').onclick=changeRegion
 const utility=new Utilities(state,(text,query=false,hit)=>{parse(text,true,{hit});if(query&&sheet)search()})
 utility.journey=journey
 utility.watch=watch
+utility.craftingLesson=async()=>{
+  await forge.open()
+  if(forge.dialog.open&&forge.s&&$('forgeInner').childElementCount)$('forgeTutorial')?.click()
+}
 const entryFields=document.querySelector('.entryFields')
 function showMode(searching){
   finder.visible=searching
@@ -167,8 +171,6 @@ $('togglePaste').onclick=()=>{
   if(editing)$('input').select()
   syncEntry()
 }
-$('findBoots').onclick=()=>finder.example('armour.boots')
-$('findRing').onclick=()=>finder.example('accessory.ring')
 function setLeagues(){
   const list=international?globalLeagues[game]:live[game]||leagues[game]
   const selected=userLeagues[game]||store('league'+game)||list[0]

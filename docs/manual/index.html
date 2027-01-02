@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="description" content="星衡 v2.2.5 台服與國際服圖解手冊。琢玉收錄裝備查詢、鑑定狀態篩選、冷卻與續查、天工工作台、圖示辨識傳奇、工藝權重、掛單預演、高價掉落及通貨分時中位數。從換界石、碑牌、品質、正則方案、掉落圖鑑、天賦乘區、傳奇跨服比價、T 級上下限、底材多選、快查浮窗拖曳、商店與祭祀整頁掃價、裝備查詢、物品查價、T 級、定位與追價，到換裝攻防、PoB 2、靈鑑匯入和二代旅程。">
+<meta name="description" content="星衡 v2.2.6 台服與國際服圖解手冊。琢玉收錄追價鎖定詞綴、做裝教學、限定來源、裝備查詢、鑑定狀態篩選、冷卻與續查、天工工作台、圖示辨識傳奇、工藝權重、掛單預演、高價掉落及通貨分時中位數。從換界石、碑牌、品質、正則方案、掉落圖鑑、天賦乘區、傳奇跨服比價、T 級上下限、底材多選、快查浮窗拖曳、商店與祭祀整頁掃價、裝備查詢、物品查價、T 級、定位與追價，到換裝攻防、PoB 2、靈鑑匯入和二代旅程。">
 <meta name="theme-color" content="#1b1916">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none'">
-<title>星衡使用手冊 · 琢玉 v2.2.5</title>
+<title>星衡使用手冊 · 琢玉 v2.2.6</title>
 <link rel="icon" href="../mark.svg">
 <link rel="stylesheet" href="manual.css">
 <script src="manual.js" defer></script>
@@ -15,7 +15,7 @@
 <a class="skip" href="#start">跳至使用手冊</a>
 <div class="shell">
 <aside class="rail">
-<header><a href="#start" class="brand"><img src="../mark.svg" width="37" height="37" alt="">星衡<span>使用手冊</span></a><small>琢玉　／　v2.2.5</small></header>
+<header><a href="#start" class="brand"><img src="../mark.svg" width="37" height="37" alt="">星衡<span>使用手冊</span></a><small>琢玉　／　v2.2.6</small></header>
 <nav class="side" aria-label="快速切換章節"><a href="#start"><span>01</span>快速入門</a>
 <a href="#install"><span>02</span>安裝與啟動</a>
 <a href="#price"><span>03</span>台服查價</a>
@@ -59,8 +59,10 @@
 <a href="#valuables"><span>41</span>高價掉落</a>
 <a href="#exchange"><span>42</span>通貨分時中位數</a>
 <a href="#unique"><span>43</span>圖示辨識傳奇</a>
-<a href="#cooldown"><span>44</span>查價冷卻與續查</a></nav>
-<div class="go"><a href="https://henryaa.github.io/poe-tw-price/">開啟查價器</a><a class="download" href="https://github.com/henryaa/poe-tw-price/releases/download/v2.2.5/XingHeng-Manual-v2.2.5.pdf">下載 v2.2.5 PDF</a></div>
+<a href="#cooldown"><span>44</span>查價冷卻與續查</a>
+<a href="#watch-lock"><span>45</span>追價鎖定詞綴</a>
+<a href="#tutorial"><span>46</span>做裝教學</a></nav>
+<div class="go"><a href="https://henryaa.github.io/poe-tw-price/">開啟查價器</a><a class="download" href="https://github.com/henryaa/poe-tw-price/releases/download/v2.2.6/XingHeng-Manual-v2.2.6.pdf">下載 v2.2.6 PDF</a></div>
 </aside>
 <header class="compact"><a class="emblem" href="#start" aria-label="回手冊目錄"><img width="30" height="30" src="../mark.svg" alt=""></a>
 <label><select id="jump" aria-label="切換手冊章節">
@@ -108,15 +110,17 @@
 <option value="exchange">42　通貨分時中位數</option>
 <option value="unique">43　圖示辨識傳奇</option>
 <option value="cooldown">44　查價冷卻與續查</option>
+<option value="watch-lock">45　追價鎖定詞綴</option>
+<option value="tutorial">46　做裝教學</option>
 </select></label>
-<a class="download" href="https://github.com/henryaa/poe-tw-price/releases/download/v2.2.5/XingHeng-Manual-v2.2.5.pdf" aria-label="下載 PDF 使用手冊">PDF ↓</a></header>
+<a class="download" href="https://github.com/henryaa/poe-tw-price/releases/download/v2.2.6/XingHeng-Manual-v2.2.6.pdf" aria-label="下載 PDF 使用手冊">PDF ↓</a></header>
 <main>
 <section class="sheet" id="start" aria-label="星衡使用手冊">
 <div class="pagebar"><span>星衡　／　查價器</span><span>PoE 1・PoE 2</span></div>
 <div class="mast">
 <div><div class="eyebrow">流亡黯道 1 &amp; 2　／　台服與國際服</div>
 <h1><b>星衡</b>使用手冊</h1>
-<p>琢玉　·　v2.2.5　·　2027/01/02</p></div>
+<p>琢玉　·　v2.2.6　·　2027/01/02</p></div>
 <img src="../compass.svg" alt="" width="360" height="210">
 </div>
 <div class="firstGuide">
@@ -170,26 +174,28 @@
 <a href="#valuables"><span>41</span>高價掉落</a>
 <a href="#exchange"><span>42</span>通貨分時中位數</a>
 <a href="#unique"><span>43</span>圖示辨識傳奇</a>
-<a href="#cooldown"><span>44</span>查價冷卻與續查</a></nav></div>
+<a href="#cooldown"><span>44</span>查價冷卻與續查</a>
+<a href="#watch-lock"><span>45</span>追價鎖定詞綴</a>
+<a href="#tutorial"><span>46</span>做裝教學</a></nav></div>
 <div class="startLinks">
 <a href="https://henryaa.github.io/poe-tw-price/">開啟網頁版</a><a href="https://github.com/henryaa/poe-tw-price/releases/latest">下載 Windows 版</a><a href="https://github.com/henryaa/poe-tw-price">GitHub 專案</a>
 </div>
 <p class="fine">部分圖例採用可選的「琢玉」主題，升級會保留原配色。範例價格僅供說明。星衡是非官方玩家工具，與 Grinding Gear Games 無關，亦未獲其背書。</p>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>01 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>01 / 46</b></div>
 </section>
 <section class="sheet" id="install" aria-label="選擇版本，開始使用">
 <div class="pagebar"><span>星衡　／　入門</span><span>一代與二代</span></div>
 <div class="chapter"><span aria-hidden="true">02</span><h2>選擇版本，開始使用</h2></div>
 <p class="lead">手機可用<a href="https://henryaa.github.io/poe-tw-price/">網頁版</a>。需要遊戲熱鍵、內建報價與旅程卡，請用 Windows 版。</p>
-<figure class="first wide"><button class="zoom" type="button" aria-label="放大圖片，裝備查詢的物品輸入框、常用部位與試用搭配"><img width="1260" height="780" src="img/first.png" alt="裝備查詢的物品輸入框、常用部位與試用搭配"></button><figcaption>選好遊戲、伺服器和聯盟。按「稀有」看範例，或直接選部位。在「掛單行情」開啟<a href="#unique">辨識傳奇</a>。</figcaption></figure><table class="versions"><thead><tr><th scope="col">版本</th><th scope="col">開始方式</th><th scope="col">適合的用法</th></tr></thead><tbody><tr><th scope="row"><a href="https://henryaa.github.io/poe-tw-price/">網頁版</a></th><td>開啟網頁，免安裝。</td><td>貼物品文字，在官網看結果。</td></tr><tr><th scope="row"><a href="https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-Setup-x64.exe">安裝版</a></th><td>選擇位置，可建立開始選單捷徑。</td><td>固定在同一台電腦使用。</td></tr><tr><th scope="row"><a href="https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-win-x64.zip">免安裝版</a></th><td>完整解壓後執行 <code>XingHeng.exe</code>。</td><td>自行管理程式資料夾。</td></tr></tbody></table><div class="part"><h3>Windows 版需要哪些元件？</h3><p>適用於 Windows 10／11 x64。需有 .NET Framework 4.8 和 <a href="https://developer.microsoft.com/microsoft-edge/webview2/">Microsoft Edge WebView2 Runtime</a>。免安裝版請保留同一資料夾裡的三個 DLL。兩個 Windows 版本的功能相同。</p></div><div class="part"><h3>手動更新前請先完全退出</h3><p>從<a href="https://github.com/henryaa/poe-tw-price/releases/latest">發行頁</a>下載。若星衡仍在後台，右鍵點系統匣圖示，選「結束星衡」。安裝版會另建 <code>XingHeng\v2.2.5</code>。免安裝版請解到新資料夾。在「更多 → 設定」核對版號。</p></div><aside class="callout "><h3>第一次使用</h3><p>聯盟清單沒有你要的選項時，選「自訂聯盟…」，照交易站輸入完整名稱。桌面與網頁的設定各自保存。遇到下載警告先看<a href="#faq">安全與排錯</a>。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>02 / 44</b></div>
+<figure class="first wide"><button class="zoom" type="button" aria-label="放大圖片，裝備查詢的物品輸入框與常用部位"><img width="1260" height="780" src="img/first.png" alt="裝備查詢的物品輸入框與常用部位"></button><figcaption>選好遊戲、伺服器和聯盟。按「稀有」看範例，或直接選部位。在「掛單行情」開啟<a href="#unique">辨識傳奇</a>。</figcaption></figure><table class="versions"><thead><tr><th scope="col">版本</th><th scope="col">開始方式</th><th scope="col">適合的用法</th></tr></thead><tbody><tr><th scope="row"><a href="https://henryaa.github.io/poe-tw-price/">網頁版</a></th><td>開啟網頁，免安裝。</td><td>貼物品文字，在官網看結果。</td></tr><tr><th scope="row"><a href="https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-Setup-x64.exe">安裝版</a></th><td>選擇位置，可建立開始選單捷徑。</td><td>固定在同一台電腦使用。</td></tr><tr><th scope="row"><a href="https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-win-x64.zip">免安裝版</a></th><td>完整解壓後執行 <code>XingHeng.exe</code>。</td><td>自行管理程式資料夾。</td></tr></tbody></table><div class="part"><h3>Windows 版需要哪些元件？</h3><p>適用於 Windows 10／11 x64。需有 .NET Framework 4.8 和 <a href="https://developer.microsoft.com/microsoft-edge/webview2/">Microsoft Edge WebView2 Runtime</a>。免安裝版請保留同一資料夾裡的三個 DLL。兩個 Windows 版本的功能相同。</p></div><div class="part"><h3>手動更新前請先完全退出</h3><p>從<a href="https://github.com/henryaa/poe-tw-price/releases/latest">發行頁</a>下載。若星衡仍在後台，右鍵點系統匣圖示，選「結束星衡」。安裝版會另建 <code>XingHeng\v2.2.6</code>。免安裝版請解到新資料夾。在「更多 → 設定」核對版號。</p></div><aside class="callout "><h3>第一次使用</h3><p>聯盟清單沒有你要的選項時，選「自訂聯盟…」，照交易站輸入完整名稱。桌面與網頁的設定各自保存。遇到下載警告先看<a href="#faq">安全與排錯</a>。</p></aside>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>02 / 46</b></div>
 </section>
 <section class="sheet" id="price" aria-label="查第一件裝備">
 <div class="pagebar"><span>星衡　／　查價</span><span>一代與二代</span></div>
 <div class="chapter"><span aria-hidden="true">03</span><h2>查第一件裝備</h2></div>
-<p class="lead">主視窗同步顯示遊戲浮窗。按「回主窗」接手，收起後查詢仍會繼續。<a href="https://github.com/henryaa/poe-tw-price/blob/v2.2.5/preview/sync-mobile.png">看操作圖</a></p>
+<p class="lead">主視窗同步顯示遊戲浮窗。按「回主窗」接手，收起後查詢仍會繼續。<a href="https://github.com/henryaa/poe-tw-price/blob/v2.2.6/preview/sync-mobile.png">看操作圖</a></p>
 <div class="duo "><div class="stack"><div class="part"><h3>在遊戲裡快速查價</h3><p>等物品說明出現，按 <kbd>Ctrl + D</kbd> 快查，拖頂端移動，拉四邊或四角縮放。按 <kbd>Ctrl + Alt + D</kbd> 鎖定浮窗。</p></div></div><div class="stack"><div class="part"><h3>輸入傳奇名或貼物品</h3><p>遊戲中按 <kbd>Ctrl + C</kbd>，二代建議用 <kbd>Ctrl + Alt + C</kbd>。只輸入傳奇名可查所有底材，貼完整物品可限定版本。</p></div></div></div><figure class="ring market wide"><button class="zoom" type="button" aria-label="放大圖片，藍玉戒指查價範例，神聖石分頁顯示八位賣家的樣本"><img width="1110" height="815" src="img/ring.png" alt="藍玉戒指查價範例，神聖石分頁顯示八位賣家的樣本"></button><figcaption>掛單示意。現在可展開「交易條件」調整稀有度、預算與通貨。<a href="img/pasted.png">看貼上裝備後的新介面</a></figcaption></figure><dl class="numbers"><div><dt>本次樣本</dt><dd>8 位</dd><dd>以神聖石開價</dd></div><div><dt>最低價</dt><dd>1 神聖石</dd><dd>這批最便宜的掛單</dd></div><div><dt>中位數</dt><dd>1 神聖石</dd><dd>第 4、5 筆的平均值</dd></div></dl><p>按「再看 10 筆」，星衡會在目前通貨分頁補滿 10 位符合條件的新賣家。同一人只取最低單價。最多檢查前 100 筆，剩餘不足時顯示實際新增數。</p><p class="fine">查二代通貨時，上方另列當季普通聯盟的成交參考、時段與成交量。下方是賣家掛單，請核對單價和庫存。</p>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>03 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>03 / 46</b></div>
 </section>
 <section class="sheet" id="tiers" aria-label="看懂 T 級，自選比價詞綴">
 <div class="pagebar"><span>星衡　／　查價</span><span>一代與二代</span></div>
@@ -205,12 +211,12 @@
 <li>所有勾選條件都要符合。留白只要求有這條詞綴。取消勾選可暫停，按 × 移除。「＋ 追價」會沿用條件。</li></ol></div>
 <div class="stack"><figure><button class="zoom" type="button" aria-label="放大圖片，選取一般混沌抗性和合計空前綴"><img width="600" height="642" src="img/affix.png" alt="選取一般混沌抗性和合計空前綴"></button></figure></div></div>
 <aside class="callout"><h3>查不到合適的掛單</h3><p>自選清單按遊戲版本列出。先用「更多 → 詞綴庫」核對底材能出的詞綴，再逐條放寬條件。改容差會重算原裝數值，自選列會保留。按「清除」可從頭查。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>04 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>04 / 46</b></div>
 </section>
 <section class="sheet" id="finder" aria-label="裝備查詢與鑑定篩選">
 <div class="pagebar"><span>星衡　／　查價</span><span>一代與二代</span></div>
 <div class="chapter"><span aria-hidden="true">05</span><h2>裝備查詢與鑑定篩選</h2></div>
-<p class="lead">在「裝備查詢」展開「試用搭配」，按「跑速能盾鞋」。先手選再貼同部位裝備，會保留相容的手動條件。按「清除」重新開始。</p>
+<p class="lead">在「裝備查詢」選「鞋子」，從「推薦條件」加入跑速、能盾與總元素抗性。先手選再貼同部位裝備，會保留相容的手動條件。按「清除」重新開始。</p>
 <figure class="wide market"><button class="zoom" type="button" aria-label="放大圖片，跑速能盾鞋的鑑定狀態、單價與搜尋摘要"><img width="1110" height="815" src="img/finder.png" alt="跑速能盾鞋的鑑定狀態、單價與搜尋摘要"></button><figcaption>在「交易條件 → 鑑定狀態」選不限、已鑑定或未鑑定。預設不限，圖中選已鑑定。展開「最近選過」，按 × 只移除紀錄。<a href="img/finder-recent.png">看操作圖</a></figcaption></figure>
 <ol class="steps">
 <li><b>選類別或名稱。</b> 按「鞋子」搜尋同類，或用<a href="#ranges">多選底材</a>勾選幾款。也可輸入傳奇名稱再選底材。查未鑑定裝備時，請取消尚未揭露的詞綴條件。</li>
@@ -219,7 +225,7 @@
 <li><b>比較或追價。</b> Windows 開啟掛單可和現裝比較，也可按<a href="#buy">定位購買</a>。按「＋ 追價」可沿用條件及預算，儲存後再<a href="#watch">啟用官網即時搜尋</a>。</li>
 </ol>
 <aside class="callout"><h3>為什麼官網的筆數較多？</h3><p>官網搜尋值可能包含品質加成。Windows 直接搜尋會再核對掛單上的能盾、護甲、閃避和 DPS 等面板數值，排除不符或無法核對的結果。網頁版與官方即時通知仍以交易站為準。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>05 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>05 / 46</b></div>
 </section>
 <section class="sheet" id="board" aria-label="商店、祭祀整頁掃價">
 <div class="pagebar"><span>星衡　／　查價</span><span>二代 · Windows</span></div>
@@ -233,84 +239,84 @@
 <li><b>補詞綴。</b> 跨格物品點任一格即可。按「核對／補詞綴」確認名稱、數量，或貼上完整物品文字。</li>
 </ol>
 <aside class="callout"><h3>關掉浮窗後怎麼接回？</h3><p>收起掃價後，按「回到掃價」接續進度。「清除此頁」會停止掃價並釋放截圖。換聯盟或結束程式也會清除。<a href="https://henryaa.github.io/poe-tw-price/#board">網頁版</a>可辨識截圖、逐件到交易站查價。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>06 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>06 / 46</b></div>
 </section>
 <section class="sheet" id="buy" aria-label="從掛單找到想買的那一件">
 <div class="pagebar"><span>星衡　／　交易</span><span>Windows</span></div>
 <div class="chapter"><span aria-hidden="true">07</span><h2>從掛單找到想買的那一件</h2></div>
 <p class="lead">點掛單可看詳細資料。定位前先記住價格、底材、物等與關鍵詞綴，到了官網再核對一次。</p>
 <div class="duo split"><div class="stack"><ol class="steps"><li><b>先看裝備。</b>在列表或方格中，移到掛單上預覽，點一下展開。範例的「怨懟 涼靴」物等 80、護盾 173、跑速 30%。</li><li><b>選擇下一步。</b>想知道換上去差多少，按「與現裝比較」。想等更低的價格，按「追蹤這件裝備的行情」。確定要找這件時按「定位購買」。</li><li><b>等候核對。</b>星衡會查核原掛單、物品識別碼、幣別和單價。只找到一筆吻合時會開啟台服官網，交易由你確認。</li></ol></div><div class="stack"><figure class="detail "><button class="zoom" type="button" aria-label="放大圖片，售價八混沌石的示範掛單與定位購買、比較、追價按鈕"><img width="750" height="1014" src="img/detail.png" alt="售價八混沌石的示範掛單與定位購買、比較、追價按鈕"></button><figcaption>教學用掛單。列表的「定位」與這裡的「定位購買」都會先核對原件。</figcaption></figure></div></div><div class="part"><h3>如果搜尋結果不只一件</h3><p>同一賣家有多件符合時，記下提示的排行，再按「開啟官網核對」。排序可能改變，請以詞綴及價格為準。原件下架、改價或查不到時會停止。定位代號約 15 分鐘後失效，回到查價頁按「重查」。</p></div><aside class="callout "><h3>二代限定 · 只標出自己的掛單</h3><p>進入「更多 → 設定 → 二代掛單辨識」，填完整交易帳號與編號，按「套用掛單顯示」。不必勾選顯示其他賣家。下次新查價或更新追價時生效，按「清除並隱藏」即可移除。只填帳號，請勿填入密碼。</p></aside><p class="fine">網頁版直接到交易站挑選掛單。大宗交換沒有單件定位。星衡不會代買或送出密語。</p>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>07 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>07 / 46</b></div>
 </section>
 <section class="sheet" id="watch" aria-label="設定預算與即時追價">
 <div class="pagebar"><span>星衡　／　交易</span><span>一代與二代</span></div>
 <div class="chapter"><span aria-hidden="true">08</span><h2>設定預算與即時追價</h2></div>
 <p class="lead">追蹤指定傳奇或符合條件的裝備，開啟時先看現有掛單，再等新單。</p>
-<div class="duo split"><div class="stack"><div class="part"><h3>先存條件</h3><p>按「＋ 追價」，輸入「高速能盾鞋」，最高單價填 <b>8.5</b>，指定「混沌石」。檢查底材、跑速、護盾和抗性，按「儲存追價」。</p></div><div class="part"><h3>核對品名並啟動</h3><p>從傳奇掛單追價時，確認標題下方有品名和底材，如「卡迪羅的詭計 · 灌注箭袋」。改標題不會改搜尋條件。按「開啟即時追價」，登入官網，看到「停用線上搜尋」就保留視窗。</p></div></div><div class="stack"><figure class="budget "><button class="zoom" type="button" aria-label="放大圖片，設定高速能盾鞋的名稱、單價上限與計價通貨"><img width="843" height="891" src="img/budget.png" alt="設定高速能盾鞋的名稱、單價上限與計價通貨"></button><figcaption>另有抗性或未汙染門檻時，這裡也會列出。稀有裝備按條件追蹤，不限原賣家。</figcaption></figure></div></div><div class="duo reverse"><div class="stack"><figure class="tracking "><button class="zoom" type="button" aria-label="放大圖片，追價主畫面依單價排列並標記新增和降價"><img width="517" height="286" src="img/watch-live.png" alt="卡迪羅的詭計追價範例，四位賣家依單價由低到高排列"></button><figcaption>畫面為示範價格。綠色「降價」表示原件降價，金色「新增」表示新掛單。按「定位」可核對原件。</figcaption></figure></div><div class="stack"><div class="part"><h3>現有掛單在哪裡？</h3><p>在 Windows 監看窗按「查看掛單」回主畫面。新單會依價格插入清單，同一賣家只列最低價。「查目前行情」可暫時移除上限。</p></div><p>最多儲存 40 組，每組保留最近 32 次樣本，Windows 最多開 6 個監看窗。調整條件後請重新啟動。自行開啟的瀏覽器分頁要另外關閉。</p></div></div><aside class="callout "><h3>官網暫時空白怎麼辦？</h3><p>線上搜尋會等候新掛單。請確認登入與連線，並保留星衡監看窗。市集每批最多讀取 10 筆，限流可能延遲。網頁版和一般瀏覽器請在官網查看新單。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>08 / 44</b></div>
+<div class="duo split"><div class="stack"><div class="part"><h3>先存條件</h3><p>按「＋ 追價」，最高單價填 <b>4.5</b>，指定「神聖石」。在<a href="#watch-lock">鎖定詞綴</a>核對跑速、能盾與抗性，按「儲存追價」。</p></div><div class="part"><h3>核對品名並啟動</h3><p>從傳奇掛單追價時，確認標題下方有品名和底材，如「卡迪羅的詭計 · 灌注箭袋」。改標題不會改搜尋條件。按「開啟即時追價」，登入官網，看到「停用線上搜尋」就保留視窗。</p></div></div><div class="stack"><figure class="budget "><button class="zoom" type="button" aria-label="放大圖片，設定鞋子單價上限、通貨與三條必備條件"><img width="690" height="885" src="img/budget.png" alt="設定鞋子單價上限、通貨與三條必備條件"></button><figcaption>打勾的三項都要符合。追蹤稀有裝備時不限原賣家。</figcaption></figure></div></div><div class="duo reverse"><div class="stack"><figure class="tracking "><button class="zoom" type="button" aria-label="放大圖片，追價主畫面依單價排列並標記新增和降價"><img width="517" height="286" src="img/watch-live.png" alt="卡迪羅的詭計追價範例，四位賣家依單價由低到高排列"></button><figcaption>畫面為示範價格。綠色「降價」表示原件降價，金色「新增」表示新掛單。按「定位」可核對原件。</figcaption></figure></div><div class="stack"><div class="part"><h3>現有掛單在哪裡？</h3><p>在 Windows 監看窗按「查看掛單」回主畫面。新單會依價格插入清單，同一賣家只列最低價。「查目前行情」可暫時移除上限。</p></div><p>最多儲存 40 組，每組保留最近 32 次樣本，Windows 最多開 6 個監看窗。調整條件後請重新啟動。自行開啟的瀏覽器分頁要另外關閉。</p></div></div><aside class="callout "><h3>官網暫時空白怎麼辦？</h3><p>線上搜尋會等候新掛單。請確認登入與連線，並保留星衡監看窗。市集每批最多讀取 10 筆，限流可能延遲。網頁版和一般瀏覽器請在官網查看新單。</p></aside>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>08 / 46</b></div>
 </section>
 <section class="sheet" id="compare" aria-label="換上這雙鞋，得到了什麼？">
 <div class="pagebar"><span>星衡　／　換裝</span><span>一代與二代</span></div>
 <div class="chapter"><span aria-hidden="true">09</span><h2>換上這雙鞋，得到了什麼？</h2></div>
 <p class="lead">先建立現裝，再指定候選。星衡計算「候選減現裝」，沒有確認之前，候選不會覆蓋現裝。</p>
 <div class="duo slim"><div class="stack"><ol class="steps"><li><b>存下目前穿的裝備。</b>按「換裝 → 裝備差異」，選遊戲、聯盟對應的手動裝備與欄位。在「目前裝備」按「貼上」，讀取後確認儲存。亦可從查價頁按「比較／存現裝 → 設為現裝」。</li><li><b>指定要比較的物品。</b>在「候選裝備」按「貼上」，或從掛單明細按「與現裝比較」。戒指、武器組要確認替換的是哪一格。使用匯入角色時，先確認比較基準。</li><li><b>檢查未計入的詞綴。</b>展開「已讀取數值與算式」核對來源。若你重視的詞綴沒有計入，先回遊戲或用 PoB 2 驗算。</li></ol><div class="part"><h3>範例怎麼判斷？</h3><p>能量護盾從 150 變成 173，增加 23。最大生命少 64，閃電抗性從 28% 變成 51%，增加 23 個百分點。移動速度也增加 5 個百分點。</p></div><p>若閃電抗性原本已滿，增加的數字未必會讓你少受傷。先看換裝後生命，再比較未封頂抗性。</p></div><div class="stack"><figure class="comparison "><button class="zoom" type="button" aria-label="放大圖片，現裝幽光之靴和候選怨懟涼靴的能量護盾、生命及抗性差額"><img width="774" height="1551" src="img/comparison.png" alt="現裝幽光之靴和候選怨懟涼靴的能量護盾、生命及抗性差額"></button><figcaption>示範角色為本機測試資料。裝備比較有 3 行未計入，解讀結果前先看提示。</figcaption></figure></div></div><aside class="callout "><h3>想估角色面板的差異</h3><p>開啟「角色試算」，填入穿著現裝時的面板、未封頂抗性與單次擊中量。未填欄位不推估。攻擊技能的等比推算只適合其餘條件相同的情況。進階比較請看<a href="#pob">二代 PoB 驗算</a>。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>09 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>09 / 46</b></div>
 </section>
 <section class="sheet" id="profile" aria-label="讓驗算用到最新的角色資料">
 <div class="pagebar"><span>星衡　／　角色</span><span>二代</span></div>
 <div class="chapter"><span aria-hidden="true">10</span><h2>讓驗算用到最新的角色資料</h2></div>
 <p class="lead">開啟「換裝 → 靈鑑 · 角色紀錄」。選一種來源匯入，核對角色、等級、裝備、技能、天賦與來源時間，再按「儲存並套用」。</p>
 <div class="duo split"><div class="stack"><div class="part"><h3>靈鑑 1.0</h3><p>Windows 上開啟靈鑑並更新角色，再回星衡按「讀取靈鑑」。沒有開著靈鑑時，可用「開啟檔案」選擇 <code>最新角色資料.json</code> 或歷史快照。</p></div><div class="part"><h3>編年史登入</h3><p>按「更多 → 編年史登入」進入<a href="https://poe2db.tw/tw/account">角色匯入頁</a>，選「登入 台服 帳號」。到官網授權，確認公開範圍，選角色重新匯入。</p></div><p>回 Windows 版輸入公開角色名或配裝連結，按「匯入後重新讀取」。若直接進入角色紀錄，按鈕可能顯示「查詢公開角色」。</p></div><div class="stack"><figure class="import "><button class="zoom" type="button" aria-label="放大圖片，讀取靈鑑、選擇檔案和編年史角色查詢的入口"><img width="849" height="996" src="img/import.png" alt="讀取靈鑑、選擇檔案和編年史角色查詢的入口"></button><figcaption>Windows 畫面。編年史登入用於匯入角色，官網即時追價需要另外登入。</figcaption></figure></div></div><div class="part"><h3>網頁版與離線資料</h3><p>從編年史取得新的 PoB 2 匯出碼，貼到匯入區按「預覽貼上內容」。也可以選 PoB 2 XML 或靈鑑 JSON。替不同角色指定本機名稱。請使用含裝備、技能和天賦的角色檔。</p></div><aside class="callout "><h3>確認真的更新了</h3><p>「星衡讀取」是開檔時間。先看「來源」時間，再核對剛更換的裝備和實際已點天賦。時間沒變就回來源同步。Windows 可每 15 分鐘檢查一次，仍需自行在編年史重新匯入。</p></aside><p class="fine">「歷史」保留最近 40 份有變動的快照。選舊快照的裝備，按「與目前比較」即可回看差異。</p><div class="part"><h3>帳號與資料保存</h3><p>台服授權只在官網完成。星衡向編年史查詢時會送出公開角色名，請勿在角色欄貼登入資訊。角色快照保存在目前的裝置，桌面與網頁版分開管理。</p></div>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>10 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>10 / 46</b></div>
 </section>
 <section class="sheet" id="pob" aria-label="驗算主技能與最大承傷">
 <div class="pagebar"><span>星衡　／　角色</span><span>二代・Windows</span></div>
 <div class="chapter"><span aria-hidden="true">11</span><h2>驗算主技能與最大承傷</h2></div>
 <p class="lead">武器 DPS 是武器面板每秒傷害。想知道整個角色換裝後的技能輸出和防禦，請先套用角色資料，並選好候選裝備。</p>
 <ol class="steps"><li>進入「換裝 → PoB 2 驗算」，在「要驗算的主技能組」選你實際使用的技能。</li><li>靈鑑正在執行且有相符版本時，按「使用靈鑑的 PoB 2」。否則從<a href="https://github.com/PathOfBuildingCommunity/PathOfBuilding-PoE2/releases/tag/v0.26.0">PoB 2 v0.26.0 發行頁</a>取得官方 Portable ZIP，按「選取官方 ZIP」。保留原始壓縮檔，不要解壓或重打包。</li><li>星衡核對檔案後在本機試算。看「現裝」「換裝後」「差額」三欄，展開其他未變動數值，確認技能和防禦都有計入。</li></ol><figure class="engine wide market"><button class="zoom" type="button" aria-label="放大圖片，PoB 2 閃電箭矢換裝驗算範例，技能 DPS 增加而最大生命不變"><img width="1110" height="815" src="img/engine.png" alt="PoB 2 閃電箭矢換裝驗算範例，技能 DPS 增加而最大生命不變"></button><figcaption>沿用《觀瀾》的公開驗算範例。閃電箭矢 DPS 從 97.247 升到 122.076，最大生命維持 1,187。</figcaption></figure><aside class="callout "><h3>範例的傷害提高約 25.53%</h3><p>畫面使用測試角色，僅引入兩件裝備。實際角色請核對技能、天賦、有效生命與各類最大承傷。引擎採預設敵人和配置，未啟用的效果、缺漏詞綴與推定插槽都會影響結果。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>11 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>11 / 46</b></div>
 </section>
 <section class="sheet" id="journey" aria-label="找到下一站，排好換寶石的等級">
 <div class="pagebar"><span>星衡　／　旅程</span><span>二代</span></div>
 <div class="chapter"><span aria-hidden="true">12</span><h2>找到下一站，排好換寶石的等級</h2></div>
 <p class="lead">切到 PoE 2，按「更多 → 旅程」。六章共 93 站、116 個勾選項目。要找遺漏的任務，可以先選章，再勾「只看未完成」。</p>
 <figure class="quest wide questFrame"><button class="zoom" type="button" aria-label="放大圖片，第五章奧瑞亞港口的任務、區域等級和路線清單"><img width="1398" height="1194" src="img/quest.png" alt="第五章奧瑞亞港口的任務、區域等級和路線清單"></button><figcaption>輸入「奧瑞亞港口」就能找到第五章的這一站。手機版的搜尋欄在任務卡下方。</figcaption></figure><div class="duo "><div class="stack"><div class="part"><h3>每到一站</h3><p>對照區域、傳送點、頭目與任務，在「私人備忘」記下待辦。只想預覽就按「下一站」。按「完成並前往」會勾完本站並切到下一站。</p></div></div><div class="stack"><div class="part"><h3>幫不同角色分開規劃</h3><p>在「流派計畫」新增計畫，填職業與角色等級。搜尋技能或輔助寶石，選名稱、預計等級，按「加入計畫」。達標後自行勾選已更換的項目。</p></div></div></div><p>每台裝置最多保留 8 份計畫，每份可排 40 筆寶石提醒。切換計畫會中斷遊戲記錄連結，計時期間要先結束或重設。</p><p class="fine">折返區域會分站記錄。第六章回到中樞時，系統參考已勾選的救援進度。任務、獎勵和等級以當季台服遊戲為準。</p>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>12 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>12 / 46</b></div>
 </section>
 <section class="sheet" id="timing" aria-label="在遊戲裡看路線和分段時間">
 <div class="pagebar"><span>星衡　／　旅程</span><span>二代</span></div>
 <div class="chapter"><span aria-hidden="true">13</span><h2>在遊戲裡看路線和分段時間</h2></div>
 <p class="lead">兩版都可手動計時。Windows 到「更多 → 旅程 → 連動設定」可啟用換區跟隨。</p>
 <div class="duo cardRow"><div class="stack"><div class="part"><h3>釘選旅程卡</h3><p>按「釘選旅程」或按 <kbd>Ctrl + Shift + K</kbd>。Windows 會在二代遊戲位於前景時顯示小卡，位置與大小可調整。網頁版固定顯示在頁面內。</p></div></div><div class="stack"><figure class="hud "><button class="zoom" type="button" aria-label="放大圖片，遊戲內旅程卡列出區域、建議等級、目前任務、下一站與計時"><img width="350" height="178" src="img/hud.png" alt="遊戲內旅程卡列出區域、建議等級、目前任務、下一站與計時"></button><figcaption>測試記錄示意。小卡不會攔截滑鼠。</figcaption></figure></div></div><div class="part"><h3>連結記錄後，先進入一個新區域</h3><p>按「連結 Client.txt」，選二代遊戲目錄裡的 <code>logs\Client.txt</code>。初次只顯示最後位置，新的區域記錄才會帶你換站。升級跟隨與跨章分段要另外勾選。換角色時先中斷連結，以免套用到別人的等級。</p></div><figure class="linkarea wide smallLink"><button class="zoom" type="button" aria-label="放大圖片，連動設定中可勾選跟隨區域、更新角色等級與自動分段"><img width="1326" height="887" src="img/linkarea.png" alt="連動設定中可勾選跟隨區域、更新角色等級與自動分段"></button><figcaption>只在本機比對記錄。換區不會自動勾選任務。</figcaption></figure><div class="part"><h3>從第一章起跑，到第六章手動收尾</h3><p>在「計時紀錄」選「章節分段」，按「開始計時」。自動分段需連續觀察到上一章和下一章起始區。跳章、回城或重讀舊紀錄不會觸發。漏記可按「記錄分段」，多記可「撤銷分段」。第六章通關後按「完成第六章」。</p></div><p class="fine">也可選碼表或倒數。離開視窗仍會計時。各計畫共用最近 40 筆完成紀錄，完成六段才能更新個人最佳。</p>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>13 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>13 / 46</b></div>
 </section>
 <section class="sheet" id="ocr" aria-label="辨識選項，將結果標回畫面">
 <div class="pagebar"><span>星衡　／　遊戲工具</span><span>二代・Windows</span></div>
 <div class="chapter"><span aria-hidden="true">14</span><h2>辨識選項，將結果標回畫面</h2></div>
 <p class="lead">Windows 版可使用繁體中文 OCR 辨識畫面。每次按鍵只取一次快照，範圍內請避免覆蓋其他視窗。</p>
 <div class="duo slim"><div class="stack"><ol class="steps"><li><b>決定範圍。</b>想縮小範圍，先開「更多 → 工具箱 → 畫面辨識 → 框選遊戲區域」。可勾選記住本次執行的範圍，改變視窗尺寸後重選。</li><li><b>回遊戲按 <kbd>Ctrl + Shift + R</kbd>。</b>靈魂之井請框入三組完整選項。若出現「可能漏字」、範圍或多個 T 級，先對照原文和數值。</li><li><b>符文塑形選「查整批」。</b>只對名稱明確的品項排隊查價。可勾選本次執行按熱鍵後直接查整批。估價採首批樣本中位單價乘數量，查詢途中可取消。</li><li><b>按「回遊戲顯示標記」。</b>保持原畫面，在辨識後 90 秒內使用一次。標記顯示 12 秒，切換或移動視窗會收起。空間不足時會略過部分標記。</li></ol></div><div class="stack"><figure class="well "><button class="zoom" type="button" aria-label="放大圖片，靈魂之井三組揭露選項，第二組可能漏字，無法判定單一階級"><img width="752" height="1437" src="img/well.png" alt="靈魂之井三組揭露選項，第二組可能漏字，無法判定單一階級"></button><figcaption>第二組缺少能量護盾數值，所以列出多個候選 T 級。看到「待核」時請先確認原文。</figcaption></figure></div></div><aside class="callout "><h3>沒有繁中 OCR 時</h3><p>兩個版本都可以在「畫面辨識」貼三組文字，每組間留一空行。符文獎勵則每行一項，例如「1x 遠古控制符文」。貼字與匯入圖片只在星衡顯示結果，不會把位置標回遊戲。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>14 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>14 / 46</b></div>
 </section>
 <section class="sheet" id="tools" aria-label="把常查的條件存成書籤">
 <div class="pagebar"><span>星衡　／　遊戲工具</span><span>一代與二代</span></div>
 <div class="chapter"><span aria-hidden="true">15</span><h2>把常查的條件存成書籤</h2></div>
 <p class="lead">想在倉庫找同時有生命和混沌抗性的裝備，可以用兩個關鍵字做一個書籤。下次直接複製就能重用。</p>
 <div class="duo split"><div class="stack"><ol class="steps"><li><b>輸入關鍵字。</b>開「更多 → 工具箱 → 倉庫搜尋」，每行填一個詞，例如「最大生命」和「混沌抗性」。二代可展開「賽季與地圖關鍵字」，點選裝備、換界石或碑牌的快捷詞。</li><li><b>選擇條件組合。</b>這次用「全部符合」。只需其中一項時選「符合任一」，要避開特定字眼時選「排除這些」。有需要可再填最低物品等級。</li><li><b>帶回倉庫。</b>按「複製字串」，自行貼進遊戲的倉庫搜尋欄。條件太長時，檢查字串是否貼完整。</li><li><b>留下常用條件。</b>填書籤名稱與資料夾，按「存成書籤」。從「更多 → 工具箱 → 書籤」可搜尋、編輯或產生分享碼。</li></ol></div><div class="stack"><figure class="stash "><button class="zoom" type="button" aria-label="放大圖片，倉庫搜尋的兩行關鍵字、全部符合模式與存成書籤按鈕"><img width="812" height="1023" src="img/stash.png" alt="倉庫搜尋的兩行關鍵字、全部符合模式與存成書籤按鈕"></button><figcaption>星衡產生搜尋字串。兩代的書籤各自保存。</figcaption></figure></div></div><div class="part"><h3>套用到地圖與換界石</h3><p>先把需要或想排除的地圖詞綴存成另一個書籤，再到「更多 → 工具箱 → 書籤 → 地圖檢查」選它。貼入地圖或換界石，核對符合、缺少和排除項目。只能比對已複製的文字，無法判斷隱藏詞綴。</p></div><div class="duo "><div class="stack"><div class="part"><h3>速查圖與常用指令</h3><p>可載入本機 PNG、JPEG 或 WebP。按「釘選」顯示在旁，按「儲存在本機」才會跨次保留。常用指令只會複製，請自行確認後送出。</p></div></div><div class="stack"><div class="part"><h3>一代限定 · 拆粉排行</h3><p>切到 PoE 1，按「更多 → 工具箱 → 拆粉排行」。輸入物等、品質和傳奇名稱查看粉塵量。排行未計入勢力與汙染加成，請核對實際物品。</p></div></div></div><aside class="callout "><h3>遊戲裡找不到剛才那件裝備？</h3><p>先試「符合任一」，確認倉庫裡確實有至少一個關鍵字。再切回「全部符合」，最後才加物等限制。若自己改過搜尋字串，請先確認括號和引號成對。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>15 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>15 / 46</b></div>
 </section>
 <section class="sheet" id="keys" aria-label="遊戲快捷鍵速查">
 <div class="pagebar"><span>星衡　／　設定</span><span>Windows</span></div>
 <div class="chapter"><span aria-hidden="true">16</span><h2>遊戲快捷鍵速查</h2></div>
-<p class="lead">遊戲熱鍵只在遊戲前景啟用。可調整的按鍵見「更多 → 設定」。<a href="https://github.com/henryaa/poe-tw-price/blob/v2.2.5/preview/wings-wide.png">看浮窗縮放圖解</a>。</p>
+<p class="lead">遊戲熱鍵只在遊戲前景啟用。可調整的按鍵見「更多 → 設定」。<a href="https://github.com/henryaa/poe-tw-price/blob/v2.2.6/preview/wings-wide.png">看浮窗縮放圖解</a>。</p>
 <table class="hotkeys"><thead><tr><th scope="col">操作位置</th><th scope="col">按鍵</th><th scope="col">用途</th></tr></thead><tbody><tr><th scope="row">遊戲中</th><td><kbd>Ctrl + D</kbd></td><td>快查，可直接拖曳。讀取失敗可按「回到上一件物品」恢復原條件。</td></tr><tr><th scope="row">遊戲中</th><td><kbd>Ctrl + Alt + D</kbd></td><td>鎖定浮窗。按住左上角「拖曳」或標題移動。</td></tr><tr><th scope="row">遊戲中</th><td><kbd>Shift + Space</kbd></td><td>開啟工具。二代可搜尋功能、書籤或追價，按方向鍵選擇，Enter 開啟。</td></tr><tr><th scope="row">星衡內</th><td><kbd>Ctrl + Enter</kbd></td><td>在查價主畫面送出目前查詢。</td></tr><tr><th scope="row">星衡內</th><td><kbd>Esc</kbd></td><td>先關閉選單或對話框，再收起浮窗。查價仍在主窗繼續。</td></tr></tbody></table><h3 class="subline">二代遊戲中</h3><table class="hotkeys"><thead><tr><th scope="col">操作</th><th scope="col">按鍵</th><th scope="col">用途</th></tr></thead><tbody><tr><th scope="row">編年史</th><td><kbd>Ctrl + Alt + B</kbd></td><td>用游標下的物品開啟繁中資料頁。</td></tr><tr><th scope="row">Wiki</th><td><kbd>Ctrl + Alt + W</kbd></td><td>開啟英文物品頁，網站可能要求驗證。</td></tr><tr><th scope="row">掃價</th><td><kbd>Ctrl + Shift + G</kbd></td><td>擷取一頁商店或祭祀，見<a href="#board">整頁掃價</a>。</td></tr><tr><th scope="row">辨識</th><td><kbd>Ctrl + Shift + R</kbd></td><td>擷取一次遊戲畫面並辨識選項。</td></tr><tr><th scope="row">傳奇</th><td><kbd>Ctrl + Shift + U</kbd></td><td>框選一件裝備圖示，見<a href="#unique">辨識傳奇</a>。</td></tr><tr><th scope="row">旅程</th><td><kbd>Ctrl + Shift + J</kbd></td><td>開啟章節助手。</td></tr><tr><th scope="row">釘選</th><td><kbd>Ctrl + Shift + K</kbd></td><td>顯示或收起旅程卡。</td></tr><tr><th scope="row">上一站</th><td><kbd>Ctrl + Shift + H</kbd></td><td>回到上一站。</td></tr><tr><th scope="row">下一站</th><td><kbd>Ctrl + Shift + N</kbd></td><td>前往下一站，保留原有勾選。</td></tr><tr><th scope="row">分段</th><td><kbd>Ctrl + Shift + S</kbd></td><td>起跑或分段。碼表、倒數可切換暫停。</td></tr><tr><th scope="row">暫停</th><td><kbd>Ctrl + Shift + Y</kbd></td><td>暫停或繼續計時。</td></tr></tbody></table><aside class="callout "><h3>在同一台電腦用瀏覽器調整</h3><p>按「更多 → 設定 → 在瀏覽器調整」，可同步外觀、查價間隔及熱鍵。請勿分享臨時網址。用完按「結束連線」，或關掉分頁。閒置約 90 秒會斷線，連線最長兩小時。公開網頁版不會同步這些資料。</p></aside><p class="fine">查價和物品百科熱鍵會取代剪貼簿內容。若顯示熱鍵被占用，先停用衝突的組合再重新選取。</p>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>16 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>16 / 46</b></div>
 </section>
 <section class="sheet" id="faq" aria-label="遇到問題時，先檢查這裡">
 <div class="pagebar"><span>星衡　／　疑難排解</span><span>一代與二代</span></div>
 <div class="chapter"><span aria-hidden="true">17</span><h2>遇到問題時，先檢查這裡</h2></div>
-<p class="lead">到「更多 → 直接更新」安裝新版，完成後自行重啟。安裝版可在「更多 → 設定」<a href="https://github.com/henryaa/poe-tw-price/blob/v2.2.5/preview/wings-settings.png">解除安裝</a>，保留設定、追價和其他版本。</p>
+<p class="lead">到「更多 → 直接更新」安裝新版，完成後自行重啟。安裝版可在「更多 → 設定」<a href="https://github.com/henryaa/poe-tw-price/blob/v2.2.6/preview/wings-settings.png">解除安裝</a>，保留設定、追價和其他版本。</p>
 <div class="qa"><h3>按 × 後怎麼叫回主視窗？</h3><p>首次關窗可選「縮小至後台」或「完全退出」。留在後台時，雙擊系統匣圖示可叫回主窗。要改選，到「更多 → 設定 → 關閉主視窗時」。</p></div><div class="qa"><h3>Windows 顯示未知發行者，或防毒把檔案隔離了？</h3><p>未簽章的程式可能顯示未知發行者。只從<a href="https://github.com/henryaa/poe-tw-price/releases/latest">專案發行頁</a>下載，可用 SHA-256 核對同版本的校驗檔。若雜湊不符或偵測到威脅，請停止執行，查看<a href="https://support.microsoft.com/zh-tw/windows/security/windows-security/protection-history-in-the-windows-security-app">保護歷程記錄</a>。不要為了開啟程式而關閉防護或加入排除。</p></div><div class="qa"><h3>快查沒讀到物品？</h3><p>快查失敗時會隱藏舊物品並清除掛單。確認遊戲在前景，等物品說明出現再試。二代也可按 Ctrl + Alt + C，再回星衡按 Ctrl + V。</p></div><div class="qa"><h3>網頁版沒有掛單，或官方要求等候？</h3><p>網頁版會另開官網分頁。檢查新分頁是否被攔截，並依官網提示完成登入。Windows 版遇到限流請看<a href="#cooldown">冷卻與續查</a>，常遇到時可在「台服查價間隔」增加 1 至 3 秒。</p></div><div class="qa"><h3>兩次查價一樣，還能查到更新的報價嗎？</h3><p>逐件查價快取 30 秒，按「重查」可重新取樣。整頁物品快取 2 分鐘、匯率掛單 30 秒、交換成交表最多 5 分鐘。按「更新匯率」只換算原掛單，按「重新查價」兩者一起更新。即時掛單請看官方監看窗。</p></div><div class="qa"><h3>為什麼換了裝備，驗算還是舊數值？</h3><p>先核對「比較基準」、武器組、角色來源時間和已點天賦。若來源未更新，回靈鑑或編年史重新匯入。PoB 2 拒絕 ZIP 時，請確認使用<a href="#pob">指定版本的原始檔</a>。</p></div><div class="qa"><h3>移除程式會刪除角色和書籤嗎？</h3><p>不會。安裝版可從設定解除安裝，免安裝版請完全退出後移除程式檔。各版本共用的設定與紀錄另存於本機。若使用共用電腦，請先在官網登出。</p></div><aside class="callout "><h3>需要回報問題</h3><p>從「更多 → 設定 → 本次執行記錄」複製摘要，附版本、聯盟、步驟和實際提示，檢查後再到<a href="https://github.com/henryaa/poe-tw-price/issues/new">GitHub 回報</a>。請遮住帳號與私人資訊，不要附密碼、授權碼、Cookie 或整份遊戲記錄。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>17 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>17 / 46</b></div>
 </section>
 <section class="sheet" id="starpath" aria-label="輿圖推薦">
 <div class="pagebar"><span>星衡　／　星途</span><span>二代・Windows 與網頁版</span></div>
@@ -323,7 +329,7 @@
 <li><b>切換想玩的機制。</b>深淵、裂痕、譫妄、祭祀、探險與阿茲里的神廟各有自己的順序。切換分樹後再回來，可接續原來的步驟。</li>
 </ol>
 <aside class="callout"><h3>以遊戲內的解鎖狀態為準</h3><p>星途依 1.0 資料整理建議路線，不會讀取角色或替你配點。更新後請先核對節點效果。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>18 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>18 / 46</b></div>
 </section>
 <section class="sheet" id="ranges" aria-label="詞綴上下限與底材多選">
 <div class="pagebar"><span>星衡　／　琢玉</span><span>Windows 與網頁版</span></div>
@@ -336,7 +342,7 @@
 <figure><button class="zoom" type="button" aria-label="放大多選底材畫面"><img width="390" height="844" src="img/base-picker.png" alt="在鞋子類別勾選信徒護腿與遠古護腿"></button><figcaption>按「多選底材」，選部位、勾選底材，再按「套用」。換關鍵字時已選項目會保留。按 × 可移除，剩一款時回到單選。</figcaption></figure></div>
 </div>
 <aside class="callout"><h3>如何比價與追價</h3><p>台服 Windows 每次最多 12 種，依序查詢，同幣別每位賣家取最低價。國際服與網頁版分別開啟各底材的交易站連結。儲存追價時，每種底材各有一張卡。</p><p>不同 T 級的數值可能重疊，實際階級請看掛單。「單條參考」借用單一詞綴的範圍，查詢仍看合計值。沒有可靠對照時請手填。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>19 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>19 / 46</b></div>
 </section>
 <section class="sheet" id="global" aria-label="國際服與英文介面">
 <div class="pagebar"><span>星衡　／　琢玉</span><span>Windows 與網頁版</span></div>
@@ -346,7 +352,7 @@
 <div class="duo"><div class="stack"><h3>用繁中或英文查價</h3><p>貼上物品或輸入完整名稱。按 Search Global Trade 前往官方交易站。切換伺服器會清除未儲存的條件。追價卡和聯盟分開保留。</p></div>
 <div class="stack"><h3>在官網追價</h3><p>按 Watch，輸入預算並儲存。從 Alerts 開啟連結，登入官網並啟用即時搜尋。保留該頁查看新掛單。內建監看和整頁掃價限台服桌面版。</p></div></div>
 <aside class="callout"><h3>English quick start</h3><p>Choose EN or … → English, then select Global and your league. Paste an item or pick a slot in Gear search. Open Trade to check listings. To track prices, save an alert and enable live search on the official site.</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>20 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>20 / 46</b></div>
 </section>
 <section class="sheet" id="cross" aria-label="傳奇跨服比價">
 <div class="pagebar"><span>星衡　／　琢玉</span><span>Windows 版　·　POE 1 和 POE 2</span></div>
@@ -356,7 +362,7 @@
 <div class="duo"><div class="stack"><h3>台服查國際服</h3><p>二代採 POE2 Scout 的聯盟快照，顯示崇高石等值，滿一顆神聖石時另換算為 D。一代採 poe.watch 的最低混沌石等值。兩者可能延遲。</p></div>
 <div class="stack"><h3>國際服查台服</h3><p>照常在國際服官網查價，回到星衡可看台服交易站依價格排序的首批有效掛單最低價。買之前請再核對物品數值和賣家狀態。</p></div></div>
 <aside class="callout"><h3>怎麼沒有顯示價格？</h3><p>網頁版和未鑑定裝備不顯示小格。無對應聯盟、無法確認底材或暫無報價時，星衡會顯示原因。價格有短暫快取，一代與台服約 30 秒，二代國際服快照約 2 分鐘。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>21 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>21 / 46</b></div>
 </section>
 <section class="sheet" id="precision" aria-label="換界石、碑牌與品質">
 <div class="pagebar"><span>星衡　／　琢玉</span><span>PoE 2　·　操作圖解</span></div>
@@ -365,7 +371,7 @@
 <figure class="wide"><button class="zoom" type="button" aria-label="放大換界石、碑牌與品質示例"><img src="img/clear-stone.png" width="1000" height="715" alt="換界石、碑牌與品質操作畫面"></button><figcaption>台服換界石浮窗。左側為搜尋下限與各檔掛單總數，右側為每筆實際數值。畫面僅供示範。</figcaption></figure>
 <div class="duo"><div class="stack"><h3>同階換界石</h3><p>依物品稀有度、怪物群大小、怪物稀有度和換界石掉率比對。精確取原值，相近取 85%，寬鬆取 70%，向下取整。缺值不設限。</p></div><div class="stack"><h3>碑牌單次成本</h3><p>以最低剩餘次數篩選。例如剩 10 次的神廟碑牌賣 1 顆機會石，每次約 0.1 顆。次數不明或為零時，成本顯示未知。</p></div></div>
 <aside class="callout"><h3>原品質與最低品質</h3><p>標題顯示原品質，0% 和未知分開。按「原品質」「≥20%」或「不限」，也可滾輪調整或手填。換界石只有台服內建查價收到零掛單時才會自動放寬，原階級與汙染條件不變。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>22 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>22 / 46</b></div>
 </section>
 <section class="sheet" id="presets" aria-label="搜尋方案與價位分檔">
 <div class="pagebar"><span>星衡　／　琢玉</span><span>PoE 2　·　操作圖解</span></div>
@@ -374,16 +380,18 @@
 <figure class="wide"><button class="zoom" type="button" aria-label="放大搜尋方案與價位分檔示例"><img src="img/clear-tiers.png" width="1200" height="830" alt="搜尋方案與價位分檔操作畫面"></button><figcaption>勾選 D、C、Ex 可組成七種搭配。圖中將 D 的下限改為 2，C 的下限保留 3。</figcaption></figure>
 <div class="duo"><div class="stack"><h3>儲存搜尋方案</h3><p>編好條件後命名並儲存。每款遊戲及服區分別記住各方案的草稿。更新方案前可先確認文字，切換時不會清空草稿。</p></div><div class="stack"><h3>常用與分享</h3><p>最多加入 16 筆常用，其他方案繼續保留在書籤。既有資料夾、匯入和分享碼可沿用。分享不會附帶草稿與常用狀態。</p></div></div>
 <aside class="callout"><h3>如何分檔</h3><p>由左至右比對門檻，最後一檔接收其餘金額。採同聯盟分時匯率，整頁掃價沿用當頁匯率。缺少必要匯率時保留原幣，不改掛價與追價預算。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>23 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>23 / 46</b></div>
 </section>
 <section class="sheet" id="codex" aria-label="掉落圖鑑、親和與乘區">
 <div class="pagebar"><span>星衡　／　琢玉</span><span>PoE 2　·　操作圖解</span></div>
 <div class="chapter"><span aria-hidden="true">24</span><h2>掉落圖鑑、親和與乘區</h2></div>
-<p class="lead">PoE 2 選「更多 → 掉落與天賦」。輸入物品或首領名稱，查看掉落來源。機率未知時不推算，保底池內的機率只適用於該池。</p>
-<figure class="wide"><button class="zoom" type="button" aria-label="放大掉落圖鑑、親和與乘區示例"><img src="img/clear-book.png" width="1110" height="815" alt="掉落圖鑑、親和與乘區操作畫面"></button><figcaption>圖鑑採社群資料快照，星號表示台服名稱待核。台服另可查<a href="#valuables">高價掉落</a>。</figcaption></figure>
+<p class="lead">PoE 2 選「更多 → 掉落與天賦 → 掉落圖鑑」，輸入物品或首領名稱。原「其他限定機制」的 591 筆資料已分為 45 組，可從「來源」直接篩選。</p>
+<figure class="wide"><button class="zoom" type="button" aria-label="放大圖片，限定來源選單及智者織衫的兌換條件"><img width="1100" height="820" src="img/clear-book.png" alt="限定來源選單及智者織衫的兌換條件"></button><figcaption>選「丹尼格 · 傳奇戒指兌換」。完成第四章「東遊記」後，用 60 枚傳奇戒指向丹尼格兌換「智者織衫」。符煉版本另查「符文鍛造 · 符煉裝備」。</figcaption></figure>
+<div class="duo"><div class="stack"><h3>先核對取得方式</h3><p>掉落、兌換和鍛造分開看。「完美遠見符文」已停用，舊匠鍛配方不適用。機率未知時不推算，保底池的機率僅適用於該池。</p></div>
+<div class="stack"><h3>限定來源待查</h3><p>仍有兩筆待查，分別為 Warding Rune of Bravado 與 Coalesced Essence。部分魂靈採直譯，可對照英文名稱。台服另見<a href="#valuables">高價掉落</a>。</p></div></div>
 <div class="duo"><div class="stack"><h3>蒼白君主的號令</h3><p>可搜尋別名「蒼白王諭」。親和頁收錄 97 條，懸停或點選查看效果。† 表示數值與上游不同，已採編年史對照。</p></div><div class="stack"><h3>傷害乘區</h3><p>可帶入相容的 PoB 2 角色或手填，選擇傷害類型和適用條件。增加與減少相加，更多與更少逐項相乘，不含完整 DPS。</p></div></div>
 <aside class="callout"><h3>官方連線診斷</h3><p>Windows 版在「更多 → 設定」查看代理模式、系統路徑、DNS 與 HTTP 耗時。只檢查當前服區的官方首頁，可取消。限流時請等候，首頁可用不保證交易站正常。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>24 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>24 / 46</b></div>
 </section>
 <section class="sheet" id="audit" aria-label="比較詞綴對掛價的影響">
 <div class="pagebar"><span>星衡　／　琢玉</span><span>PoE 2　·　台服</span></div>
@@ -392,7 +400,7 @@
 <figure class="wide"><button class="zoom" type="button" aria-label="放大詞譜與鑑金"><img src="img/starflow-audit.png" width="1110" height="815" alt="詞譜與鑑金操作畫面"></button><figcaption>戒指範例的兩條價差各為 4 D，兩者有重疊，不能相加。</figcaption></figure>
 <div class="duo"><div class="stack"><h3>先查價，再比較</h3><p>台服 Windows 版按「鑑金」，確認通貨，再按「開始分析」。每組只取首批最多 10 筆，各賣家取最低價。少於 3 位時保留空白。</p></div><div class="stack"><h3>查無掛單時</h3><p>可試查放寬數值、不指定詞綴、不限時間或即時與在線。按「回原查詢」復原。試查時建立的追價會保留試查條件。</p></div></div>
 <aside class="callout"><h3>價差怎麼看</h3><p>全部條件的中位價減去移除單項後的中位價。等價代碼整組比較。網頁版可逐組打開交易站核對。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>25 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>25 / 46</b></div>
 </section>
 <section class="sheet" id="trend" aria-label="看成交走勢，估算整疊">
 <div class="pagebar"><span>星衡　／　琢玉</span><span>PoE 2　·　台服</span></div>
@@ -401,7 +409,7 @@
 <figure class="wide"><button class="zoom" type="button" aria-label="放大通貨與符文估價"><img src="img/starflow-trend.png" width="1110" height="815" alt="通貨與符文估價操作畫面"></button><figcaption>曲線只記錄有量的完整小時。下方是賣家掛單。最新計價方式請看<a href="#exchange">通貨分時中位數</a>。</figcaption></figure>
 <div class="duo"><div class="stack"><h3>如何看圖</h3><p>最多顯示七天。漲跌按首末兩點計算，缺資料時留白。只有 24 小時資料時不畫分時圖。</p></div><div class="stack"><h3>符文塑形</h3><p>在「更多 → 工具箱 → <a href="img/starflow-rune.png">畫面辨識</a>」選成交優先或只看掛單，再選顯示單位並按「查整批」。</p></div></div>
 <aside class="callout"><h3>核對數量與來源</h3><p>推定品項不查價。缺少成交才查同聯盟掛單，匯率不足就保留原幣。逐筆核對數量，再看已估項目的合計。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>26 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>26 / 46</b></div>
 </section>
 <section class="sheet" id="hunt" aria-label="試算王戰收益">
 <div class="pagebar"><span>星衡　／　琢玉</span><span>PoE 2　·　台服</span></div>
@@ -410,7 +418,7 @@
 <figure class="wide"><button class="zoom" type="button" aria-label="放大獵星與關聯比價"><img src="img/starflow-hunt.png" width="1110" height="815" alt="獵星與關聯比價操作畫面"></button><figcaption>神聖仲裁者的門票與關聯傳奇。圖中只計勾選項目，市場價格隨時變化。</figcaption></figure>
 <div class="duo"><div class="stack"><h3>核對門票</h3><p>以崇高石計價。Windows 可更新價格，網頁版可開啟交易站後手填。手填值優先，清空即可重新取價。</p></div><div class="stack"><h3>選擇掉落</h3><p>勾選要計入的傳奇，填寫單價、數量及每場機率。兩組預填的保底池機率假設每場抽一次，請依實際情況修正。</p></div></div>
 <aside class="callout"><h3>讀取試算</h3><p>期望掉落扣除門票及其他成本得到單場淨利。缺少價格或機率時不估算。圖鑑沒有涵蓋每場的所有獎勵。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>27 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>27 / 46</b></div>
 </section>
 <section class="sheet" id="craft" aria-label="判讀裝備打造潛力">
 <div class="pagebar"><span>星衡　／　琢玉</span><span>PoE 2　·　台服</span></div>
@@ -419,16 +427,16 @@
 <figure class="wide"><button class="zoom" type="button" aria-label="放大琢玉與成品查價"><img src="img/starflow-craft.png" width="1110" height="815" alt="琢玉與成品查價操作畫面"></button><figcaption>物等 82 藍玉戒指範例。未取得完整標頭時，空位會標示未知。</figcaption></figure>
 <div class="duo"><div class="stack"><h3>確認空位</h3><p>先檢查破裂、褻瀆、工藝及特殊狀態。一般魔法裝各一個前後綴，稀有裝各三個。特殊上限請以遊戲說明為準。</p></div><div class="stack"><h3>比較成品</h3><p>搜尋高階詞綴，點選目標級距。Windows 按「查成品行情」，或開啟交易站查看同底材稀有裝的掛單。</p></div></div>
 <aside class="callout"><h3>階級是推定值</h3><p>以目前底材和物等查 PoB 2 詞綴池。琢玉未計互斥、特殊上限與成功率。要估打造花費，請看<a href="#forge">天工</a>。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>28 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>28 / 46</b></div>
 </section>
 <section class="sheet" id="forge" aria-label="天工工作台，先選底材與目標">
 <div class="pagebar"><span>星衡　／　琢玉</span><span>PoE 2　·　台服</span></div>
 <div class="chapter"><span aria-hidden="true">29</span><h2>天工工作台，先選底材與目標</h2></div>
-<p class="lead">選 PoE 2 台服聯盟，在頂欄按「天工」。手機請開「更多 → 天工 · 裝備打造」。第一次試做，先從「快速起步」選跑速混抗鞋或生命混抗戒。</p>
-<figure class="wide"><button class="zoom" type="button" aria-label="放大圖片，天工工作台的快速起步、目標與裝備卡"><img width="1110" height="815" src="img/forge-forge.png" alt="天工工作台的快速起步、目標與裝備卡"></button><figcaption>兩個範例都是物等 82、兩條 T2 目標。「打造建議」看下一手，「花費預測」看整件預算。</figcaption></figure>
+<p class="lead">選 PoE 2 台服聯盟，在頂欄按「天工」。手機請開「更多 → 天工 · 裝備打造」。第一次試做，按右上角的<a href="#tutorial">做裝教學</a>，或從「快速起步」選鞋或戒指。</p>
+<figure class="wide"><button class="zoom" type="button" aria-label="放大圖片，天工右上角的做裝教學、快速起步與裝備卡"><img width="1110" height="815" src="img/forge-forge.png" alt="天工右上角的做裝教學、快速起步與裝備卡"></button><figcaption>兩個範例都是物等 82、兩條 T2 目標。「打造建議」看下一手，「花費預測」看整件預算。</figcaption></figure>
 <div class="duo"><div class="stack"><h3>先核對實物</h3><p>在遊戲按 <kbd>Ctrl + Alt + C</kbd>，貼到「底材與目標」，必要時按「辨識並重算」。核對物等與破裂標記，在「實物與保詞」勾選要留下的詞。</p></div><div class="stack"><h3>再選最低階級</h3><p>按「設定目標」，<a href="#forge-tiers">先選詞再選 T 級</a>。選 T2 時同組 T1 也算達標。指定精髓來源時，還要符合該來源。</p></div></div>
 <aside class="callout"><h3>每次只做一手</h3><p>先<a href="#forge-odds">比較權重</a>和風險。按「進階工具」可開材料與帳本、模擬與停損、賽季與工藝、巧匠引導或找半成品。每做一手，重新貼裝核對。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>29 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>29 / 46</b></div>
 </section>
 <section class="sheet" id="scout" aria-label="拾璞，挑一件好補的半成品">
 <div class="pagebar"><span>星衡　／　琢玉</span><span>PoE 2　·　台服</span></div>
@@ -437,7 +445,7 @@
 <figure class="wide"><button class="zoom" type="button" aria-label="放大圖片，三雙沙誓便鞋的底價、首手與達標情況"><img src="img/forge-scout.png" width="1110" height="815" alt="三雙沙誓便鞋的底價、首手與達標情況"></button><figcaption>兩雙鞋都達標 5／6，20 D 的可補救，30 D 的已卡位。右邊 95 D 的成品可作對照。</figcaption></figure>
 <div class="duo"><div class="stack"><h3>比較三件</h3><p>Windows 按「搜尋台服半成品」，網頁版可看交易站條件。按「加入並排」選兩至三件，逐條比對缺詞與空位。</p></div><div class="stack"><h3>先預演再買</h3><p>按「預演這件」試算。買入加本手只算第一步，含底總額才適合跟成品比。顯示待估時，請先查缺價與卡位原因。</p></div></div>
 <aside class="callout"><h3>購買前再看一次原物</h3><p>固定詞、插槽、符文與實際數值都會影響使用。掛單可能已有變動，買到後請重新貼上實物，按實付修正底價。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>30 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>30 / 46</b></div>
 </section>
 <section class="sheet" id="forecast" aria-label="衡策，估算做到達標要花多少">
 <div class="pagebar"><span>星衡　／　琢玉</span><span>PoE 2　·　台服</span></div>
@@ -446,7 +454,7 @@
 <figure class="wide"><button class="zoom" type="button" aria-label="放大圖片，沙誓便鞋的第一手花費與整輪達標率"><img src="img/forge-forecast.png" width="1110" height="815" alt="沙誓便鞋的第一手花費與整輪達標率"></button><figcaption>範例首手花 6.656 D，命中率 0.891%。可補救時繼續做，單輪達標率升到 2.146%。</figcaption></figure>
 <div class="duo"><div class="stack"><h3>選對比較範圍</h3><p>只想補混沌抗性，就選該詞。想知道整件做完與直接買哪個便宜，選「整件達標」。D 代表神聖石，Ex 代表崇高石。</p></div><div class="stack"><h3>把重買算進去</h3><p>單輪預算只管材料。重買淨額填同等起點價格扣掉失敗品殘值。若重買 20 D、可回收 5 D，淨額填 15 D。</p></div></div>
 <aside class="callout"><h3>平均費用可能超過你的存款</h3><p>權重計算採社群資料，模擬看抽樣結果。兩者都無法保證幾手會中。先看<a href="#balance">預算內達標率</a>，再決定是否值得試。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>31 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>31 / 46</b></div>
 </section>
 <section class="sheet" id="recovery" aria-label="第一手沒中，還能再試嗎？">
 <div class="pagebar"><span>星衡　／　琢玉</span><span>PoE 2　·　台服</span></div>
@@ -455,7 +463,7 @@
 <figure class="wide"><button class="zoom" type="button" aria-label="放大圖片，補救的安全條件、平均次數與另買起點的費用"><img src="img/forge-recovery.png" width="1110" height="815" alt="補救的安全條件、平均次數與另買起點的費用"></button><figcaption>假設首手已失誤，本件平均再做 1.42 次。下方「從現在到達標」則從原起點跨件計算。</figcaption></figure>
 <div class="duo"><div class="stack"><h3>可以繼續的條件</h3><p>這件裝備要保留的最低詞等是 60。新詞必須低於 60、可移除且無須保留，才按原路線繼續。詞等和 T 級是兩回事。</p></div><div class="stack"><h3>該停手的情況</h3><p>新詞與保詞同為最低，或遊戲標示和預期不同，就先停手。重新貼裝，改看<a href="#treasure">其他搭配</a>或換一件起點。</p></div></div>
 <aside class="callout"><h3>補救費只算一次</h3><p>首手失誤後的支出不含已花掉的首手費用。材料明細已含補救用量，重買另列。請勿把補救費再加進材料費。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>32 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>32 / 46</b></div>
 </section>
 <section class="sheet" id="treasure" aria-label="識寶，看看骰歪後誰用得上">
 <div class="pagebar"><span>星衡　／　琢玉</span><span>PoE 2　·　台服</span></div>
@@ -464,7 +472,7 @@
 <figure class="wide"><button class="zoom" type="button" aria-label="放大圖片，識寶列出可搭配流派、同階數值與其他可查價詞"><img src="img/forge-treasure.png" width="1110" height="815" alt="識寶列出可搭配流派、同階數值與其他可查價詞"></button><figcaption>目標是 T1 混抗，卻骰到 T2。鞋上還有移速、能盾和多條抗性，可以先查同類裝備。</figcaption></figure>
 <div class="duo"><div class="stack"><h3>先看組合</h3><p>查看流派提示與核心詞。能盾搭配移速、抗性，可能仍有人需要。點選「值得先查價的其他搭配」可切換試算結果。</p></div><div class="stack"><h3>再看同階數值</h3><p>同是 T2 能盾，91% 已到該階上限。若只看到 20～23% 的區間，就還不知道實際數值。請一併核對品質。</p></div></div>
 <aside class="callout"><h3>要賣整件，就查整件</h3><p>識寶的排序只幫你決定先查哪一件。確認底材、詞階與來源，再用<a href="#quote">三段估價</a>核對整件可能收回多少。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>33 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>33 / 46</b></div>
 </section>
 <section class="sheet" id="quote" aria-label="三段估價，讀懂新舊掛單">
 <div class="pagebar"><span>星衡　／　琢玉</span><span>PoE 2　·　台服</span></div>
@@ -473,7 +481,7 @@
 <figure class="wide"><button class="zoom" type="button" aria-label="放大圖片，三位賣家掛價按刊登時間折算的明細"><img src="img/forge-quote.png" width="1110" height="815" alt="三位賣家掛價按刊登時間折算的明細"></button><figcaption>三筆示範掛價分別為 30、40、50 D，折算後為 30、38、45 D。中位數為 38 D。</figcaption></figure>
 <div class="duo"><div class="stack"><h3>先看刊登時間</h3><p>24 小時內按原價。超過 24 小時且未滿 72 小時按 95%。滿 72 小時按 90%。新單不足三位賣家才往前補。</p></div><div class="stack"><h3>再看樣本</h3><p>每位賣家在最新時段取可比的最低掛價，再取中位數。可比賣家不足三位或價差過大，會暫停估價。</p></div></div>
 <aside class="callout"><h3>掛價不保證成交</h3><p>同裝太少時，可選至少兩條核心詞查參考價。其他詞與空位可能不同，先看可信度和區間，再決定手填多少。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>34 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>34 / 46</b></div>
 </section>
 <section class="sheet" id="balance" aria-label="繼續打造，還是直接買成品？">
 <div class="pagebar"><span>星衡　／　琢玉</span><span>PoE 2　·　台服</span></div>
@@ -482,7 +490,7 @@
 <figure class="wide"><button class="zoom" type="button" aria-label="放大圖片，衡策淨成本排名與成品對照"><img src="img/forge-balance.png" width="1110" height="815" alt="衡策淨成本排名與成品對照"></button><figcaption>範例預計追加 1,658.845 D，平均回收 40 D，淨追加 1,618.845 D。加上底價再看含底成本。</figcaption></figure>
 <div class="duo"><div class="stack"><h3>從現在算</h3><p>已付底價不必再付。比較淨追加與買成品的差額時，若現裝也能賣，請先估目前裝備。填重買原價時不要預扣殘值。</p></div><div class="stack"><h3>資金夠不夠</h3><p>按「看盈虧」，填「自訂追加預算」。核對圖表是只計本件或包含重買。預算內達標率不會預支尚未收到的售款。</p></div></div>
 <aside class="callout"><h3>想做好再賣</h3><p>選整件預測，填達標整件預計售價，查看平均利潤、虧損機率和回本售價。沒有估價的停手結果暫按無收入計。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>35 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>35 / 46</b></div>
 </section>
 <section class="sheet" id="journal" aria-label="盈虧，記下實付與售出金額">
 <div class="pagebar"><span>星衡　／　琢玉</span><span>PoE 2　·　台服</span></div>
@@ -491,7 +499,7 @@
 <figure class="wide"><button class="zoom" type="button" aria-label="放大圖片，首手命中統計與已售淨利"><img src="img/forge-journal.png" width="1110" height="815" alt="首手命中統計與已售淨利"></button><figcaption>這件戒指總實付 60 Ex，售出實收 85 Ex，淨利 25 Ex。已記的首手費用包含在 60 Ex 內。</figcaption></figure>
 <div class="duo"><div class="stack"><h3>如何看命中率</h3><p>聯盟統計分開列「指定單詞」與「任一缺詞」。清位只計費。理論平均取各手登記時的機率，樣本過少無法推定遊戲權重。</p></div><div class="stack"><h3>換件前先結案</h3><p>展開「記錄結案」，總實付填底材、首手、補救和其他費用的合計。未售就把實收留空，這件暫不計盈虧。</p></div></div>
 <aside class="callout"><h3>記錯可復原</h3><p>按「復原上一筆」修正。紀錄按台服聯盟分開保存在本機，不會改動材料帳本。預演和歷史範例不寫入實戰紀錄。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>36 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>36 / 46</b></div>
 </section>
 <section class="sheet" id="forge-tiers" aria-label="想要跑速鞋，先選詞再選階">
 <div class="pagebar"><span>星衡　／　琢玉</span><span>PoE 2　·　台服</span></div>
@@ -500,7 +508,7 @@
 <figure class="wide"><button class="zoom" type="button" aria-label="放大圖片，移動速度展開六階數值與權重"><img src="img/forge-tiers.png" width="1110" height="815" alt="移動速度展開六階數值與權重"></button><figcaption>沙誓便鞋的 T2 目標是 30% 移速，T1 的 35% 也達標。可在裝備卡換階或移除目標。</figcaption></figure>
 <div class="duo"><div class="stack"><h3>復原與重做</h3><p>點 T1 試改，再按「復原」回到 T2。「重做」可再套用。本頁保留最多 24 步詞綴變更，切頁、匯入或另開計畫後不沿用。</p></div><div class="stack"><h3>補登實物</h3><p>切到「實物與保詞」，可搜尋「混抗 T2」或限定前後綴。按裝備實際階級填寫。精髓等固定來源可直接加入。</p></div></div>
 <aside class="callout"><h3>同樣的權重，機率一定相同嗎？</h3><p>還要看可抽的其他詞。選好目標後按<a href="#forge-odds">「比較權重」</a>，核對空位、已保留的詞，以及這一手能抽到哪些詞。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>37 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>37 / 46</b></div>
 </section>
 <section class="sheet" id="forge-odds" aria-label="比較工藝，先看這一手能得到什麼">
 <div class="pagebar"><span>星衡　／　琢玉</span><span>PoE 2　·　台服</span></div>
@@ -509,7 +517,7 @@
 <figure class="wide"><button class="zoom" type="button" aria-label="放大圖片，各種方式與權重中的雙抽和同類比較"><img src="img/forge-odds.png" width="1110" height="815" alt="各種方式與權重中的雙抽和同類比較"></button><figcaption>雙抽分列「至少新增一條目標」和「兩詞都中」。第一抽會改變空位與詞池，第二抽要重新計算。</figcaption></figure>
 <div class="duo"><div class="stack"><h3>分母怎麼來</h3><p>在可抽詞池中，目標權重除以總權重就是單抽估計。遇到先移除再新增的工藝，展開移除結果，逐條核對會失去哪個詞。</p></div><div class="stack"><h3>保證哪一部分</h3><p>精髓可保證指定詞，數值仍有範圍。完美精髓還會移除一條詞。清位成功只表示騰出位置，想要的詞仍要另做。</p></div></div>
 <aside class="callout"><h3>把假設和實付分開</h3><p>催化倍率、單標記沿用普通權重均屬假設。血鍛與隨機多標記缺完整分布。額外情境只比較單手，整件請看<a href="#forecast">花費預測</a>。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>38 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>38 / 46</b></div>
 </section>
 <section class="sheet" id="forge-link" aria-label="把搜尋條件帶去打造，再找成品">
 <div class="pagebar"><span>星衡　／　琢玉</span><span>PoE 2　·　台服</span></div>
@@ -519,7 +527,7 @@
 <figure class="wide"><button class="zoom" type="button" aria-label="放大圖片，從天工回填找裝備的移速下限"><img src="img/forge-back.png" width="1110" height="815" alt="從天工帶回稀有、未汙染的沙誓便鞋與移速下限"></button><figcaption>天工 → 裝備查詢　按「用目標找裝備」，核對下限與未帶入的特殊詞，再按「套用至找裝備」。</figcaption></figure>
 <p>在天工先看提示，確認是否保留實物與帳本。另開計畫後，可按「復原上次匯入／另開」取回。回到裝備查詢時，若先前已有條件，可按「復原原搜尋」。</p>
 <aside class="callout"><h3>合計數值可能來自不同詞</h3><p>交易站可能把相同代碼的數值相加。預算、上限和交易限制請在裝備查詢另設。想確認掛單上的詞階和空位，可先<a href="#forge-trial">預演這件裝備</a>。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>39 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>39 / 46</b></div>
 </section>
 <section class="sheet" id="forge-trial" aria-label="先拿這件掛單試做一次">
 <div class="pagebar"><span>星衡　／　琢玉</span><span>PoE 2　·　台服</span></div>
@@ -528,7 +536,7 @@
 <figure class="wide"><button class="zoom" type="button" aria-label="放大圖片，稀有掛單的預演提示、移速目標與結束預演按鈕"><img src="img/forge-trial.png" width="1100" height="820" alt="稀有掛單的預演提示、移速目標與結束預演按鈕"></button><figcaption>畫面上方有「預演第 1 步」。這雙鞋已符合 30% 移速，若只追這一條，就可以停手。</figcaption></figure>
 <div class="duo"><div class="stack"><h3>先核對成本</h3><p>Ex 掛價可直接帶入。D 掛價要有可用的神聖石匯率才能換算。未填底價時請先補價，別把待估當成免費。</p></div><div class="stack"><h3>試完回原計畫</h3><p>查看缺詞和保詞，試算下一手。按「退一步」回看，或按「結束預演」回到原計畫。預演支出不寫入實際帳本。</p></div></div>
 <aside class="callout"><h3>買到之後重新貼裝</h3><p>預演不會下單。購買前請再看掛價與實際詞綴。買到後退出預演，貼上進階說明，以實付金額開始<a href="#journal">記錄盈虧</a>。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>40 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>40 / 46</b></div>
 </section>
 <section class="sheet" id="valuables" aria-label="怎麼找高價寶石和傳奇？">
 <div class="pagebar"><span>星衡　／　琢玉</span><span>PoE 2　·　台服</span></div>
@@ -537,7 +545,7 @@
 <figure class="wide"><button class="zoom" type="button" aria-label="放大圖片，台服高價掉落與來源"><img src="img/valuables.png" width="1100" height="820" alt="台服高價掉落清單，含傳奇掛價、通貨成交價和來源"></button><figcaption>同名不同底材分開查。請核對聯盟、日期及<a href="#exchange">匯率來源</a>。圖示需連網載入，缺圖仍可看文字。</figcaption></figure>
 <div class="duo"><div class="stack"><h3>怎麼判定高價</h3><p>交換物優先看成交價。前 10 筆掛單每位賣家只取最低，滿 3 人且換算完整才按中位數判定。</p></div><div class="stack"><h3>找不到想查的物品</h3><p>樣本不足或缺匯率時看「高價待核」和「無法判價」。選「全部物品」，缺價也能查來源。</p></div></div>
 <aside class="callout"><h3>自行更新行情</h3><p>Windows 版按「查價」或<a href="#cooldown">分批更新</a>。傳奇限已鑑定，傳奇與寶石限未汙染。寶石未區分等級與品質，購買前請核對掛單。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>41 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>41 / 46</b></div>
 </section>
 <section class="sheet" id="exchange" aria-label="通貨匯率，怎麼看這 24 小時？">
 <div class="pagebar"><span>星衡　／　琢玉</span><span>PoE 2　·　台服</span></div>
@@ -556,7 +564,7 @@
 <tr><th scope="row">24h 成交彙總</th><td>只有日表可用時，顯示 24 小時的彙總匯率及讀取時間。這種情況下沒有分時中位數。</td></tr>
 </tbody></table></div>
 <aside class="callout"><h3>切換聯盟後重新核價</h3><p>請核對聯盟與來源。缺少成交資料時，請勿套用其他聯盟的價格。下方是賣家掛單，與上方的交換成交參考分開。想看各時段，請展開<a href="#trend">成交走勢</a>。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>42 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>42 / 46</b></div>
 </section>
 <section class="sheet" id="unique" aria-label="圖示辨識傳奇">
 <div class="pagebar"><span>星衡　／　琢玉</span><span>PoE 2　·　傳奇圖鑑</span></div>
@@ -565,7 +573,7 @@
 <div class="duo"><div class="stack"><h3>外觀相符</h3><figure class="match"><button class="zoom" type="button" aria-label="放大圖片，魔血的腰帶圖示與比對結果"><img width="600" height="614" src="img/unique.png" alt="魔血的腰帶圖示與比對結果"></button><figcaption>只框一條腰帶，星衡依外觀找出「魔血」。不用框名稱或底材，也不需要文字辨識。</figcaption></figure><div class="part"><h3>從影片或圖片開始</h3><p>暫停影片，按 <kbd>Win + Shift + S</kbd> 框圖示，回星衡按 <kbd>Ctrl + V</kbd>。也可在「掛單行情 → 辨識傳奇」按「選擇圖片」或拖入檔案。網頁版也能用。</p></div></div>
 <div class="stack"><h3>相近外觀</h3><figure class="match"><button class="zoom" type="button" aria-label="放大圖片，時空之物的絲質之袍與符煉絲質之袍候選"><img width="600" height="918" src="img/candidate.png" alt="時空之物的絲質之袍與符煉絲質之袍候選"></button><figcaption>「時空之物」有兩種底材。圖示分不出版本和詞綴，請核對實物後再看價格。</figcaption></figure><p>圖片太大或框到多件時，在預覽圖上重新拖曳，只留一件。框錯可按「整張重選」。</p></div></div>
 <aside class="callout"><h3>圖片只在本機比對</h3><p>外觀可能與一般裝備相同，無法據此確認稀有度。請核對聯盟、時間和賣家數。台服 Windows 版可按「更新台服掛價」，另見<a href="#valuables">高價掉落</a>。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>43 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>43 / 46</b></div>
 </section>
 <section class="sheet" id="cooldown" aria-label="查價冷卻與續查">
 <div class="pagebar"><span>星衡　／　琢玉</span><span>Windows 版　·　台服</span></div>
@@ -576,7 +584,27 @@
 <li>想先查手上這件裝備，直接回主畫面查價。已送出的請求會先完成，背景批次會等手動查完再繼續，並預留約兩成額度。</li>
 <li>連續三次自動補查後仍受限，或遇到驗證、網路錯誤，圖鑑會暫停並保留進度。排除問題後按「繼續」。</li></ol></div>
 <aside class="callout"><h3>重開後能接回什麼？</h3><p>冷卻時間會保留。回到同一個 PoE 2 台服聯盟，可接續未完成的圖鑑項目。手動查詢不跨重開保存，掛單續讀已逾時也要重新查詢。</p></aside>
-<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.5</span><b>44 / 44</b></div>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>44 / 46</b></div>
+</section>
+<section class="sheet" id="watch-lock" aria-label="追價鎖定詞綴">
+<div class="pagebar"><span>星衡　／　琢玉</span><span>裝備追價　·　繫星</span></div>
+<div class="chapter"><span aria-hidden="true">45</span><h2>只追符合條件的裝備</h2></div>
+<p class="lead">從「裝備查詢」按「＋ 追價」，或在追價卡按「調整」。Windows 版也能點開一件掛單，按「追蹤這件裝備的行情」，再挑出一定要有的詞綴。</p>
+<figure class="wide"><button class="zoom" type="button" aria-label="放大圖片，沙誓便鞋的移動速度與混沌抗性已勾選，破裂火焰抗性未勾選"><img width="1110" height="815" src="img/watch-lock.png" alt="沙誓便鞋的移動速度與混沌抗性已勾選，破裂火焰抗性未勾選"></button><figcaption>「鎖定詞綴 2 / 3」表示三條中選了兩條。這張卡要求移速 30% 至 36%、混抗至少 18%。火焰抗性沒勾選，存卡後保留候選值，不送出此條件。</figcaption></figure>
+<div class="duo"><div class="stack"><h3>設定範圍</h3><p>勾選的條件都要符合。一般詞綴兩欄留空只查有無。能量護盾等裝備數值至少填一端，上限不得小於下限。<a href="img/watch-edit.png">查看調整範例</a></p></div>
+<div class="stack"><h3>缺一條想要的詞？</h3><p>按「＋ 自選詞綴」搜尋。掛單有無法可靠對應的詞會提示略過，請自行核對。原有特殊條件組會保留，不拆開調整。</p></div></div>
+<aside class="callout"><h3>存卡後重新啟動</h3><p>按「儲存追價」或「儲存變更」，再<a href="#watch">開啟即時追價</a>。變更詞綴條件或通貨會另計價格歷史。原先自行開啟的官網分頁請另外關閉。</p></aside>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>45 / 46</b></div>
+</section>
+<section class="sheet" id="tutorial" aria-label="做裝教學">
+<div class="pagebar"><span>星衡　／　琢玉</span><span>PoE 2　·　台服</span></div>
+<div class="chapter"><span aria-hidden="true">46</span><h2>做裝教學，從一雙鞋開始</h2></div>
+<p class="lead">按「更多 → 工具箱 → 捷徑 → 做裝教學」，或在<a href="#forge">天工</a>右上角開啟。「只看範例」可切換跑速混抗鞋與生命混抗戒，不會套用到你的計畫。</p>
+<figure class="wide"><button class="zoom" type="button" aria-label="放大圖片，做裝教學依目前的沙誓便鞋提醒保留已達標的移速"><img width="1110" height="815" src="img/forge-lesson.png" alt="做裝教學依目前的沙誓便鞋提醒保留已達標的移速"></button><figcaption>上方顯示目前計畫，範例區用物等 82 的沙誓便鞋示範。這雙鞋已有 30% 移速，還缺混抗。</figcaption></figure>
+<div class="duo"><div class="stack"><h3>選目標，保好詞</h3><p>鞋子選移速，戒指選最大生命，再加混抗。<a href="#forge-tiers">選 T2</a> 時同組一般詞 T1 也達標。到「實物與保詞」勾選要留下的詞。</p></div>
+<div class="stack"><h3>算成本，做一手</h3><p>先填材料單價，預留<a href="#forecast">補救與重買費用</a>。核對命中與失詞風險，在遊戲做一手後記帳並重新貼裝。</p></div></div>
+<aside class="callout"><h3>骰歪了，先看空位</h3><p>後綴已滿時，先看「打造建議」能否安全清位，再看<a href="#recovery">補救步驟</a>。若可能失去要保留的詞或超出預算，先停手。保詞只影響試算。</p></aside>
+<div class="pagefoot"><a href="#start">回目錄</a><span>琢玉　·　v2.2.6</span><b>46 / 46</b></div>
 </section>
 </main></div>
 <dialog id="viewer" aria-label="圖片檢視器">

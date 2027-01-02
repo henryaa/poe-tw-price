@@ -65,7 +65,7 @@ export function targetName(target){
 }
 
 // 交易站的裝備數值使用獨立欄位。例如總護盾不是「增加能量護盾」這條詞綴。
-function fields(game,code){
+export function fields(game,code){
   const out=new Map()
   const add=(group,key,label,aliases='',max=9999999,integer=false)=>{
     const id='property.'+key

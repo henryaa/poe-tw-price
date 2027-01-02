@@ -1,10 +1,27 @@
-# 星衡 v2.2.5《琢玉》
+# 星衡 v2.2.6《琢玉》
 
-貼上物品或直接選條件，就能查 PoE 1、PoE 2 裝備。台服 PoE 2 還能比對傳奇圖示、查高價掉落來源，或把條件帶入「天工」比較買成品與自己打造的花費。
+這次更新「繫星」讓你從 PoE 1、PoE 2 裝備掛單挑出必備詞綴，設定數值範圍與預算，儲存成追價卡。台服 PoE 2 也能查限定掉落來源，跟著天工教學試算買成品與自己打造的花費。
 
-[Windows 安裝版](https://github.com/henryaa/poe-tw-price/releases/download/v2.2.5/XingHeng-Setup-x64.exe) · [免安裝 ZIP](https://github.com/henryaa/poe-tw-price/releases/download/v2.2.5/XingHeng-win-x64.zip) · [裝備查詢](https://henryaa.github.io/poe-tw-price/#finder) · [開啟天工](https://henryaa.github.io/poe-tw-price/#forge) · [打造教學](https://henryaa.github.io/poe-tw-price/manual/#forge) · [離線手冊](https://github.com/henryaa/poe-tw-price/releases/download/v2.2.5/XingHeng-Manual-v2.2.5.pdf) · [發行紀錄與校驗檔](https://github.com/henryaa/poe-tw-price/releases/tag/v2.2.5)
+[Windows 安裝版](https://github.com/henryaa/poe-tw-price/releases/download/v2.2.6/XingHeng-Setup-x64.exe) · [免安裝 ZIP](https://github.com/henryaa/poe-tw-price/releases/download/v2.2.6/XingHeng-win-x64.zip) · [裝備查詢](https://henryaa.github.io/poe-tw-price/#finder) · [開啟天工](https://henryaa.github.io/poe-tw-price/#forge) · [打造教學](https://henryaa.github.io/poe-tw-price/manual/#forge) · [離線手冊](https://github.com/henryaa/poe-tw-price/releases/download/v2.2.6/XingHeng-Manual-v2.2.6.pdf) · [發行紀錄與校驗檔](https://github.com/henryaa/poe-tw-price/releases/tag/v2.2.6)
 
-Windows v1.8.8 至 v2.2.4 可從「更多 → 直接更新」升級，再按「重新啟動新版」。舊版、設定與追價資料會保留。網頁版可試用範例、手填價格及開啟交易站。星衡不會替你消耗通貨、購買或私訊。
+Windows v1.8.8 至 v2.2.5 可從「更多 → 直接更新」升級，再按「重新啟動新版」。舊版、設定與追價資料會保留。網頁版可試用範例、手填價格及開啟交易站。星衡不會替你消耗通貨、購買或私訊。
+
+## 繫星 · 只追符合條件的裝備
+
+1. **建立追價卡**　在「裝備查詢」選好條件，按「＋ 追價」。看到想參考的掛單，也能開啟明細，按「追蹤這件裝備的行情」。
+2. **勾選必備詞綴**　在「鎖定詞綴」勾選要保留的條件，也可按「＋ 自選詞綴」。例如想找跑速至少 30%、混沌抗性至少 20% 的鞋子，勾選這兩條並分別填入下限 30、20。兩條都要符合。
+3. **設定預算**　選單一通貨、填最高單價，按「儲存追價」。Windows 台服可在卡片上按「查目前行情」或「開啟即時追價」。網頁版可按「前往官網啟用即時搜尋」。
+
+**調整既有追價**　開啟「追價」清單，按卡片的「調整」。也可在追價掛單明細按「從這筆掛單調整追價詞綴」。按「儲存變更」後，請重新開啟即時追價。更改搜尋條件或通貨會另計價格歷史。
+
+- 一般數值詞綴可只填下限或上限，兩欄留空只要求具備該詞。裝備面板數值至少要填一個界限。多數值詞綴請依交易站的平均值填寫。
+- 未勾選的詞綴不送往交易站。已存卡片可在本機保留取消勾選的數值。原有特殊條件組整組保留，無法可靠比對的掛單詞綴會提示略過，可再從詞庫核對。
+
+### 限定掉落怎麼找
+
+在台服 PoE 2 開啟「更多 → 掉落與天賦 → 掉落圖鑑」，從「來源」選機制或首領，也能搜尋中英文名稱。例如搜尋「封印的寶庫」可查相關族裔輔助，搜尋「符文鍛造」可核對指定底材與材料用量。
+
+原「其他限定機制」的 **591 筆資料已分為 45 組**，包含已停用、未實裝和舊版底材。**限定來源待查**仍有兩筆，分別是 Warding Rune of Bravado 和 Coalesced Essence。部分魂靈名稱採直譯，旁附英文方便核對。行情仍由玩家自行更新。
 
 ## 自己查一件，或更新一批行情
 
@@ -48,6 +65,8 @@ Windows v1.8.8 至 v2.2.4 可從「更多 → 直接更新」升級，再按「�
 
 ## 天工 · 台服 PoE 2
 
+**做裝教學**　從「更多 → 工具箱 → 捷徑 → 做裝教學」或天工右上角開啟。用跑速混抗鞋或生命混抗戒，依序練習「選目標、保好詞、算成本、做一手、補救」。教學中的保詞只限制試算路線，遊戲內仍須自行核對再操作。
+
 桌面按頂列「天工」，手機從「更多 → 天工 · 裝備打造」進入。可貼上進階物品說明，也能從「跑速混抗鞋」或「生命混抗戒」的 T2 範例開始。
 
 1. **底材與目標**　先選詞再選 T 級，可在裝備卡換階或移除詞綴。「復原」與「重做」保留本頁最近 24 步詞綴編輯，換頁、另開計畫或重新匯入會清空紀錄。
@@ -62,6 +81,7 @@ Windows 版在 PoE 2 倉庫按 **Ctrl + Shift + U**，框住一件裝備的完�
 
 ## 《琢玉》更新紀錄
 
+- v2.2.6《琢玉》加入「繫星」追價詞綴鎖定、五步做裝教學與 45 組限定來源。裝備查詢移除「試用搭配」，保留物品「試用範例」與天工「快速起步」。
 - v2.2.5《琢玉》加入「潮汐」查價倒數、手動優先、快取、重複查詢合併及高價掉落斷點續查。
 - v2.2.4「流光」將高價傳奇擴充為高價掉落，新增寶石、交換物與自訂門檻。
 - v2.2.3 在裝備查詢加入鑑定狀態篩選。
@@ -223,7 +243,7 @@ Windows 版需要 .NET Framework 4.8 與 WebView2。免安裝版請完整解壓�
 - Windows 版在同一個遊戲視窗連按快查鍵時，只保留最後一次等待中的快查。切換到 PoE 2 時，等物品與詞綴資料就緒後再處理最後收到的物品。
 - 改善 PoE 2 複製物品後沒有剪貼簿擁有者視窗的情況。只有遊戲仍在前景、短時間內出現穩定的新資料，且文字符合物品格式，才會接受。若來源是其他程式，仍會拒絕讀取。
 - 換物品時若快查失敗，星衡會隱藏上一件物品，並清除舊掛單。按「回到上一件物品」可恢復原條件。若仍讀不到，請等物品說明出現後按 Ctrl＋Alt＋C，再到星衡按 Ctrl＋V。
-- 「找裝備」可收起「交易條件」，稀有度、最高單價、計價通貨和「沒有破裂」仍然生效。「常用部位」、「試用搭配」、「指定條件」和已選詞綴清單也能分別收合。
+- 「找裝備」可收起「交易條件」，稀有度、最高單價、計價通貨和「沒有破裂」仍然生效。「常用部位」、「指定條件」和已選詞綴清單也能分別收合。
 
 ## v1.8.5《映階》找裝備的附加傷害可選 T 級
 
@@ -235,7 +255,7 @@ Windows 版需要 .NET Framework 4.8 與 WebView2。免安裝版請完整解壓�
 ## v1.8.4《拾序》找裝備記住最近 5 個條件
 
 - 在「找裝備」選好部位後，「指定條件」下方的「推薦條件」和「最近選過」可分別收合。點標題即可切換，重開後會記得上次的狀態。收起清單不會取消已選條件。
-- 點推薦按鈕或用「＋ 自選詞綴」加入條件後，「最近選過」會顯示最近 5 個不同條件。重複選取會移到最前面，試用搭配不會占用紀錄。沒有可用項目時，這一列會隱藏。
+- 點推薦按鈕或用「＋ 自選詞綴」加入條件後，「最近選過」會顯示最近 5 個不同條件。重複選取會移到最前面。沒有可用項目時，這一列會隱藏。
 - 紀錄只存在本機，台服、國際服與一、二代分開保存。重設後從近期清單重新加入條件，需要重新填寫上下限。暫停再啟用同一列，原本的數值會保留。
 
 ## v1.8.3《澄鏡》找裝備可限定「沒有破裂」
@@ -269,7 +289,7 @@ Windows 版需要 .NET Framework 4.8 與 WebView2。免安裝版請完整解壓�
 
 [下載 Windows 安裝版](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-Setup-x64.exe)　·　[免安裝 ZIP](https://github.com/henryaa/poe-tw-price/releases/latest/download/XingHeng-win-x64.zip)　·　[手機與電腦網頁版](https://henryaa.github.io/poe-tw-price/)　·　[發行紀錄與校驗檔](https://github.com/henryaa/poe-tw-price/releases/latest)
 
-**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[v2.2.5 離線 PDF](https://github.com/henryaa/poe-tw-price/releases/download/v2.2.5/XingHeng-Manual-v2.2.5.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
+**[圖解使用手冊](https://henryaa.github.io/poe-tw-price/manual/)**　·　[v2.2.6 離線 PDF](https://github.com/henryaa/poe-tw-price/releases/download/v2.2.6/XingHeng-Manual-v2.2.6.pdf)　·　[快捷鍵速查](https://henryaa.github.io/poe-tw-price/manual/#keys)　·　[疑難排解](https://henryaa.github.io/poe-tw-price/manual/#faq)
 
 第一次使用可從[第一件裝備查價](https://henryaa.github.io/poe-tw-price/manual/#price)開始。想買裝備時，可先[裝備查詢](https://henryaa.github.io/poe-tw-price/manual/#finder)，再看[詞綴 T 級](https://henryaa.github.io/poe-tw-price/manual/#tiers)、[定位購買](https://henryaa.github.io/poe-tw-price/manual/#buy)、[預算追價](https://henryaa.github.io/poe-tw-price/manual/#watch)和[換裝比較](https://henryaa.github.io/poe-tw-price/manual/#compare)。
 
@@ -401,7 +421,7 @@ Select **EN** in the main window or **… → English** on narrow screens. Choos
 
 **沒有物品可貼也能查。** 按物品欄的「找裝備」或[直接開啟搜尋頁](https://henryaa.github.io/poe-tw-price/#finder)，選部位搜尋整類，或輸入中英文關鍵字，從清單挑選底材或傳奇。同名傳奇有多種底材時，可查所有底材或指定一種。
 
-1. 想找鞋子，先按「跑速能盾鞋」。範例會帶入稀有鞋、跑速至少 30%、能量護盾至少 170、總元素抗性至少 45%。點常用條件可以加減，或用「＋ 自選詞綴」挑其他條件。
+1. 想找鞋子，選「鞋子」和稀有度「稀有」，在「推薦條件」加入跑速、能盾和總元素抗性，下限分別填 30、170 和 45。點常用條件可以加減，或用「＋ 自選詞綴」挑其他條件。
 2. 在「最高單價」填 4.5，通貨選神聖石。按「調整」可選掛單狀態、上架時間和汙染狀態。物等、需求等級、總 DPS 等可在「裝備數值」裡加。裝備數值請填至少一個上下限，詞綴留白只要求有該詞綴。
 3. Windows 按「搜尋台服掛單」，可查看明細、比現裝或定位原件。網頁按「到交易站搜尋」。按「＋ 追價」會帶入條件與預算，確認後再儲存。追價仍需到官網啟用。
 4. 同一代內按「回物品查價」會保留原本勾選的詞綴，重新開啟「找裝備」也能接續調整。換部位會保留通用詞綴，請自行核對底材是否適用。
@@ -423,7 +443,7 @@ Select **EN** in the main window or **… → English** on narrow screens. Choos
 
 1. Windows 10 或 11 x64 需有 .NET Framework 4.8 與 [Microsoft Edge WebView2 Runtime](https://developer.microsoft.com/microsoft-edge/webview2/)。兩種下載檔都未簽章，建議先比對發行頁 `SHA256SUMS.txt`。
 2. 安裝後可在星衡「更多 → 設定 → 解除安裝」確認版本與路徑，或先關閉星衡，再從 Windows「已安裝的應用程式」選擇該版本。設定、追價、其他版本、自訂檔案與修改過的說明文件均保留。免安裝版請關閉後自行移除解壓縮的程式檔。
-3. 安裝版可選位置，會建立 `XingHeng\v2.2.5`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
+3. 安裝版可選位置，會建立 `XingHeng\v2.2.6`，並可勾選建立目前使用者的開始選單捷徑。不覆蓋舊版。免安裝版請完整解壓縮，保留 3 個 DLL，開啟 `XingHeng.exe`。
 4. 選好 PoE 1 或 PoE 2 及台服聯盟。桌面版會載入聯盟清單，失敗時使用內建清單。兩代分別保留聯盟偏好，網頁版可手動輸入新聯盟名稱。
 5. 將游標移到遊戲物品上按 **Ctrl + D**。若遊戲有不同執行權限或使用獨佔全螢幕，可改用視窗化，或在遊戲按 **Ctrl + C** 再回星衡按 **Ctrl + V**。二代建議用 **Ctrl + Alt + C** 複製進階說明。直接輸入繁中全名也能查價。
 
@@ -523,8 +543,8 @@ Select **EN** in the main window or **… → English** on narrow screens. Choos
 
 ### 裝備追價
 
-1. 貼上物品或在「裝備查詢」選好條件後按「＋ 追價」。要找指定傳奇，可直接選傳奇名稱或從該件掛單追價。追價標題可改名，真正搜尋的品名和底材列在標題下方。稀有、魔法裝備依底材與條件搜尋。
-2. 指定單一通貨與最高單價。最多保存 40 組，每組保留最近 32 筆行情樣本。「查目前行情」會暫時移除最高單價，主畫面的即時清單仍只列預算內掛單。
+1. 貼上物品或在「裝備查詢」選好條件後按「＋ 追價」，在「鎖定詞綴」勾選必備條件並核對上下限。要找指定傳奇，可直接選傳奇名稱或從該件掛單追價。追價標題可改名，真正搜尋的品名和底材列在標題下方。稀有、魔法裝備依底材與條件搜尋。
+2. 指定單一通貨與最高單價，按「儲存追價」。最多保存 40 組，每組保留最近 32 筆行情樣本。「查目前行情」會暫時移除最高單價，主畫面的即時清單仍只列預算內掛單。
 3. **Windows** 可同時開啟 6 個星衡監看窗。在台服官網登入並確認按鈕顯示「停用線上搜尋」。官網即時頁等候新掛單，按「查看掛單」可回星衡看已讀取的價格和定位購買。切換搜尋或中斷登入時，按「回到追價」並重新確認連線。關閉監看窗或暫停該卡，星衡會停止同步。
 4. **網頁版和一般瀏覽器** 會把條件和價格上限帶往交易站，請在該頁啟用即時搜尋並保留分頁。外部瀏覽器無法把新單傳回星衡。
 

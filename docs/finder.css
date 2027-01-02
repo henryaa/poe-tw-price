@@ -101,7 +101,7 @@
 #finderBar h2{font-size:18px}
 #finderBar button,#entryCommands button{white-space:nowrap}
 #finder{color:var(--paper);min-width:0}
-#finder label>small,.findGroup>summary small,.findDemo small,.findPick small,#findSelected small,#findHelp,#findChoices p{
+#finder label>small,.findGroup>summary small,.findPick small,#findSelected small,#findHelp,#findChoices p{
  color:var(--muted);font-weight:400;font-size:12px
 }
 #finder input:not([type=checkbox]),#finder select{height:36px;margin-top:4px;padding:6px 8px}
@@ -135,14 +135,6 @@ html:lang(en) #findShortcuts .chip{padding-inline:2px;line-height:1.25;text-wrap
  #findShortcuts:lang(zh){gap:4px}
  #findShortcuts:lang(zh) .chip{padding-inline:0}
 }
-.findDemo{position:relative;width:100%;text-align:left;display:flex;flex-direction:column;align-items:flex-start;gap:3px;
- border:1px solid var(--border);border-radius:4px;background:var(--field);padding:10px 30px 10px 15px}
-.findDemo+.findDemo{margin-top:8px}
-.findDemo::after{content:"›";position:absolute;right:13px;top:50%;transform:translateY(-54%);color:var(--gold);font-size:23px}
-.findDemo strong{color:var(--gold);font-weight:600;font-size:15px}
-.findDemo:hover{background:var(--accent);border-color:var(--gold)}
-body[data-theme=gilded] .findDemo{background:linear-gradient(105deg,#30291c,#161412 75%)}
-body[data-theme=gilded] .findDemo:hover{background:linear-gradient(105deg,#473921,#221c16)}
 #findSelected{margin-top:8px;padding:8px 10px 8px 12px;border-left:2px solid var(--gold);background:var(--field);overflow-wrap:anywhere}
 #findSelected strong{font-weight:600;color:var(--gold);margin-right:8px}
 #findSelected button{white-space:nowrap;flex:none}
@@ -244,8 +236,6 @@ body[data-theme=gilded] .findDemo:hover{background:linear-gradient(105deg,#47392
  #finderBar .chip{font-size:12px;padding-inline:6px}
  #findRows .mod input[type=number]{font-size:14px}
  #findShortcuts .chip{font-size:13px;padding-inline:1px}
- .findDemo{padding:7px 22px 7px 10px}
- .findDemo small{font-size:11.5px}
  #findName{font-size:14px}
 }
 @media(max-width:470px){

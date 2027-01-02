@@ -204,7 +204,7 @@ export function valuables(box,data,state,snapshot,extra){
    const left=div('cxIdentity',name,note([tr(...kinds[i.category]),tr(i.base,i.baseEn),i.en!==i.tw?tr(i.en,i.tw):'',i.min?'Lv. '+i.min+(i.max?'–'+i.max:'+'):''].filter(Boolean).join(' · ')))
    showIcon(left,i)
    const middle=div('cxOrigin',node('b',i.group==='world'?tr('世界掉落','World drops'):tr(g?.tw,g?.en)))
-   if(i.source)middle.append(note(i.source))
+   if(i.source)middle.append(note(tr(i.source,i.sourceEn||i.source)))
    if(i.rate!=null)middle.append(note((i.mode==='pool'?tr('池內估計 ','Pool estimate '):tr('社群估計 ','Estimate '))+i.rate+'%'))
    else if(i.mode==='guarantee')middle.append(note(tr('達成條件後保底','Conditional guarantee')))
    const right=div('cxValue')

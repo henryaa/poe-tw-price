@@ -45,7 +45,7 @@ foreach ($asset in 'equipment-query.mjs','equipment-target.mjs','equipment-ui.mj
 }
 $flags += "/resource:$PSScriptRoot\docs\data\unique-icons.json,app.data.unique-icons.json"
 $flags += "/resource:$PSScriptRoot\docs\codex-drops.mjs,app.codex-drops.mjs"
-foreach ($name in 'trade-pace','drop-queue') {
+foreach ($name in 'trade-pace','drop-queue','watch-locks','watch-lock-ui','watch-listing','codex-origins','codex-special') {
     $flags += "/resource:$PSScriptRoot\docs\$name.mjs,app.$name.mjs"
 }
 foreach ($name in 'codex-gems','codex-extra-prices','drop-icons') {

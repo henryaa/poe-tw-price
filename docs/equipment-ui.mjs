@@ -205,7 +205,7 @@ export class EquipmentSearch extends Finder {
   if(rest.length)super.add(rest,opts)
   if(focus){
    this.showRows();this.changed()
-   if(!opts.example){focus.scrollIntoView({block:'nearest'});focus.focus({preventScroll:true})}
+   focus.scrollIntoView({block:'nearest'});focus.focus({preventScroll:true})
   }
  }
  changed(){
